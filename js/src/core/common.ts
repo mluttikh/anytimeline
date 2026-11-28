@@ -64,7 +64,7 @@ export interface Layer {
   xs: Float64Array;
   /** The range in x units that dodging covered, and at which scale. */
   dodged: { left: number; right: number; scale: number; laneH: number } | null;
-  /** The version of data.hide its flags show (FLAG_HIDDEN). */
+  /** The stamp of data.hide its flags show (FLAG_HIDDEN, FLAG_DIM). */
   hideSeen?: number;
   /** The marks' sizes as the layer gives them (data.size holds them × the mark scale). */
   baseSize: Float32Array;

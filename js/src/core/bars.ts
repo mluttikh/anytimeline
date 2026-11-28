@@ -4,7 +4,7 @@
 
 import { BAR_MILESTONE, BAR_OPEN, barBox, type BarLayerDraw, FLAG_SELECTED } from "./renderers/renderer";
 import { decodeStrings, fillSolid, lowerBound, parseHex, type Tint, toStep, upperBound, view } from "./scene";
-import { flagHidden, type Hide, hiddenAt, SHOWN } from "./hiding";
+import { dimmedAt, flagMarks, type Hide, hiddenAt, SHOWN } from "./hiding";
 import type { BarDetail } from "./levels";
 import type { DataSource, IntervalsLayerSpec } from "./types";
 
@@ -130,7 +130,7 @@ function applyAlpha(d: BarsData): void {
 }
 
 export class BarLayer {
-  /** The version of data.hide its flags show (FLAG_HIDDEN). */
+  /** The stamp of data.hide its flags show (FLAG_HIDDEN, FLAG_DIM). */
   private hideSeen = -1;
   readonly draw: BarLayerDraw;
   /** A layer sent as levels: these bars are a level's or a window's. */
@@ -284,9 +284,10 @@ export class BarLayer {
    * [a, b] (on the current scale). */
   cull(laneAt: Int32Array, r0: number, r1: number, a: number, b: number, sequence: boolean): void {
     const hide = this.data.hide;
-    if (this.hideSeen !== hide.version) {
-      this.hideSeen = hide.version;
-      flagHidden(this.draw.flags.data, 0, this.data.count, (i) => hiddenAt(hide, this.data.codes, i));
+    if (this.hideSeen !== hide.stamp) {
+      this.hideSeen = hide.stamp;
+      const codes = this.data.codes;
+      flagMarks(this.draw.flags.data, 0, this.data.count, (i) => hiddenAt(hide, codes, i), (i) => dimmedAt(hide, codes, i));
       this.draw.flags.version++;
     }
     const [lo, hi] = this.ends(sequence);
@@ -349,12 +350,16 @@ export class BarLayer {
     const text = this.data.text;
     const { plot } = v;
     const bgRgb = parseHex(bg);
+    // the text of a dimmed bar (another category than the legend's in focus) is faint too
+    const { hide, codes } = this.data;
+    const alpha = (i: number) => (ctx.globalAlpha = dimmedAt(hide, codes, i) ? DIM_TEXT : 1);
     if (this.data.spec.durations) {
       const { start, end, kind } = this.data;
       ctx.fillStyle = muted;
       for (let j = 0; j < this.draw.visibleCount; j++) {
         const i = this.draw.visible[j];
         if (kind[i] === KIND_OPEN || kind[i] === KIND_MERGED) continue;
+        alpha(i);
         const b = this.box(i, v);
         if (text?.[i] && b.milestone) continue; // the milestone's text goes there
         const label = span(end[i] - start[i]);
@@ -374,12 +379,14 @@ export class BarLayer {
         }
         ctx.fillText(label, x, b.cy);
       }
+      ctx.globalAlpha = 1;
     }
     if (!text) return;
     for (let j = 0; j < this.draw.visibleCount; j++) {
       const i = this.draw.visible[j];
       const label = text[i];
       if (!label) continue;
+      alpha(i);
       const b = this.box(i, v);
       if (b.milestone) {
         if (b.x0 < plot.x || b.x0 > plot.x + plot.w) continue;
@@ -400,6 +407,7 @@ export class BarLayer {
       ctx.fillStyle = this.inkOn(i, ink, bgRgb, b, left, left + ctx.measureText(fitted).width);
       ctx.fillText(fitted, left, b.cy);
     }
+    ctx.globalAlpha = 1;
   }
 
   /** Text color on bar i (`b`: its box) for text from x `from` to `to`: dark or white by
@@ -460,12 +468,17 @@ export class BarLayer {
     ctx.strokeStyle = color;
     ctx.fillStyle = color;
     ctx.lineWidth = 1.2;
+    const { hide, codes } = this.data;
+    // the links to or from a dimmed bar faint, after the others (none dimmed: one pass)
+    for (const faint of hide.dim ? [false, true] : [false]) {
+    ctx.globalAlpha = faint ? DIM_TEXT : 1;
     const heads: [number, number][] = [];
     ctx.beginPath();
     for (let k = 0; k < pairs.length / 2; k++) {
       const a = pairs[2 * k];
       const b = pairs[2 * k + 1];
-      if (hiddenAt(this.data.hide, this.data.codes, a) || hiddenAt(this.data.hide, this.data.codes, b)) continue;
+      if (hiddenAt(hide, codes, a) || hiddenAt(hide, codes, b)) continue;
+      if ((dimmedAt(hide, codes, a) || dimmedAt(hide, codes, b)) !== faint) continue;
       const ra = slot[this.data.lane[a]];
       const rb = slot[this.data.lane[b]];
       if (ra < 0 || rb < 0) continue; // a folded lane
@@ -502,9 +515,14 @@ export class BarLayer {
       ctx.closePath();
     }
     ctx.fill();
+    }
     ctx.restore();
   }
 }
+
+/** The opacity of the text and lines of a dimmed mark (another category than the legend's
+ * entry in focus). */
+export const DIM_TEXT = 0.3;
 
 /** Text on bars: dark, or white. */
 export const INK_DARK = "#1b2430";

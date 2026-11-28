@@ -80,6 +80,8 @@ anytimeline.set_defaults(**{m: {"palette": "tab10"} for m in ("events", "interva
 Click a color's entry in the legend to hide its marks, and click again to show them.
 Double-click (or Alt-click) an entry to show only that category; do it again to show them
 all. With the keyboard, Tab to an entry and press Space, or Alt+Enter for "only this".
+Point at an entry (or Tab to it) and the marks of the other categories fade, with their
+text, lines and story boxes, so that one category's marks stand out without hiding any.
 
 The plot keeps what is hidden in `plot.hidden`, a dict from the color column to its hidden
 categories, as the legend names them. Set it from Python to the same effect:

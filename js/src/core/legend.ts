@@ -2,7 +2,7 @@
 
 import { fmtNumber } from "./time";
 import { stepped, SYMBOLS, type Tint } from "./scene";
-import type { Hidden } from "./hiding";
+import type { Focus, Hidden } from "./hiding";
 import type { LayerSpec } from "./types";
 import { tracePath } from "./renderers/symbols";
 
@@ -80,10 +80,14 @@ class PathRecorder {
 /** What a click on a category does: hide or show it (`toggle`), or show only it (`only`). */
 export type LegendAct = (title: string, label: string, how: "toggle" | "only") => void;
 
+/** The entry in focus changed: dim the other categories (null: none is). */
+export type LegendHover = (focus: Focus | null) => void;
+
 /** Make a category's row a control: a checkbox (checked: shown). A click hides or shows it
  * at once; a double-click (its two clicks cancel out) or an Alt-click shows only it; Space
- * and Enter (Alt-Enter) the same. The view marks the row hidden (`atl-legend-off`). */
-function hideable(row: HTMLElement, title: string, label: string, hidden: boolean, act: LegendAct): void {
+ * and Enter (Alt-Enter) the same. The view marks the row hidden (`atl-legend-off`). Under
+ * the pointer or focused by the keyboard, the other categories dim (`hover`). */
+function hideable(row: HTMLElement, title: string, label: string, hidden: boolean, act: LegendAct, hover?: LegendHover): void {
   row.setAttribute("role", "checkbox");
   row.setAttribute("aria-checked", String(!hidden));
   row.dataset.title = title;
@@ -100,6 +104,14 @@ function hideable(row: HTMLElement, title: string, label: string, hidden: boolea
     e.stopPropagation();
     act(title, label, "only");
   });
+  if (hover) {
+    const on = () => hover({ title, label });
+    const off = () => hover(null);
+    row.addEventListener("pointerenter", on);
+    row.addEventListener("pointerleave", off);
+    row.addEventListener("focus", on);
+    row.addEventListener("blur", off);
+  }
   row.addEventListener("keydown", (e) => {
     if (e.key !== " " && e.key !== "Enter") return;
     e.preventDefault();
@@ -111,7 +123,7 @@ function hideable(row: HTMLElement, title: string, label: string, hidden: boolea
 /** The legend of the layers, in the theme's colors (`tint`: its accent, and its background's
  * step of the default palette); `act`: categories can be hidden (Python is there to draw
  * the plot again). */
-export function buildLegend(layers: LayerSpec[], tint: Tint, act?: LegendAct, hidden: Hidden = {}): HTMLElement | null {
+export function buildLegend(layers: LayerSpec[], tint: Tint, act?: LegendAct, hidden: Hidden = {}, hover?: LegendHover): HTMLElement | null {
   const root = el("div", "atl-legend");
   let any = false;
   for (const layer of layers) {
@@ -127,7 +139,7 @@ export function buildLegend(layers: LayerSpec[], tint: Tint, act?: LegendAct, hi
         const c = stepped(item.color, layer.color.steps, tint.dark);
         const icon = symbol ? symbolIcon(symbol, c) : layer.type === "values" ? lineIcon(c) : barIcon(c);
         row.append(icon, el("span", "", item.label));
-        if (act && color.hideable) hideable(row, color.title, item.label, off.has(item.label), act);
+        if (act && color.hideable) hideable(row, color.title, item.label, off.has(item.label), act, hover);
         block.append(row);
       }
       if (color.items.length > MAX_ITEMS) block.append(el("div", "atl-legend-more", `+${color.items.length - MAX_ITEMS} more`));

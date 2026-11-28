@@ -1,8 +1,8 @@
 // The front canvas: the time axis, lane names and bands' text, labels, stems and their
 // boxes, gaps, value scales, the hover ring and the zoom or selection box.
 
-import { hiddenAt } from "./hiding";
-import type { BarView } from "./bars";
+import { dimmedAt, hiddenAt } from "./hiding";
+import { type BarView, DIM_TEXT } from "./bars";
 import { FLAG_SELECTED } from "./renderers/renderer";
 import { clusterHidden, levelOffset, levelsFor, placeStems, type StemItem, type StemPlaced, type StemShape, wrapText } from "./stems";
 import type { ValueView } from "./values";
@@ -195,8 +195,10 @@ export function drawLabels(view: TimelineView, ctx: CanvasRenderingContext2D, pl
       const box: [number, number, number, number] = [x, y - half, x + w, y + half];
       if (taken.some((t) => box[0] < t[2] + 2 && box[2] + 2 > t[0] && box[1] < t[3] && box[3] > t[1])) continue;
       taken.push(box);
+      ctx.globalAlpha = dimmedAt(l.data.hide, l.data.codes, i) ? DIM_TEXT : 1;
       ctx.strokeText(label, x, y);
       ctx.fillText(label, x, y);
+      ctx.globalAlpha = 1;
       if (taken.length > LABEL_BUDGET) break;
     }
   }
@@ -443,7 +445,10 @@ export function drawStems(view: TimelineView, ctx: CanvasRenderingContext2D, plo
     // the stems first, in their event's color (a badge's dashed, to the middle of its
     // events); no stem passes behind a box (corridors)
     ctx.lineCap = "round";
+    // a dimmed event's stem and box (another category than the legend's in focus) are faint
+    const faint = (i: number) => (ctx.globalAlpha = i >= 0 && dimmedAt(l.data.hide, l.data.codes, i) ? DIM_TEXT : 1);
     for (const { p, cy, top } of shown) {
+      faint(p.index);
       const up = p.level > 0;
       const badge = p.index < 0;
       const x = plot.x + p.x + shift;
@@ -465,6 +470,7 @@ export function drawStems(view: TimelineView, ctx: CanvasRenderingContext2D, plo
       ctx.lineTo(cx, y1);
       ctx.stroke();
     }
+    ctx.globalAlpha = 1;
     ctx.setLineDash([]);
     // a ring around each event that has a box, so the dot stands off the line
     ctx.strokeStyle = view.theme.bg;
@@ -480,6 +486,7 @@ export function drawStems(view: TimelineView, ctx: CanvasRenderingContext2D, plo
     // the boxes: tinted with their event's color, a soft shadow, the time in that color
     for (const { p, x0, top } of shown) {
       const i = p.index;
+      faint(i);
       if (i < 0) {
         // a badge: "+N" events without a box here; a click zooms in on them
         const c = cache.clusters.get(i);
@@ -528,6 +535,7 @@ export function drawStems(view: TimelineView, ctx: CanvasRenderingContext2D, plo
       });
       view.stemHits.push({ layer: li, index: i, x0, y0: top, x1: x0 + p.w, y1: top + boxH });
     }
+    ctx.globalAlpha = 1;
     // badges on the line: a capsule around their events, "+N" at its right end
     for (const index of cache.onLine) {
       const c = cache.clusters.get(index);

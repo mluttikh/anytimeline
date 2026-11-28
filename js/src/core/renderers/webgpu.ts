@@ -51,7 +51,7 @@ ${SYMBOL_WGSL}
   var rgb = i.color.rgb;
   var a = i.color.a;
   if (i.sym < 4.5) { rgb = mix(rgb, u.bg.rgb, smoothstep(-1.8, -0.7, d) * 0.4); }
-  if (u.fade > 0.5 && !selected) { a = a * 0.2; }
+  if ((u.fade > 0.5 && !selected) || (flags & 32u) != 0u) { a = a * 0.2; } // unselected, or dimmed
   var col = vec4f(rgb * a * fill, a * fill);
   if (selected || hovered) {
     let ring = 1.0 - smoothstep(0.9 - u.aa, 0.9 + u.aa, abs(d - 2.0));
@@ -139,7 +139,7 @@ fn sdRound(p: vec2f, b: vec2f, r: f32) -> f32 {
   if (!milestone && i.local.x > i.prog) { rgb = mix(rgb, u.bg.rgb, 0.55); }
   if ((f & 8u) != 0u) { a = a * clamp((i.half.x - i.local.x) / 48.0, 0.12, 1.0); }
   let selected = (f & 1u) != 0u;
-  if (u.fade > 0.5 && !selected) { a = a * 0.22; }
+  if ((u.fade > 0.5 && !selected) || (f & 32u) != 0u) { a = a * 0.22; } // unselected, or dimmed
   var col = vec4f(rgb * a * fill, a * fill);
   if (selected) {
     let ring = 1.0 - smoothstep(0.9 - u.aa, 0.9 + u.aa, abs(d - 1.8));
