@@ -39,6 +39,35 @@ plot.undo_selection()   # False when there is nothing to take back
 plot.redo_selection()
 ```
 
+## React to clicks and hovers
+
+[`on_click`][anytimeline.Timeline.on_click] calls a function of yours on every click in
+the plot, and [`on_hover`][anytimeline.Timeline.on_hover] when the pointer reaches a mark or
+leaves it. Each gets a [`PointerEvent`][anytimeline.PointerEvent]: the mark's `layer`, its
+`row` in your table and the row's values (`data`), the `time` and the `lane` under the
+pointer, and the `keys` held. On empty space `layer` and `row` are `None`. Use them as
+decorators or pass a function:
+
+```python
+@plot.on_click
+def show(event):
+    if event.row is not None:
+        details.value = event.data      # e.g. a panel of the row next to the plot
+
+plot.on_hover(lambda event: status.update(event.lane))
+plot.on_click(show, remove=True)        # unregister
+```
+
+A click keeps doing what it does in the plot (selecting with the Select tool, or with Shift
+in Pan); the callback is told of it besides. Clicks with the Zoom and Measure tools are not
+told. A bin of many events (zoomed out on a [large layer](large.md)) or of merged bars has
+no `row`: zoom in to reach one. Hovers arrive at most 20 times a second, the last one always.
+
+The browser tells Python only while a callback is registered, so a plot without them
+sends nothing more. They need a plot connected to Python: a saved page has none. In marimo,
+[`anytimeline.marimo.clicked`](marimo.md#react-to-clicks-and-the-view) gives the last click
+as state that re-runs cells.
+
 ## Find text and lanes
 
 <kbd>/</kbd> or <kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>F</kbd> (with the plot focused) opens a

@@ -26,7 +26,7 @@ from anytimeline.parts import (
 from anytimeline.plot import Timeline
 from anytimeline.presets import compare_traces, gantt, story
 from anytimeline.styling import SYMBOLS
-from anytimeline.view import View
+from anytimeline.view import PointerEvent, View
 
 __version__ = "0.7.0"
 
@@ -41,6 +41,7 @@ __all__ = [
     "MeasureFrom",
     "MeasureGaps",
     "MeasureRule",
+    "PointerEvent",
     "Route",
     "Stem",
     "Timeline",

@@ -39,6 +39,17 @@ plot.view = None
 
 `zoom_to` sets the time range only and keeps the lanes in sight as they are.
 
+[`on_view`][anytimeline.Timeline.on_view] calls a function of yours with the new `View`
+each time the view changes and settles, to filter a table or set another widget to what is
+in sight:
+
+```python
+plot.on_view(lambda view: table.filter(view.start, view.end))
+```
+
+To keep two plots in step, [`link`][anytimeline.Timeline.link] them instead: the browser
+moves them together, without a round trip through Python.
+
 ## The scale
 
 `plot.xscale = "order"` switches to the Order scale, `"time"` back; the toolbar's

@@ -42,6 +42,32 @@ get_selection()  # this cell runs again when the selection changes
 plot.selected("events")
 ```
 
+## React to clicks and the view
+
+[`anytimeline.marimo.clicked`][anytimeline.marimo.clicked] gives the last click in the plot
+(a [`PointerEvent`][anytimeline.PointerEvent]) as marimo state, and
+[`anytimeline.marimo.view`][anytimeline.marimo.view] what the plot shows (a
+[`View`][anytimeline.View]): a cell that calls the getter runs again on every click, or
+when the view changes and settles.
+[`anytimeline.marimo.hovered`][anytimeline.marimo.hovered] does the same for the mark under
+the pointer.
+
+```python
+get_click = anytimeline.marimo.clicked(plot)
+get_view = anytimeline.marimo.view(plot)
+plot
+```
+
+```python
+event = get_click()  # runs again on every click
+mo.ui.table([event.data]) if event and event.row is not None else mo.md("Click an event")
+```
+
+```python
+shown = get_view()  # runs again when the view changes
+df.filter(pl.col("time").is_between(shown.start, shown.end))
+```
+
 ## In an exported app
 
 `marimo export html` saves the app's outputs, not its Python: a widget is empty there. With

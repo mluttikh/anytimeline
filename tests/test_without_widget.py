@@ -89,4 +89,4 @@ def test_a_callback_that_raises_does_not_stop_the_others(caplog):
     plot = Timeline()
     plot.on_select(seen.append)
     plot.on_select(seen.append, remove=True)
-    assert plot._select_handlers == []
+    assert plot._handlers["select"] == []

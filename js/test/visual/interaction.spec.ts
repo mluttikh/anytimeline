@@ -1897,3 +1897,54 @@ test("legend: a range shown leaves out the bins of a layer sent as levels withou
   expect(await binned()).toBeGreaterThan(0);
   await page.screenshot({ path: "test-results/shots/legend_brush_dense.png" });
 });
+
+test("callbacks: clicks and the mark under the pointer reach Python only while it listens, hovers when the mark changes", async ({ page }) => {
+  await open(page, "order_only");
+  const points = (kind: string) => page.evaluate((k) => (window as any).__log.filter((m: any) => m.type === "point" && m.kind === k), kind);
+  const p = await eventAt(page, 0, 2);
+  // nobody listens: nothing sent
+  await page.mouse.move(p.x, p.y);
+  await expect(page.locator(".atl-tooltip.atl-show")).toBeVisible();
+  await page.mouse.click(p.x, p.y);
+  expect(await points("click")).toEqual([]);
+  expect(await points("hover")).toEqual([]);
+  // Python listens (on_click, on_hover)
+  await page.evaluate(() => {
+    (window as any).__model.state._listen = ["click", "hover"];
+    (window as any).__model.emit("change:_listen");
+  });
+  await page.mouse.move(p.x, p.y - 40);
+  await page.mouse.move(p.x, p.y, { steps: 3 });
+  await expect.poll(async () => (await points("hover")).at(-1)?.layer).toBe("events");
+  const hovered = (await points("hover")).at(-1);
+  expect(hovered.index).toBeGreaterThanOrEqual(0);
+  const before = (await points("hover")).length;
+  await page.mouse.move(p.x + 1, p.y); // the same mark: nothing new
+  await page.mouse.move(p.x, p.y + 1);
+  await page.waitForTimeout(120);
+  expect((await points("hover")).length).toBe(before);
+  // a plain click in Pan: told, and still selects nothing
+  await page.mouse.click(p.x, p.y);
+  const [click] = await points("click");
+  expect(click).toMatchObject({ layer: "events", index: hovered.index, keys: [] });
+  expect(click.lane).toBeGreaterThanOrEqual(0);
+  expect(click.at).toBeNull(); // the Order scale: no time under the pointer
+  expect(await picks(page)).toEqual([]);
+  // Shift: the keys held; it selects as before
+  await page.keyboard.down("Shift");
+  await page.mouse.click(p.x, p.y);
+  await page.keyboard.up("Shift");
+  expect((await points("click")).at(-1).keys).toEqual(["shift"]);
+  expect((await picks(page)).length).toBe(1);
+  // leaving the mark: a hover without a layer, after the last one at most 50 ms later
+  await page.mouse.move(p.x, p.y - 40);
+  await expect.poll(async () => (await points("hover")).at(-1)?.layer).toBeNull();
+  // a click on empty space: no layer
+  await page.mouse.click(p.x, p.y - 40);
+  expect((await points("click")).at(-1)).toMatchObject({ layer: null, index: -1 });
+  // the Zoom tool: a click zooms, it is not told
+  const n = (await points("click")).length;
+  await page.keyboard.press("z");
+  await page.mouse.click(p.x, p.y);
+  expect((await points("click")).length).toBe(n);
+});

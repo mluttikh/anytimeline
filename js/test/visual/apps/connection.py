@@ -65,5 +65,30 @@ def _(get_selection, json, mo, plot, runs):
     return
 
 
+@app.cell
+def _(plot):
+    from anytimeline import marimo as atl_marimo
+
+    get_click = atl_marimo.clicked(plot)
+    return (get_click,)
+
+
+@app.cell
+def _(get_click, json, mo):
+    # re-runs on every click in the plot (anytimeline.marimo.clicked): what was clicked
+    event = get_click()
+    clicked = None
+    if event is not None:
+        clicked = {
+            "layer": event.layer,
+            "row": event.row,
+            "request": (event.data or {}).get("request"),
+            "lane": event.lane,
+            "time": str(event.time),
+        }
+    mo.Html(f"<pre id='clicked'>{json.dumps(clicked)}</pre>")
+    return
+
+
 if __name__ == "__main__":
     app.run()

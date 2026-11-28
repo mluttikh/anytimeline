@@ -1,10 +1,11 @@
-"""What a plot shows: its time range and the lanes in sight."""
+"""What a plot shows (its time range and the lanes in sight), and where the pointer clicked
+or rests."""
 
 from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 
 
 @dataclass(frozen=True)
@@ -34,3 +35,32 @@ class View:
                 object.__setattr__(self, "lanes", (self.lanes,))
             else:
                 object.__setattr__(self, "lanes", tuple(str(n) for n in self.lanes))
+
+
+@dataclass(frozen=True)
+class PointerEvent:
+    """A click in a plot, or the mark under the pointer: what
+    [`on_click`][anytimeline.Timeline.on_click] and
+    [`on_hover`][anytimeline.Timeline.on_hover] callbacks are given.
+
+    Attributes:
+        kind: ``"click"`` or ``"hover"``.
+        layer: The name of the layer of the mark, or ``None``: no mark there (a click on
+            empty space, or the pointer has left the mark it was on).
+        row: The mark's row in its layer's table (as in
+            [`selection`][anytimeline.Timeline.selection]), or ``None``: no mark, or a bin of
+            many events or of merged bars (zoom in to reach one).
+        data: The mark's row: column name → value, or ``None`` with no row.
+        time: The time under the pointer, of the data's kind (a datetime64, a timedelta64
+            or a number), or ``None`` on the Order scale.
+        lane: The name of the lane under the pointer, or ``None``.
+        keys: The keys held during a click: ``"shift"``, ``"alt"``, ``"ctrl"``, ``"meta"``.
+    """
+
+    kind: Literal["click", "hover"]
+    layer: str | None = None
+    row: int | None = None
+    data: dict[str, Any] | None = None
+    time: Any = None
+    lane: str | None = None
+    keys: tuple[str, ...] = ()

@@ -8,6 +8,13 @@ All notable changes to anytimeline. The format follows
 
 ### Added
 
+- **Callbacks for clicks, hovers and the view**: `plot.on_click(fn)` and
+  `plot.on_hover(fn)` call `fn` with a `PointerEvent` (the mark's layer, its table row and
+  the row's values, the time and lane under the pointer, the keys held);
+  `plot.on_view(fn)` calls `fn` with the `View` when what the plot shows changes. All
+  `on_` methods, `on_select` too, return the callback, so they work as decorators. In
+  marimo, `anytimeline.marimo.clicked`, `hovered` and `view` give them as state.
+
 - **Show a range of numbers from the legend**: drag across a color bar to show only the
   marks whose number is in that range, at once; a click, a double-click or Escape shows
   them all again, and the arrow keys move the range's ends. `plot.shown` (e.g.
