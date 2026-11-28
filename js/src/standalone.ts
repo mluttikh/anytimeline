@@ -57,7 +57,9 @@ interface Payload {
   /** The group of linked plots it is in (Timeline.link), or null. */
   link?: { group: string; align: "time" | "start" } | null;
   /** Per layer, its tooltip columns as text, by event index (absent for large layers). */
-  tooltips?: Record<string, { columns: string[]; values: string[][]; numbers?: boolean[] }>;
+  tooltips?: Record<string, { columns: string[]; values: string[][]; numbers?: boolean[]; href?: string[] }>;
+  /** Timeline.card. */
+  card?: boolean;
 }
 
 function decodeBase64(b64: string): ArrayBuffer {
@@ -78,12 +80,15 @@ async function show(host: HTMLElement, payload: Payload): Promise<TimelineView> 
   // selecting needs Python, which turns gestures into table rows: none in a page (no Select
   // tool), but a selection made in Python shows
   const tips = payload.tooltips ?? {};
+  const tipRows = (layer: string, index: number): string[][] => {
+    const t = tips[layer];
+    return t ? t.columns.map((c, k) => (t.numbers?.[k] ? [c, t.values[k][index] ?? "", "atl-tip-num"] : [c, t.values[k][index] ?? ""])) : [];
+  };
   const view = new TimelineView(host, {
     renderer: payload.renderer,
-    onTooltip: (layer, index) => {
-      const t = tips[layer];
-      return Promise.resolve(t ? t.columns.map((c, k) => (t.numbers?.[k] ? [c, t.values[k][index] ?? "", "atl-tip-num"] : [c, t.values[k][index] ?? ""])) : []);
-    },
+    onTooltip: (layer, index) => Promise.resolve(tipRows(layer, index)),
+    // a page has no Python: the card has the tooltip's columns, and the link saved with them
+    onCard: (layer, index) => Promise.resolve({ rows: tipRows(layer, index), href: tips[layer]?.href?.[index] ?? null }),
   });
   view.setTitle(payload.title ?? "");
   view.setSubtitle(payload.subtitle ?? "");
@@ -99,6 +104,7 @@ async function show(host: HTMLElement, payload: Payload): Promise<TimelineView> 
   view.setMarkScale(payload.mark_scale ?? 1);
   view.setDodge(payload.dodge !== false);
   view.setHover(payload.hover !== false);
+  view.setCard(payload.card !== false);
   view.setAnimate(payload.animate !== false);
   view.setHidden(payload.hidden ?? {});
   view.setShown(payload.shown ?? {});

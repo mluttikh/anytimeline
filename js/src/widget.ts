@@ -192,6 +192,7 @@ function render({ model, el }: { model: AnyModel; el: HTMLElement }): () => void
       }
       return p;
     },
+    onCard: (layer, index) => ask(model, s, { type: "card", layer, index }).then((msg) => ({ rows: (msg.rows ?? []) as string[][], href: msg.href as string | null })),
     onBinTooltip: (layer, scale, lane, range) => ask(model, s, { type: "tooltip", layer, bin: { scale, lane, range } }).then((msg) => msg.rows as string[][]),
     onUndo: (redo) => send(model, { type: redo ? "redo" : "undo" }),
     onAnnotate: (note) => send(model, { type: "annotate", ...note }),
@@ -253,6 +254,7 @@ function render({ model, el }: { model: AnyModel; el: HTMLElement }): () => void
   const onNotes = () => view.setNotes((model.get("_notes") ?? {}) as Notes);
   const onSummary = () => view.setSummary((model.get("_summary") ?? []) as LayerSummary[]);
   const onHover = () => view.setHover(Boolean(model.get("hover")));
+  const onCard = () => view.setCard(model.get("card") !== false);
   const onAnimate = () => view.setAnimate(model.get("animate") !== false);
   const onListen = () => (view.listen = new Set((model.get("_listen") ?? []) as string[]));
   const onHidden = () => view.setHidden((model.get("hidden") ?? {}) as Record<string, string[]>);
@@ -294,6 +296,7 @@ function render({ model, el }: { model: AnyModel; el: HTMLElement }): () => void
     ["change:_summary", onSummary],
     ["change:_notes", onNotes],
     ["change:hover", onHover],
+    ["change:card", onCard],
     ["change:animate", onAnimate],
     ["change:hidden", onHidden],
     ["change:_listen", onListen],
@@ -317,6 +320,7 @@ function render({ model, el }: { model: AnyModel; el: HTMLElement }): () => void
   onCaption();
   onHeight();
   onHover();
+  onCard();
   onAnimate();
   onLegendCounts();
   onOverview();

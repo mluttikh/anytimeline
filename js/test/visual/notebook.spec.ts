@@ -115,6 +115,10 @@ test.describe("in marimo", () => {
     await page.mouse.click(box.x + pos.x, box.y + pos.y);
     await page.keyboard.up("Shift");
     await expect.poll(async () => (await runs()).requests).toEqual([got.request]);
+    // the click left the event's card open; Escape closes it (a click on the card stays in it)
+    await expect(page.locator(".atl-card")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".atl-card")).toHaveCount(0);
     // a click on empty space in the plot (no event within 16 px): no layer
     const empty = await page.locator(".atl-root").evaluate((root) => {
       const view = (root as any).__view;

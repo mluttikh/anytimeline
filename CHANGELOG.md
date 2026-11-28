@@ -8,6 +8,12 @@ All notable changes to anytimeline. The format follows
 
 ### Added
 
+- **The card a click leaves**: click a mark and its details stay beside it, every column of
+  its row with its times to the last digit, as text to select, with Copy. `href=` on
+  events, intervals, spans and states (a column or a template such as
+  `"https://tracing.example/trace/{trace_id}"`) puts a link on it. Escape, its × or a click
+  on empty space closes it; `Timeline(card=False)` leaves none.
+
 - **Tooltips from a template**: `tooltip="{request} · {bytes:,} B\n{user}"`, Python's
   format fields, in every layer (a list of columns works as before).
 - **Tooltips read better**: the mark's text or lane on top, its time as precise as the view

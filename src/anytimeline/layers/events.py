@@ -56,6 +56,7 @@ class EventsRecord:
     lane_groups: np.ndarray | None = None  # each row's group (group=), or None
     lane_group_declared: list[Any] | None = None
     tooltip_template: str | None = None  # tooltip= a template of the columns
+    href: str | None = None  # href= a column or template: the card's link
     """Event index in the browser (sorted) → index into ``rows``; set by ``layout``."""
 
     @property

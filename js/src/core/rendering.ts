@@ -2,6 +2,7 @@
 // the renderer draws; then the front canvas.
 
 import { drawStrip } from "./overview";
+import { placeCard } from "./card";
 import { dimmedAt, flagMarks, hiddenAt, hides } from "./hiding";
 import { drawNotes } from "./notes";
 import { dodge, rowsFor, spacing } from "./dodge";
@@ -184,6 +185,7 @@ export function renderFrame(view: TimelineView): void {
   drawing.drawHover(view, frontCtx, plot, laneTop);
   if (view.box) drawing.drawBox(view, frontCtx, plot, view.box);
   drawStrip(view, frontCtx);
+  placeCard(view);
   // nothing in view, or levels and windows still on their way: the plot says so
   const waiting = view.layers.some((l) => l.detail?.waiting) || view.bars.some((b) => b.detail?.waiting) || view.values.some((v) => v.detail?.waiting);
   view.showStatus(inView + valuesInView === 0 && !waiting, waiting, plot);
