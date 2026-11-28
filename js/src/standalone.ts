@@ -17,6 +17,8 @@ interface Payload {
   height: number;
   renderer: RendererPreference;
   title: string;
+  subtitle?: string;
+  caption?: string;
   xscale: XScale;
   tool: Tool;
   legend: boolean;
@@ -70,6 +72,8 @@ async function show(host: HTMLElement, payload: Payload): Promise<TimelineView> 
     },
   });
   view.setTitle(payload.title ?? "");
+  view.setSubtitle(payload.subtitle ?? "");
+  view.setCaption(payload.caption ?? "");
   if (host.dataset.fill === "window") {
     // a page of its own (Timeline.save_html): the plot fills the window
     const fit = () => view.setHeight(Math.max(240, window.innerHeight - host.getBoundingClientRect().top * 2));

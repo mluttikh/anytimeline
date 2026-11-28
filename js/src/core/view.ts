@@ -10,7 +10,7 @@
 // rendering (a frame), drawing (the front canvas), picking (and tooltips) and input. Its
 // members without `private` are theirs to use; other code uses its methods.
 
-import { BarLayer, decodeBars } from "./bars";
+import { BarLayer, decodeBars, fit } from "./bars";
 import { TimeCamera } from "./camera";
 import { buildHelp } from "./help";
 import { buildLegend } from "./legend";
@@ -32,7 +32,7 @@ import { Tips } from "./tips";
 import { fmtNumber, TimeAxis, UNIT_NS } from "./time";
 import { FONT_SIZES, type Tool, Toolbar, type ToolbarShow, TOOLS } from "./toolbar";
 import type { DataSource, EventsLayerSpec, IntervalsLayerSpec, RendererKind, RendererPreference, SceneSpec, ValuesLayerSpec, XScale } from "./types";
-import { AUTO_LANE, type Box, canvas, div, type DragMode, findGaps, fontFamily, gapsOf, type Gesture, HISTORY, type Hit, isStems, type Layer, MIN_LANE, PAD_BOTTOM, PAD_RIGHT, rowsOf, type Theme, THEME_ATTRIBUTES } from "./common";
+import { AUTO_LANE, bands, type Box, canvas, div, type DragMode, findGaps, fontFamily, gapsOf, type Gesture, HISTORY, type Hit, isStems, type Layer, MIN_LANE, PAD_BOTTOM, PAD_RIGHT, rowsOf, type Theme, THEME_ATTRIBUTES } from "./common";
 import * as folding from "./folding";
 import * as rendering from "./rendering";
 import * as drawing from "./drawing";
@@ -101,10 +101,16 @@ export interface ViewCallbacks {
  * or a labeled row of choices (the one in effect checked). */
 export type MenuItem = [string, () => void, boolean?] | { label: string; choices: [string, () => void, boolean][] };
 
+/** Ids of the subtitle and caption, for aria-describedby. */
+let describedIds = 0;
+
 export class TimelineView implements DetailView {
   readonly root: HTMLDivElement;
   private readonly header: HTMLDivElement;
   private readonly titleEl: HTMLSpanElement;
+  /** A line under the title, and one under the plot (Timeline's subtitle and caption). */
+  private readonly subtitleEl: HTMLDivElement;
+  private readonly captionEl: HTMLDivElement;
   readonly info: HTMLSpanElement;
   private readonly toolbar: Toolbar;
   private readonly tips: Tips;
@@ -274,7 +280,12 @@ export class TimelineView implements DetailView {
       },
       measures: (on) => this.showMeasures(on),
     });
-    this.header.append(this.titleEl, this.info, this.toolbar.hint, this.toolbar.element);
+    this.subtitleEl = div("atl-subtitle");
+    this.captionEl = div("atl-caption");
+    this.subtitleEl.id = `atl-subtitle-${++describedIds}`;
+    this.captionEl.id = `atl-caption-${describedIds}`;
+    this.subtitleEl.hidden = this.captionEl.hidden = true;
+    this.header.append(this.titleEl, this.info, this.toolbar.hint, this.toolbar.element, this.subtitleEl);
     this.stage = div("atl-stage");
     this.back = canvas("atl-back");
     this.front = canvas("atl-front");
@@ -282,7 +293,7 @@ export class TimelineView implements DetailView {
     this.notice = div("atl-notice");
     this.finder = new Finder(this);
     this.stage.append(this.back, this.front, this.tooltip, this.notice, this.finder.el);
-    this.root.append(this.header, this.stage);
+    this.root.append(this.header, this.stage, this.captionEl);
     this.tips = new Tips(this.root, this.header);
     // the hint for the active tool, for the first seconds the plot has the focus
     this.root.addEventListener("focus", () => {
@@ -355,6 +366,27 @@ export class TimelineView implements DetailView {
   setTitle(title: string): void {
     this.titleEl.textContent = title;
     this.titleEl.style.display = title ? "" : "none";
+  }
+
+  /** A line under the title (`Timeline(subtitle=)`). */
+  setSubtitle(text: string): void {
+    this.setLine(this.subtitleEl, text);
+  }
+
+  /** A line under the plot (`Timeline(caption=)`): its source, a note. */
+  setCaption(text: string): void {
+    this.setLine(this.captionEl, text);
+  }
+
+  private setLine(el: HTMLElement, text: string): void {
+    if (el.textContent === text && el.hidden === !text) return;
+    el.textContent = text;
+    el.hidden = !text;
+    // screen readers read them with the plot
+    const ids = [this.subtitleEl, this.captionEl].filter((e) => !e.hidden).map((e) => e.id);
+    if (ids.length) this.root.setAttribute("aria-describedby", ids.join(" "));
+    else this.root.removeAttribute("aria-describedby");
+    this.layout();
   }
 
   setHeight(height: number): void {
@@ -987,7 +1019,8 @@ export class TimelineView implements DetailView {
   layout(dpr = window.devicePixelRatio || 1): void {
     const width = Math.max(120, Math.round(this.root.clientWidth || this.host.clientWidth || 600));
     const lanes = this.laneAt.length || 1;
-    const headerH = this.header.offsetHeight || 30;
+    // the header (title, counts, toolbar, subtitle) and the caption take from a set height
+    const headerH = (this.header.offsetHeight || 30) + (this.captionEl.hidden ? 0 : this.captionEl.offsetHeight);
     const bands = this.measureBands.head + this.measureBands.foot;
     const auto = this.axisH + bands + PAD_BOTTOM + Math.min(560, Math.max(80, this.autoRows * AUTO_LANE));
     const full = this.isFullscreen();
@@ -1446,21 +1479,31 @@ export class TimelineView implements DetailView {
   async snapshot(): Promise<Blob> {
     const legend = this.showLegend && this.legendEl ? await legendPainter(this.legendEl, this.stage) : null;
     const title = this.titleEl.textContent ?? "";
-    const titleH = title ? Math.round(this.fs * 2.4) : 0;
+    const subtitle = this.subtitleEl.textContent ?? "";
+    const caption = this.captionEl.textContent ?? "";
+    const [tH, sH, cH] = bands(this.fs, title, subtitle, caption);
+    const titleH = tH + sH; // the stage goes under the title and subtitle
     const scale = Math.max(2, this.dpr);
     const out = document.createElement("canvas");
     out.width = Math.round(this.width * scale);
-    out.height = Math.round((this.height + titleH) * scale);
+    out.height = Math.round((this.height + titleH + cH) * scale);
     const ctx = out.getContext("2d")!;
     ctx.scale(scale, scale);
     ctx.fillStyle = this.theme.bg;
-    ctx.fillRect(0, 0, this.width, this.height + titleH);
+    ctx.fillRect(0, 0, this.width, this.height + titleH + cH);
+    ctx.textBaseline = "middle";
     if (title) {
       ctx.font = `600 ${this.fs + 2}px ${fontFamily}`;
       ctx.fillStyle = this.theme.text;
-      ctx.textBaseline = "middle";
-      ctx.fillText(title, 10, titleH / 2 + 2);
+      ctx.fillText(title, 10, tH / 2 + 2);
     }
+    const line = (text: string, size: number, y: number) => {
+      ctx.font = `${size}px ${fontFamily}`;
+      ctx.fillStyle = this.theme.muted;
+      ctx.fillText(fit(ctx, text, this.width - 20), 10, y); // one line, cut with … (as in SVG)
+    };
+    if (subtitle) line(subtitle, this.fs, tH + sH / 2 + (title ? 0 : 2));
+    if (caption) line(caption, Math.max(6, this.fs - 1), titleH + this.height + cH / 2);
     // draw a frame without the hover ring, at the picture's resolution, and copy the canvases
     // in the same task: a WebGPU canvas can only be read in the task that drew it
     const hovered = this.hovered;
@@ -1472,15 +1515,15 @@ export class TimelineView implements DetailView {
     this.renderFrame();
     ctx.drawImage(this.back, 0, titleH, this.width, this.height);
     let front: HTMLCanvasElement = this.front;
-    if (pixels) {
-      // keep the front canvas as drawn, to go on top once the pixels are back
+    if (pixels || sharp) {
+      // keep the front canvas as drawn, to go on top once the pixels are back, and before
+      // layout() sizes it back to the screen, which clears it
       front = document.createElement("canvas");
       front.width = this.front.width;
       front.height = this.front.height;
       front.getContext("2d")!.drawImage(this.front, 0, 0);
-    } else if (this.renderer) {
-      ctx.drawImage(this.renderer.canvas, 0, titleH, this.width, this.height);
     }
+    if (!pixels && this.renderer) ctx.drawImage(this.renderer.canvas, 0, titleH, this.width, this.height);
     this.hovered = hovered;
     if (sharp) this.layout();
     if (pixels) {
@@ -1512,10 +1555,10 @@ export class TimelineView implements DetailView {
 
   /** What the plot shows, for Python to draw as SVG: the size, view, folds and theme. */
   figureRequest(): FigureRequest {
-    const title = this.titleEl.textContent ?? "";
+    const [tH, sH, cH] = bands(this.fs, this.titleEl.textContent ?? "", this.subtitleEl.textContent ?? "", this.captionEl.textContent ?? "");
     return {
       width: Math.round(this.width),
-      height: Math.round(this.height + (title ? Math.round(this.fs * 2.4) : 0)),
+      height: Math.round(this.height + tH + sH + cH),
       range: this.rangeInSight(),
       lanes: folding.lanesInSight(this),
       open: Array.from(this.open),

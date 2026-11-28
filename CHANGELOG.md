@@ -24,6 +24,10 @@ All notable changes to anytimeline. The format follows
   `"time"` (the default) is as before. In the plot such a measure is selected by its label
   and has no Place; `plot.measured` has `kind`. `kind` cannot have a default.
 
+- **`subtitle=` and `caption=`** on `Timeline` and on `gantt`, `story` and
+  `compare_traces`: a line under the title, and one under the plot (its source, a note). In
+  the plot, in pages, and in PNG and SVG images; `height=` stays the whole plot's. Screen
+  readers read them with the plot (`aria-describedby`; in an SVG, `<desc>`).
 - **`toolbar=`** on `Timeline`: `True` (the default), `"hover"` (shown while the pointer is
   over the plot or it has the focus), `False` (none, for a plot in a report), or a list of
   the buttons to show (`["pan", "zoom", "home"]`; `anytimeline.types.ToolbarButton` lists
@@ -65,6 +69,12 @@ All notable changes to anytimeline. The format follows
 - **American spelling** in the documentation, docstrings and messages: color, gray, center,
   labeled. Error messages that said "colour" now say "color"; code that matches on the text
   of an error needs the new word. `"grey"` is still accepted as a color name.
+
+### Fixed
+
+- **Exported PNGs had no axis, lane names or text** on a screen of normal pixel density: the
+  picture is drawn at twice the screen's resolution, and setting the plot back to the
+  screen's cleared those before they were copied (retina screens were not affected).
 
 ## [0.6.0] - 2026-11-01
 
