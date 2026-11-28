@@ -600,6 +600,15 @@ def main() -> None:
     saved.events(tr.events, time="time", lane="span_id", tooltip=["attributes"], name="span events")
     saved.save_html(OUT / "saved_traces.html")
 
+    # a page of two plots: a tooltip from a template, and one of columns (numbers set right)
+    template = Timeline(title="A tooltip from a template", height=240)
+    template.events(
+        log, time="time", lane="service", color="level", tooltip="{request} · {bytes:,} B\n{user}"
+    )
+    columns = Timeline(title="A tooltip of columns", height=240)
+    columns.events(log, time="time", lane="service", color="level", tooltip=["request", "bytes"])
+    save_html(OUT / "saved_template.html", template, columns)
+
     big = instants(100_000, lanes=30)
     dense = Timeline(title="100,000 events on 30 lanes", height=520)
     dense.events(big, lane="lane", color="value", colormap="viridis", size=5)

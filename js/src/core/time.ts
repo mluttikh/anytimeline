@@ -317,13 +317,22 @@ export class TimeAxis {
     return `${MONTHS_LONG[p.mo - 1]} ${yearLabel(p.y)}`;
   }
 
-  /** A time with all the precision of the data's unit (tooltips). */
+  /** A time with all the precision of the data's unit (a pinned card, measures). */
   formatFull(x: number): string {
+    return this.formatNear(x, 0);
+  }
+
+  /** A time as precise as a view where one px is `px` ticks tells apart (tooltips): the
+   * seconds' decimals in steps of three, never more than the data's unit has; with `px` 0,
+   * all of them. Numbers, durations and places in the order are written in full. */
+  formatNear(x: number, px: number): string {
     if (this.kind === "order") return `#${fmtNumber(Math.round(x) + 1)}`;
     if (this.kind === "number") return fmtNumber(this.origin + x, 10);
     const ns = this.nsOf(x);
-    const digits = { s: 0, ms: 3, us: 6, ns: 9, "": 9 }[unitOf(this.perNs)] ?? 9;
-    if (this.kind === "duration") return formatDuration(Number(ns), Math.max(1, 10 ** (9 - digits)), true);
+    const all = { s: 0, ms: 3, us: 6, ns: 9, "": 9 }[unitOf(this.perNs)] ?? 9;
+    if (this.kind === "duration") return formatDuration(Number(ns), Math.max(1, 10 ** (9 - all)), true);
+    const needed = px > 0 ? Math.max(0, Math.ceil(-Math.log10((px * this.perNs) / 1e9) / 3 - 1e-9) * 3) : all;
+    const digits = Math.min(all, needed);
     const p = this.parts(ns);
     const sub = ((ns % 1_000_000_000n) + 1_000_000_000n) % 1_000_000_000n;
     // a time exactly at midnight is a date (data by day)

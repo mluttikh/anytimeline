@@ -3,6 +3,28 @@
 What a plot tells you once you are in it: how much is selected, where a text occurs, how long
 from one mark to another, and the notes you leave for the next reader.
 
+## Tooltips
+
+Hover a mark for its tooltip. On top is the mark's text, or its lane; then its time, as
+precise as the view tells apart (whole seconds over an hour, milliseconds over a few
+seconds), a bar's start, end and duration, and what its color stands for, with a chip of
+the color. Pass `tooltip=` the columns to add, or a template of them:
+
+```python
+plot.events(log, time="time", lane="service", color="level",
+            tooltip=["request", "user", "bytes"])
+plot.events(log, time="time", lane="service", color="level",
+            tooltip="{request} · {bytes:,} B\n{user}")
+```
+
+A template takes Python's format fields: `{bytes:,}` groups digits, `{time:%H:%M}` writes a
+time, `{latency:.1%}` a percentage; a field without a format is written as the tooltip
+writes its columns. Numbers are grouped by thin spaces and set right, so their digits line
+up; durations are written in the units measures use ("1.25 s").
+
+The first tooltip comes after the pointer rests on a mark for a moment (0.2 s), so moving
+across the plot raises none; from one mark to the next it follows at once.
+
 ## The selection in numbers
 
 While something is selected, a panel at the bottom right of the plot counts it: in total,
