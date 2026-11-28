@@ -1124,7 +1124,7 @@ export function drawNotes(view: TimelineView, ctx: CanvasRenderingContext2D, plo
     if (at === null) continue;
     const x = Math.round(px(at)) + 0.5;
     if (x < plot.x - 1 || x > plot.x + plot.w + 1) continue;
-    const color = n.color ?? view.theme.select;
+    const color = n.color ?? view.theme.over; // red, as a deadline or now is drawn
     ctx.strokeStyle = color;
     ctx.lineWidth = 1.5;
     ctx.setLineDash([5, 3]);

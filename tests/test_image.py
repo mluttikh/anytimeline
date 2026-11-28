@@ -101,8 +101,11 @@ def test_bars_progress_milestones_and_dependencies() -> None:
     root = parse(svg)
     words = texts(root)
     assert "Design" in words
-    # milestones are diamonds, dependencies arrows (paths), the marker for today is dashed
-    assert 'stroke-dasharray="5 3"' in svg
+    # milestones are diamonds, dependencies arrows (paths), the line for today dashed and red
+    # (the theme's color for a limit passed), on light and on dark
+    assert 'stroke="#e03131" stroke-width="1.5" stroke-dasharray="5 3"' in svg
+    dark = KINDS["gantt"].to_svg(theme="dark")
+    assert 'stroke="#ff6b6b" stroke-width="1.5" stroke-dasharray="5 3"' in dark
     assert len(list(root.iter(f"{SVG}rect"))) > 10
 
 

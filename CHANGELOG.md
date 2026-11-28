@@ -42,6 +42,9 @@ All notable changes to anytimeline. The format follows
   (`#2775d4`, `#3987e5` on dark), and the selection's rings are in the text color instead of
   orange, so they show around marks of any color. The colors of a trace comparison come from
   the palette too: added green, removed red, slower yellow, faster blue.
+- **A line across all lanes is red** by default (the theme's `--atl-over`, `#e03131`, dark
+  `#ff6b6b`), as a deadline or "today" in a Gantt chart usually is; `color=` still sets it.
+  It took the selection's color, which is the text's since the new palette.
 - **A quieter header.** Previous view,
   Legend, Display, Export image and Mouse and keys move into a ⋯ menu, each with
   its key; the keys are unchanged. The counts no longer end with the renderer's name (the
