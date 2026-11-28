@@ -1027,7 +1027,17 @@ export class TimelineView implements DetailView {
     const act = (title: string, label: string, how: "toggle" | "only") => this.hideCategory(title, label, how);
     this.legendFocus = null; // (its entry is gone)
     this.applyFocus();
-    const opts = { act, hidden: this.hidden, hover: (f: Focus | null) => this.focusCategory(f), counts: this.legendCounts };
+    const opts = {
+      act,
+      hidden: () => this.hidden,
+      hover: (f: Focus | null) => this.focusCategory(f),
+      counts: this.legendCounts,
+      // a search changed its size: a column's width, or a band's height, is the plot's
+      changed: () => {
+        this.layout();
+        this.requestRender();
+      },
+    };
     this.legendEl = this.spec ? buildLegend(this.spec.layers, this.theme, opts) : null;
     if (!this.legendEl) {
       old?.remove();
@@ -1576,7 +1586,7 @@ export class TimelineView implements DetailView {
   private legendColumnWidth(legend: HTMLElement): number {
     if (!legend.classList.contains("atl-legend-band")) return legend.offsetWidth;
     let w = 0;
-    for (const e of legend.querySelectorAll<HTMLElement>(".atl-legend-row, .atl-legend-title, .atl-legend-layer, .atl-legend-more, .atl-legend-ramp")) w = Math.max(w, e.offsetWidth);
+    for (const e of legend.querySelectorAll<HTMLElement>(".atl-legend-row, .atl-legend-title, .atl-legend-layer, .atl-legend-more, .atl-legend-ramp, .atl-legend-search")) w = Math.max(w, e.offsetWidth);
     return Math.ceil(w) + 18; // padding and border
   }
 
