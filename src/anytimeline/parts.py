@@ -169,8 +169,8 @@ class Annotation:
         end: Where it ends (a time or an edge); ``None``: a note at one time (a line).
         text: Written at its top.
         lane: The lane it is in (a lane's name); ``None``: across all lanes.
-        color: Its color; ``None``: the accent color (a line across all lanes: the
-            selection color).
+        color: Its color; ``None``: the accent color (a line across all lanes: red,
+            the theme's color for a limit passed).
     """
 
     start: Any
