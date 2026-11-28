@@ -164,6 +164,8 @@ export class TimelineView implements DetailView {
   /** A page's table rows of each mark, per layer (to copy a measure as Python). */
   tableRows: Record<string, ArrayLike<number>> = {};
   private measureMenu: HTMLElement | null = null;
+  /** The measure whose label was pressed and that cannot move: a click opens its menu. */
+  pressedMeasure: NoteMeasure | null = null;
 
   /** Whether a measure's menu is open. */
   get menuOpen(): boolean {
@@ -521,7 +523,12 @@ export class TimelineView implements DetailView {
 
   /** Select a measure (null: none): its ends can then be dragged, Delete removes it, and
    * `menu` (a point, CSS px) opens its menu there. */
-  selectMeasure(id: number | null, menu: { x: number; y: number } | null = null, items: MenuItem[] = [], part: number | null = this.selectedPart): void {
+  selectMeasure(
+    id: number | null,
+    menu: { x: number; y: number; beside?: { left: number; right: number; top: number; bottom: number } | null } | null = null,
+    items: MenuItem[] = [],
+    part: number | null = this.selectedPart,
+  ): void {
     this.selectedMeasure = id;
     this.selectedPart = id === null ? null : part;
     this.measureMenu?.remove();
@@ -569,7 +576,13 @@ export class TimelineView implements DetailView {
         el.append(group);
       }
       this.stage.append(el);
-      this.placeInStage(el, menu.x, menu.y, menu.y - 20);
+      const b = menu.beside;
+      if (b) {
+        // right of the label, else left of it; its top at the label's top
+        const room = (this.stage.clientWidth || this.width) - 4;
+        const x = b.right + 8 + el.offsetWidth <= room ? b.right + 8 : Math.max(4, b.left - 8 - el.offsetWidth);
+        this.placeInStage(el, x, b.top, b.bottom);
+      } else this.placeInStage(el, menu.x, menu.y, menu.y - 20);
       this.measureMenu = el;
     }
     this.requestRender();

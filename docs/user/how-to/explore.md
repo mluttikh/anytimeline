@@ -138,8 +138,11 @@ steps: there a measure goes from mark to mark (each end the nearest mark in sigh
 <kbd>a</kbd> says so; <kbd>c</kbd> connects two marks. A note the plot cannot keep is not
 dropped silently: the plot says why.
 
-Hover a measure's time for both ends' times and the time between, exactly. Click it to select
-it: drag its ends to other edges, press <kbd>Delete</kbd> to remove it, or use its menu.
+Hover a measure's time for both ends' times and the time between, exactly. Drag it to move the
+measure at once (to another level, place or lane), or click (or right-click) it for its menu,
+which opens beside it. A clicked measure is selected: drag its ends to other edges, or press
+<kbd>Delete</kbd> to remove it. Only a measure's time grabs it; its line does once it is
+selected, so a pan that starts near a measure pans.
 
 ### Where a measure goes
 
