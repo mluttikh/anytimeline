@@ -6,7 +6,8 @@ import type { LayerSummary } from "./core/summary";
 import type { ToolbarShow } from "./core/toolbar";
 import { BufferStore, type PutMessage } from "./core/transport";
 import type { RendererPreference, SceneSpec, WindowAnswer, XScale } from "./core/types";
-import { type Gesture, type Tool, TimelineView } from "./core/view";
+import { legendSetting } from "./core/legend";
+import { type Gesture, type LegendPlace, type Tool, TimelineView } from "./core/view";
 
 interface AnyModel {
   get(key: string): any;
@@ -206,7 +207,7 @@ function render({ model, el }: { model: AnyModel; el: HTMLElement }): () => void
       model.set("tool", tool);
       model.save_changes();
     },
-    onLegend: (on: boolean) => {
+    onLegend: (on: boolean | LegendPlace) => {
       model.set("legend", on);
       model.save_changes();
     },
@@ -248,7 +249,8 @@ function render({ model, el }: { model: AnyModel; el: HTMLElement }): () => void
   const onHover = () => view.setHover(Boolean(model.get("hover")));
   const onAnimate = () => view.setAnimate(model.get("animate") !== false);
   const onHidden = () => view.setHidden((model.get("hidden") ?? {}) as Record<string, string[]>);
-  const onLegend = () => view.setLegend(Boolean(model.get("legend")));
+  const onLegend = () => view.setLegend(legendSetting(model.get("legend")));
+  const onLegendCounts = () => view.setLegendCounts(Boolean(model.get("legend_counts")));
   const onToolbar = () => view.setToolbar((model.get("toolbar") ?? true) as ToolbarShow);
   const onMode = () => view.setSelectionMode(String(model.get("selection_mode") ?? "none"));
   const onTool = () => view.setTool((model.get("tool") ?? "pan") as Tool);
@@ -286,6 +288,7 @@ function render({ model, el }: { model: AnyModel; el: HTMLElement }): () => void
     ["change:animate", onAnimate],
     ["change:hidden", onHidden],
     ["change:legend", onLegend],
+    ["change:legend_counts", onLegendCounts],
     ["change:toolbar", onToolbar],
     ["change:selection_mode", onMode],
     ["change:tool", onTool],
@@ -303,6 +306,7 @@ function render({ model, el }: { model: AnyModel; el: HTMLElement }): () => void
   onHeight();
   onHover();
   onAnimate();
+  onLegendCounts();
   onHidden();
   onLegend();
   onToolbar();

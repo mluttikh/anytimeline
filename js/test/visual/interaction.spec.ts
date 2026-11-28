@@ -1721,3 +1721,52 @@ test("legend: hovering an entry of a story dims the other boxes", async ({ page 
   await page.waitForTimeout(100);
   await page.screenshot({ path: "test-results/shots/story_hover.png" });
 });
+
+test("legend: where it goes (right, top, bottom, or above a narrow plot), with counts; l keeps its place", async ({ page }) => {
+  const set = (k: string, v: unknown) =>
+    page.evaluate(([k, v]) => {
+      const m = (window as any).__model;
+      m.state[k] = v;
+      m.emit(`change:${k}`);
+    }, [k, v] as const);
+  const where = () =>
+    page.evaluate(() => {
+      const legend = document.querySelector<HTMLElement>(".atl-legend")!;
+      const stage = document.querySelector<HTMLElement>(".atl-stage")!.getBoundingClientRect();
+      const r = legend.getBoundingClientRect();
+      if (legend.style.display === "none") return "hidden";
+      if (legend.classList.contains("atl-legend-column")) return "right";
+      return r.bottom <= stage.top + 1 ? "top" : r.top >= stage.bottom - 1 ? "bottom" : "over";
+    });
+  await page.goto("/test/visual/harness.html?scene=service_time&renderer=webgl2&width=900&height=420");
+  await page.waitForFunction(() => (window as any).__perf?.frame_ms !== undefined, null, { timeout: 15_000 });
+  expect(await where()).toBe("right");
+  const plotW = () => view(page).evaluate((root: any) => root.__view.plot().w);
+  const wide = await plotW();
+  await set("legend", "top");
+  expect(await where()).toBe("top");
+  expect(await plotW()).toBeGreaterThan(wide); // the column's room is the plot's
+  // the plot keeps its height: the stage gives the band its room
+  const total = () => page.evaluate(() => document.querySelector<HTMLElement>(".atl-root")!.getBoundingClientRect().height);
+  const h = await total();
+  await set("legend", "bottom");
+  expect(await where()).toBe("bottom");
+  expect(Math.abs((await total()) - h)).toBeLessThan(2);
+  await set("legend_counts", true);
+  await expect(page.locator(".atl-legend-count").first()).toBeVisible();
+  await page.screenshot({ path: "test-results/shots/legend_bottom.png" });
+  // l hides it and shows it again where it was; Python hears of both
+  await view(page).focus();
+  await page.keyboard.press("l");
+  expect(await where()).toBe("hidden");
+  await expect.poll(() => state(page, "legend")).toBe(false);
+  await page.keyboard.press("l");
+  expect(await where()).toBe("bottom");
+  await expect.poll(() => state(page, "legend")).toBe("bottom");
+  // narrow: "auto" goes above the plot
+  await set("legend", true);
+  await page.setViewportSize({ width: 520, height: 700 });
+  await page.evaluate(() => (document.getElementById("plot")!.style.width = "480px"));
+  await expect.poll(where).toBe("top");
+  await page.screenshot({ path: "test-results/shots/legend_narrow.png" });
+});

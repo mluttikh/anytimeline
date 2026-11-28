@@ -72,6 +72,7 @@ from anytimeline.types import (
     EventOverlap,
     Expand,
     LaneSort,
+    LegendPlace,
     MeasureEnds,
     MeasureExtend,
     MeasureKind,
@@ -133,6 +134,15 @@ def _toolbar(value: Any, name: str) -> bool | str | list[str]:
             listed = ", ".join(repr(o) for o in TOOLBAR_BUTTONS)
             raise ValueError(f"{name}'s buttons must be among {listed}, got {b!r}")
     return list(value)
+
+
+def _legend(value: Any, name: str) -> bool | str:
+    """True (where it fits), False, or a place: "right", "top" or "bottom"."""
+    if isinstance(value, bool | np.bool_):
+        return bool(value)
+    if isinstance(value, str) and value in ("right", "top", "bottom"):
+        return value
+    raise ValueError(f'{name} must be True, False, "right", "top" or "bottom", got {value!r}')
 
 
 def _hidden(value: Any, name: str) -> dict[str, list[str]]:
@@ -218,7 +228,10 @@ class Timeline:
             200 ms, and between Time and Order the marks move to their new places, so the
             eye keeps its place; ``False``: they cut. Readers who ask their
             system for less motion get cuts either way; wheel and drags are always direct.
-        legend: Show the legend.
+        legend: Show the legend: ``True`` (right of the plot when that leaves the plot
+            360 px wide, else in a band above it), ``"right"``, ``"top"`` or ``"bottom"``
+            (a band under the plot), or ``False``.
+        legend_counts: Show each category's count beside its entry in the legend.
         toolbar: The toolbar: ``True`` (shown), ``"hover"`` (shown while the pointer is over
             the plot or it has the focus), ``False`` (none: a plot in a report or a page), or
             a list of the buttons to show (``["pan", "zoom", "home"]``; see
@@ -271,8 +284,12 @@ class Timeline:
     animate: bool = setting(True, flag)
     """Jumps of the view glide for 200 ms and the marks move between Time and Order (unless
     the reader's system asks for less motion); ``False``: they cut."""
-    legend: bool = setting(True, flag)
-    """Show the legend."""
+    legend: bool | LegendPlace = setting(True, _legend)
+    """Show the legend: ``True`` (right of the plot when that leaves the plot 360 px, else in
+    a band above it), ``"right"``, ``"top"``, ``"bottom"``, or ``False`` (none). Also in the
+    ⋯ menu and the key ``l``."""
+    legend_counts: bool = setting(False, flag)
+    """Show each category's count beside its entry in the legend."""
     toolbar: bool | Literal["hover"] | list[ToolbarButton] = setting(True, _toolbar)
     """The toolbar: ``True``, ``"hover"`` (shown while the pointer is over the plot or it has
     the focus), ``False`` (none), or a list of the buttons to show. Keys work in every case."""
@@ -368,7 +385,8 @@ class Timeline:
         dodge: bool = True,
         hover: bool = True,
         animate: bool = True,
-        legend: bool = True,
+        legend: bool | LegendPlace = True,
+        legend_counts: bool = False,
         toolbar: bool | Literal["hover"] | Sequence[ToolbarButton] = True,
         summary_panel: bool = True,
         selection_mode: SelectionMode | None = "multiple",
@@ -396,6 +414,7 @@ class Timeline:
             "hover": hover,
             "animate": animate,
             "legend": legend,
+            "legend_counts": legend_counts,
             "toolbar": toolbar,
             "summary_panel": summary_panel,
             "selection_mode": selection_mode,
