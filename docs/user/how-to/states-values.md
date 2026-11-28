@@ -3,7 +3,7 @@
 Next to events and bars, a lane can show what state something was in
 ([`states`][anytimeline.Timeline.states]) and how a number changed
 ([`values`][anytimeline.Timeline.values]). On the same lanes as the events, they explain
-them: here the health of five services as the lanes' colour, their CPU as an area, and the
+them: here the health of five services as the lanes' color, their CPU as an area, and the
 errors and warnings of their log on top.
 
 ```python exec="on" source="above" session="sv" html="true"
@@ -64,7 +64,7 @@ A row per sample: a time, a number, and (optionally) a lane.
 - Many samples are fine: each pixel column of a line shows the lowest and highest value in
   it.
 
-`series=` splits a lane into several lines, coloured by series: the p50 and p99 latency of
+`series=` splits a lane into several lines, colored by series: the p50 and p99 latency of
 each service, from a long table.
 
 ```python exec="on" source="above" session="sv" html="true"

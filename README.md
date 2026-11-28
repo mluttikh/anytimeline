@@ -8,7 +8,7 @@ pip install anytimeline
 ```
 
 Documentation: <https://mluttikh.github.io/anytimeline/> · Changelog:
-[CHANGELOG.md](CHANGELOG.md) · Licence: MIT.
+[CHANGELOG.md](CHANGELOG.md) · License: MIT.
 
 Status: version 0.1. It draws **event charts**: one mark per event at the moment it
 happened, on lanes, so the order of what happened is easy to see. Time can be datetimes (any
@@ -119,7 +119,7 @@ uv run python scripts/check.py        # all of CI's Linux jobs, here (or: check.
 ```
 
 The user documentation is in `docs/user/`, built with [Zensical](https://zensical.org) and
-organised as tutorials, how-to guides, reference and explanation. Its examples are
+organized as tutorials, how-to guides, reference and explanation. Its examples are
 ```` ```python exec="on" ```` blocks that run while building, and its plots are live: each
 example prints `plot._embed_html()`, which `standalone.js` draws in the page. The API
 reference comes from the docstrings (Google style). The browser tests check the built site

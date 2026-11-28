@@ -115,7 +115,7 @@ export function svgCopiedMessage(bytes: number): string {
     : `Copied as SVG (${byteSize(bytes)}): paste it into your slides`;
 }
 
-/** Whether a CSS colour is dark (the plot's background: its theme). */
+/** Whether a CSS color is dark (the plot's background: its theme). */
 export function isDark(color: string): boolean {
   const ctx = document.createElement("canvas").getContext("2d");
   if (!ctx) return false;

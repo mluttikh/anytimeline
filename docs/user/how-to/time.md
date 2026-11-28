@@ -14,7 +14,7 @@ so a day with a daylight-saving change has 23 or 25 hours. To show another zone:
 plot = Timeline(timezone="America/New_York")
 ```
 
-Datetimes without a time zone are shown as they are (as wall-clock time, labelled UTC).
+Datetimes without a time zone are shown as they are (as wall-clock time, labeled UTC).
 
 Text is not a time: parse it first, for example `pl.col("t").str.to_datetime()` or
 `pd.to_datetime(df["t"])`.

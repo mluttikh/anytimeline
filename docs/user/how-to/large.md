@@ -20,8 +20,8 @@ A frame takes about 8 ms at any zoom. Python keeps the table's columns it plots:
 
 - **Zoomed out**, each lane shows its events per bin (bins a factor of 4 apart, at least 4
   px wide): a bar from a bin's first to its last event, as tall as it has events (a log
-  scale), in its most frequent colour. A bin of one event is that event. Hover a bin for its
-  count, its range and (colours by category) its events per colour.
+  scale), in its most frequent color. A bin of one event is that event. Hover a bin for its
+  count, its range and (colors by category) its events per color.
 - **Zoomed in**, when at most 200,000 events are in view, they come from Python and are
   drawn one by one, as any layer's: labels, routes, tooltips, dodging.
 - **Values** are drawn from each bin's first, lowest, highest and last sample, so spikes and

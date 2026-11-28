@@ -276,7 +276,7 @@ def make(
         else r
         for r in records
     ]
-    levelled = {
+    leveled = {
         r.name
         for r in records
         if levels
@@ -288,17 +288,17 @@ def make(
         )
     }
     laid: dict[str, Layout] = {
-        r.name: iv.layout(r, base, index, last, levelled=r.name in levelled)
+        r.name: iv.layout(r, base, index, last, leveled=r.name in leveled)
         if isinstance(r, iv.IntervalsRecord)
-        else vl.layout(r, base, index, levelled=r.name in levelled)
+        else vl.layout(r, base, index, leveled=r.name in leveled)
         if isinstance(r, vl.ValuesRecord)
-        else ev.layout(r, base, index, levelled=r.name in levelled)
+        else ev.layout(r, base, index, leveled=r.name in leveled)
         for r in records
     }
     buffers: list[Encoded] = [b for lay in laid.values() for b in lay.buffers]
     # (events and bars sent as levels make the order coarse; samples take no place in it)
-    instants_levelled = {n for n in levelled if not isinstance(laid[n], vl.Layout)}
-    ranks, sequence, extent, seq_times = _order(laid, buffers, instants_levelled)
+    instants_leveled = {n for n in leveled if not isinstance(laid[n], vl.Layout)}
+    ranks, sequence, extent, seq_times = _order(laid, buffers, instants_leveled)
     # samples (values layers) take no place in the order, but the time axis covers them
     spans = [lay.extent for lay in laid.values() if isinstance(lay, vl.Layout) and lay.extent]
     if spans:
@@ -332,16 +332,16 @@ def make(
     }
     detail: dict[str, Detail | ValueDetail | BarDetail] = {}
     for r in records:
-        if r.name in levelled and isinstance(r, iv.IntervalsRecord):
+        if r.name in leveled and isinstance(r, iv.IntervalsRecord):
             lay = laid[r.name]
             assert isinstance(lay, iv.Layout)
             detail[r.name] = _bar_levels(r, lay, ranks[r.name], extent, len(seq_times),
                                          buffers, windows, base)  # fmt: skip
-        if r.name in levelled and isinstance(r, vl.ValuesRecord):
+        if r.name in leveled and isinstance(r, vl.ValuesRecord):
             lay = laid[r.name]
             assert isinstance(lay, vl.Layout)
             detail[r.name] = _value_levels(r, lay, extent, buffers, windows)
-        if r.name in levelled and isinstance(r, ev.EventsRecord):
+        if r.name in leveled and isinstance(r, ev.EventsRecord):
             lay = laid[r.name]
             assert isinstance(lay, ev.Layout)
             detail[r.name] = _levels(r, lay, ranks[r.name][:, 0], extent, len(seq_times),
@@ -351,7 +351,7 @@ def make(
         orig.perm = rec.perm
     return Scene(
         spec, {b.id: b.data for b in buffers}, base, laid, ranks, detail,
-        seq_times if instants_levelled else None, seq_times if len(seq_times) else None,
+        seq_times if instants_leveled else None, seq_times if len(seq_times) else None,
     )  # fmt: skip
 
 
@@ -499,7 +499,7 @@ def _value_levels(
 
 
 def _order(
-    laid: Mapping[str, Layout], buffers: list[Encoded], levelled: set[str]
+    laid: Mapping[str, Layout], buffers: list[Encoded], leveled: set[str]
 ) -> tuple[dict[str, np.ndarray], dict[str, Any] | None, tuple[float, float], np.ndarray]:
     """The order of every instant of every layer (events; the starts and ends of bars): each
     layer's ranks (also put in its spec; not for a layer sent as levels), the sequence of
@@ -546,13 +546,13 @@ def _order(
             cols = [start_rank, np.where(following >= 0, start_rank[following], last)]
         ranks[name] = np.stack(cols, axis=1)
         sent = ranks[name] if len(cols) > 1 else cols[0]
-        if name in levelled:
+        if name in leveled:
             sent = sent[:0]
         enc = encode(sent, dtype, components=len(cols))
         buffers.append(enc)
         lay.spec["rank"] = enc.descriptor
     times = prim[perm]
-    if levelled:
+    if leveled:
         coarse, step = lv.coarse_sequence(times)
         seq = encode(coarse, "float64")
         found = encode(lv.gaps(times), "float64", components=2)

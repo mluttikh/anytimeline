@@ -38,8 +38,8 @@ class Route:
 
     Args:
         group: The column that names a group (a request, a user, a process).
-        color: ``None``: each segment in the colour of the event it starts at; or one
-            colour (``"theme"`` follows the plot's text colour).
+        color: ``None``: each segment in the color of the event it starts at; or one
+            color (``"theme"`` follows the plot's text color).
         width: Line width in CSS pixels.
     """
 
@@ -169,8 +169,8 @@ class Annotation:
         end: Where it ends (a time or an edge); ``None``: a note at one time (a line).
         text: Written at its top.
         lane: The lane it is in (a lane's name); ``None``: across all lanes.
-        color: Its colour; ``None``: the accent colour (a line across all lanes: the
-            selection colour).
+        color: Its color; ``None``: the accent color (a line across all lanes: the
+            selection color).
     """
 
     start: Any
@@ -199,7 +199,7 @@ class Connection:
             end.
         b: Where it points to: an edge, or ``(layer, row)``: that mark's start.
         text: Written at its middle.
-        color: Its colour; ``None``: the accent colour.
+        color: Its color; ``None``: the accent color.
     """
 
     a: Edge | tuple[str, int]
@@ -281,7 +281,7 @@ class Measure:
             digits), ``{change:+.2f}`` (as Python's), ``{a.start:%H:%M}``.
         lane: The lane it is drawn in (a lane's name); ``None``: the upper of its ends'
             lanes, or (two times) the header.
-        color: Its colour; ``None``: the accent colour.
+        color: Its color; ``None``: the accent color.
         at: Where its line goes in the lane: ``"auto"`` (the top; levels the lane cannot
             hold continue in the header), ``"top"``, ``"middle"``, ``"bottom"``,
             ``"between"`` (the border under the lane), ``"header"`` or ``"footer"`` (a band
@@ -297,7 +297,7 @@ class Measure:
             drawing), ``"dots"`` or ``"none"``.
         extend: Its extension lines: ``"mark"`` (from each end's mark to the line),
             ``"lanes"`` (through every lane, as cursors) or ``"none"``.
-        limit: A budget: a measure longer than it is drawn in the plot's "over" colour,
+        limit: A budget: a measure longer than it is drawn in the plot's "over" color,
             and [`measured`][anytimeline.Timeline.measured] says so (``over``). A duration
             (``"200ms"``, ``"1.5 h"``, a timedelta); on a plot of numbers, a number.
         kind: What it draws between two samples of a values layer: ``"time"`` (the time,
@@ -333,7 +333,7 @@ def _check_end(part: str, end: Any) -> None:
 
 
 def _check_look(part: str, m: Any) -> None:
-    """Check what a measure and a rule of measures have alike: text, colour, place, level,
+    """Check what a measure and a rule of measures have alike: text, color, place, level,
     nudge, label, ends, extension lines and limit (level and nudge made int and float)."""
     if m.text is not None and not isinstance(m.text, str):
         raise TypeError(f"{part}'s text is text or None, got {m.text!r}")
@@ -528,7 +528,7 @@ Note = Annotation | Connection | Measure | MeasureRule
 
 def _check_color(part: str, color: Any) -> None:
     if color is not None and not isinstance(color, str):
-        raise TypeError(f"{part}'s color is a colour name or #hex, got {color!r}")
+        raise TypeError(f"{part}'s color is a color name or #hex, got {color!r}")
 
 
 def _positive(value: Any) -> bool:

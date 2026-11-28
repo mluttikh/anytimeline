@@ -46,13 +46,13 @@ def gantt(
             names separated by commas.
         parent: A column with the task each task is part of (missing for a top task).
         progress: A column of how far each task is done, 0 to 1.
-        color: A column to color the bars by (a phase, a team), or one colour.
-        palette: Colours for the categories of ``color``.
+        color: A column to color the bars by (a phase, a team), or one color.
+        palette: Colors for the categories of ``color``.
         text: Written in each bar where it fits (a column or a template).
         tooltip: Columns shown when hovering a task.
         title: Shown above the chart.
         height: Height in pixels; 0 sizes the chart to its tasks.
-        today: A time to mark with a line labelled "today" (e.g. ``datetime.now()``).
+        today: A time to mark with a line labeled "today" (e.g. ``datetime.now()``).
 
     Returns:
         The chart: show it as the last expression of a cell.
@@ -109,8 +109,8 @@ def story(
             ``"{time:%H:%M}\\n{title}"`` (a line break gives the box two lines).
         time: The column of times.
         lane: A column of lanes: a story line per lane (by default, one).
-        color: A column to color the events by (a kind, a severity), or one colour.
-        palette: Colours for the categories of ``color``.
+        color: A column to color the events by (a kind, a severity), or one color.
+        palette: Colors for the categories of ``color``.
         symbol: A column to give the events' marks shapes by.
         importance: A numeric column: when the boxes do not fit, the more important keep
             theirs.
@@ -120,7 +120,7 @@ def story(
         tooltip: Columns shown when hovering an event or its box.
         title: Shown above the timeline.
         height: Height in pixels.
-        today: A time to mark with a line labelled "today" (e.g. ``datetime.now()``).
+        today: A time to mark with a line labeled "today" (e.g. ``datetime.now()``).
 
     Returns:
         The timeline: show it as the last expression of a cell.
@@ -157,8 +157,8 @@ def compare_traces(
     title: str = "",
     height: int = 0,
 ) -> Timeline:
-    """Two traces compared span by span: the second's waterfall, each span coloured by what
-    changed (added, removed, slower, faster, the same), the first's span behind it in grey,
+    """Two traces compared span by span: the second's waterfall, each span colored by what
+    changed (added, removed, slower, faster, the same), the first's span behind it in gray,
     and the change in its tooltip and bar. The spans are matched as
     [`traces.compare`][anytimeline.traces.compare] matches them; times are from each trace's
     start.

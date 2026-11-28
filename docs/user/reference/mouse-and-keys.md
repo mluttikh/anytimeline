@@ -74,7 +74,7 @@ For spans ([`spans`](../how-to/traces.md)) and tasks with sub-tasks (`parent=`):
 | <kbd>?</kbd> | this list |
 | <kbd>Esc</kbd> | cancel a box being drawn or a measure being made, unselect a measure, close the search box, drop the mark found, else clear the selection; in full screen, leave it |
 
-See [Summarise, find, measure and annotate](../how-to/explore.md).
+See [Summarize, find, measure and annotate](../how-to/explore.md).
 
 ## Touch
 
@@ -89,4 +89,4 @@ save an image; see [Make images for slides](../how-to/images.md)) · Full screen
 Mouse and keys (?).
 
 Each button's tip (its name, key and gestures) shows when the pointer rests on it for a
-moment, or when it gets the keyboard's focus. A greyed button's tip says why it is greyed.
+moment, or when it gets the keyboard's focus. A grayed button's tip says why it is grayed.

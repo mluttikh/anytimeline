@@ -57,6 +57,6 @@ def test_an_empty_plot_sends_the_declared_spec():
 
 def test_the_check_finds_a_field_the_browser_does_not_declare():
     spec = json.loads(json.dumps(PLOTS["events"]._spec))
-    spec["layers"][0]["colour"] = "red"
-    with pytest.raises(pytest.fail.Exception, match="colour"):
+    spec["layers"][0]["tint"] = "red"
+    with pytest.raises(pytest.fail.Exception, match="tint"):
         check(spec)

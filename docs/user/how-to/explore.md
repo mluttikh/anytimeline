@@ -1,4 +1,4 @@
-# Summarise, find, measure and annotate
+# Summarize, find, measure and annotate
 
 What a plot tells you once you are in it: how much is selected, where a text occurs, how long
 from one mark to another, and the notes you leave for the next reader.
@@ -6,13 +6,13 @@ from one mark to another, and the notes you leave for the next reader.
 ## The selection in numbers
 
 While something is selected, a panel at the bottom right of the plot counts it: in total,
-by colour category and by lane, the most first. Bars (intervals, states, spans) add their
+by color category and by lane, the most first. Bars (intervals, states, spans) add their
 total and mean duration; events the time from the first to the last; values their mean,
 least and greatest value. Its × hides it until the selection changes;
 `Timeline(summary_panel=False)` shows none.
 
 The same numbers as a table, of the type you plotted (Polars, PyArrow, pandas, or a dict of
-arrays), a row per lane and colour category:
+arrays), a row per lane and color category:
 
 ```python
 plot.summary()                 # the plot's one layer; else name it: plot.summary("jobs")
@@ -21,7 +21,7 @@ plot.summary(rows="all")       # every row drawn, not only the selected
 
 | column | what |
 | --- | --- |
-| the lane column, the colour column | what the row counts (and `group` with `group=`) |
+| the lane column, the color column | what the row counts (and `group` with `group=`) |
 | `count` | marks |
 | `total`, `mean`, `open` | bars: their duration, and bars without an end (they count, without a duration) |
 | `first`, `last` | events: the earliest and the latest time, in the plot's time zone |
@@ -243,7 +243,7 @@ one; a rule of marks' measures stay in their marks' lanes. A rule makes at most 
 measures: narrow it with `rows=`, `min=` or `by=`.
 
 `limit=`, on any measure, is a budget: a measure longer than it is drawn red (the theme's
-"over" colour, `--atl-over`), and `plot.measured` says so in `over`. Durations are text
+"over" color, `--atl-over`), and `plot.measured` says so in `over`. Durations are text
 (`"200ms"`, `"1.5 h"`) or a timedelta; on a plot of numbers, numbers.
 
 In the plot, a click selects one of a rule's measures; its menu changes the place, label or

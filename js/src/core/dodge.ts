@@ -1,10 +1,10 @@
 // Dodging: events of one lane that would overlap are spread over sub-rows (a beeswarm), so
 // ties and near-ties stay countable. Greedy from left to right: each event goes to the first
-// sub-row (centre, above, below, two above, ...) whose last event is far enough left; when
+// sub-row (center, above, below, two above, ...) whose last event is far enough left; when
 // none is, to the sub-row that has been free longest.
 //
 // The sub-rows are as far apart as the lane allows (spacing): a mark and a pixel apart when
-// there is room, so marks do not overlap; closer, down to 0.6 of a mark (neighbours overlap),
+// there is room, so marks do not overlap; closer, down to 0.6 of a mark (neighbors overlap),
 // when the rows the events need do not fit otherwise.
 
 /** The most sub-rows a lane gets: a tall lane (full screen) spreads ties out this far. */
@@ -14,9 +14,9 @@ export const MAX_ROWS = 101;
 export const MIN_STEP = 0.6;
 
 /** The distance between sub-rows (px) for marks of `size` in a lane of `laneHeight`, when
- * the events need `pairs` sub-rows on each side of the centre: as far apart as fits, from
+ * the events need `pairs` sub-rows on each side of the center: as far apart as fits, from
  * MIN_STEP × size up to a mark and a pixel, keeping a margin at the lane's edges (a tenth
- * of the lane, at least 3 px) so the columns of neighbouring lanes stay apart. */
+ * of the lane, at least 3 px) so the columns of neighboring lanes stay apart. */
 export function spacing(laneHeight: number, size: number, pairs: number): number {
   const min = Math.max(2.5, size * MIN_STEP);
   const max = size + 1;
@@ -36,7 +36,7 @@ export function rowOffset(r: number): number {
  *
  * @param xs screen x of each event (CSS px)
  * @param minDist the distance below which two events overlap (px)
- * @param rows the number of sub-rows available (odd: a centre row and pairs around it)
+ * @param rows the number of sub-rows available (odd: a center row and pairs around it)
  * @param step the distance between sub-rows (px)
  * @param out receives each event's vertical offset (px)
  */

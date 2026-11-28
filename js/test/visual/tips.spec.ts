@@ -1,15 +1,15 @@
 import { expect, test } from "@playwright/test";
 
 // The toolbar's tips (tips.ts): shown 0.15 s after the pointer comes to a button, also a
-// greyed one (which says why), and when a button gets the keyboard's focus.
-test("a button's tip shows at once, also on a greyed button and on keyboard focus", async ({ page }) => {
+// grayed one (which says why), and when a button gets the keyboard's focus.
+test("a button's tip shows at once, also on a grayed button and on keyboard focus", async ({ page }) => {
   await page.goto("/test/visual/harness.html?scene=trace_waterfall&renderer=canvas2d");
   await page.waitForFunction(() => (window as any).__perf?.frame_ms !== undefined, null, { timeout: 15_000 });
   const tip = page.locator(".atl-button-tip");
   await expect(tip).toBeHidden();
   // no title: the browser's own tooltip would show a second one, a second later
   expect(await page.locator(".atl-toolbar button[title]").count()).toBe(0);
-  // a greyed button: Back, before any zoom
+  // a grayed button: Back, before any zoom
   const back = page.locator('.atl-toolbar button[aria-label="Previous view"]');
   await expect(back).toBeDisabled();
   const box = (await back.boundingBox())!;

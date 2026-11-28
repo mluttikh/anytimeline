@@ -1,6 +1,6 @@
 """The options of anytimeline's arguments as types, so an editor completes them and a type
 checker catches a misspelled one (``tool="zom"``) before the cell runs. Arguments that also
-take a column or a colour are ``<Option> | str``: the plot checks those when it runs.
+take a column or a color are ``<Option> | str``: the plot checks those when it runs.
 
 ```python
 from anytimeline.types import Tool
@@ -83,7 +83,7 @@ Expand = int | Literal["auto", "all"]
 """The levels of a tree shown at first: a number (1: the top only), all of them, or as many
 as keep about 200 lanes."""
 Clim = tuple[float, float] | Literal["robust"]
-"""Colour limits for numbers: two numbers, or the 2nd to 98th percentile."""
+"""Color limits for numbers: two numbers, or the 2nd to 98th percentile."""
 Symbol = Literal[
     "circle",
     "square",

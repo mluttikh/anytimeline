@@ -60,7 +60,7 @@ def brute(x, lane, n_lanes, grid, k, imp=None, codes=None, n_codes=0):
     return out
 
 
-def test_bins_hold_their_marks_first_last_count_top_and_colour():
+def test_bins_hold_their_marks_first_last_count_top_and_color():
     rng = np.random.default_rng(3)
     n, n_lanes = 2000, 5
     lane = np.sort(rng.integers(0, n_lanes, n))
@@ -223,7 +223,7 @@ def test_windows_buffers_are_kept_for_the_last_few(small):
     assert set(plot._window_buffers) == {i for ids in plot._windows for i in ids}
 
 
-def test_a_bin_tooltip_counts_its_events_by_colour(small):
+def test_a_bin_tooltip_counts_its_events_by_color(small):
     log = big_log()
     plot = Timeline().events(log, lane="lane", color="kind")
     marks = events_of(plot)
