@@ -20,6 +20,14 @@ export function cancelDrag(view: TimelineView): void {
 
 export function bindInput(view: TimelineView): void {
   const stage = view.stage;
+  // focus that came with a click shows no ring (the plot focuses itself from script, which
+  // browsers count as keyboard focus); a key pressed in the plot shows it
+  const root = view.root;
+  root.addEventListener("pointerdown", () => root.classList.add("atl-pointer"), true);
+  root.addEventListener("keydown", () => root.classList.remove("atl-pointer"), true);
+  root.addEventListener("focusout", (e) => {
+    if (!root.contains(e.relatedTarget as Node | null)) root.classList.remove("atl-pointer");
+  });
   const local = (e: MouseEvent) => {
     const r = stage.getBoundingClientRect();
     return { x: e.clientX - r.left, y: e.clientY - r.top };

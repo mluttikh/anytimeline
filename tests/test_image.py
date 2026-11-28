@@ -296,3 +296,20 @@ def test_a_picture_carries_the_plot_description_or_alt() -> None:
     svg = plot.to_svg(width=600)
     assert "<desc>Six log events, one error at 08:20.</desc>" in svg
     assert "<title>Six log events, one error at 08:20</title>" in svg
+
+
+def test_the_axis_shows_a_larger_unit_start_in_the_text_color() -> None:
+    t0 = np.datetime64("2026-10-12T18:00", "ns")
+    times = t0 + np.array([0, 3, 6, 9, 12], dtype="timedelta64[h]")
+    svg = Timeline().events({"t": times}, time="t").to_svg(width=900)
+    root = parse(svg)
+    ticks = {
+        t.text: (t.get("fill"), t.get("font-weight"))
+        for t in root.iter(f"{SVG}text")
+        if t.text and re.fullmatch(r"\d\d:\d\d", t.text)
+    }
+    theme = image.THEMES["light"]
+    assert ticks["00:00"] == (theme.text, "500")  # midnight: a new day
+    others = [v for k, v in ticks.items() if k != "00:00"]
+    assert others
+    assert all(v == (theme.muted, None) for v in others)

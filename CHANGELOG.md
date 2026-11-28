@@ -43,6 +43,11 @@ All notable changes to anytimeline. The format follows
 
 ### Changed
 
+- **A finer axis and focus**: a tick at a larger unit's start (midnight, the 1st, January)
+  is in the text color and medium weight and the others are muted, in the plot and in
+  pictures; the axis draws digits of equal width, so the date pinned at its left does not
+  jitter while panning, and tooltips and counts use tabular figures too. The plot reached by
+  the keyboard shows a 2 px ring in the accent color; a click still focuses it quietly.
 - **Moving a measure**: a drag from a measure's time moves it at once, and a click (or
   right-click) opens its menu. Before, pressing it opened the menu, which then covered the
   lanes it was dragged over, and the first drag did nothing. The menu opens beside the label

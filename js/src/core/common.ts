@@ -113,6 +113,54 @@ export function rgb01(css: string): [number, number, number] {
   return [r / 255, g / 255, b / 255];
 }
 
+/** Per font, the widest digit's width: tabular digits' cell. */
+const digitCells = new Map<string, number>();
+
+function digitCell(ctx: CanvasRenderingContext2D): number {
+  let w = digitCells.get(ctx.font);
+  if (w === undefined) {
+    w = Math.max(...[..."0123456789"].map((d) => ctx.measureText(d).width));
+    digitCells.set(ctx.font, w);
+  }
+  return w;
+}
+
+/** How wide `text` is with tabular digits (`fillTabular`). */
+export function tabularWidth(ctx: CanvasRenderingContext2D, text: string): number {
+  if (!/\d/.test(text)) return ctx.measureText(text).width;
+  const cell = digitCell(ctx);
+  let w = 0;
+  for (const part of text.split(/(\d)/)) if (part) w += /^\d$/.test(part) ? cell : ctx.measureText(part).width;
+  return w;
+}
+
+/** Text with tabular digits: each digit centered in a cell as wide as the widest one, so a
+ * label that changes in place (the axis' pinned date while panning) does not jitter and
+ * numbers line up. Canvas has no font-variant-numeric; the system fonts' digits differ in
+ * width. Takes the context's textAlign (left, center or right). */
+export function fillTabular(ctx: CanvasRenderingContext2D, text: string, x: number, y: number): void {
+  if (!/\d/.test(text)) {
+    ctx.fillText(text, x, y);
+    return;
+  }
+  const align = ctx.textAlign;
+  const w = tabularWidth(ctx, text);
+  let at = align === "center" ? x - w / 2 : align === "right" || align === "end" ? x - w : x;
+  const cell = digitCell(ctx);
+  ctx.textAlign = "left";
+  for (const part of text.split(/(\d)/)) {
+    if (!part) continue;
+    if (/^\d$/.test(part)) {
+      ctx.fillText(part, at + (cell - ctx.measureText(part).width) / 2, y);
+      at += cell;
+    } else {
+      ctx.fillText(part, at, y);
+      at += ctx.measureText(part).width;
+    }
+  }
+  ctx.textAlign = align;
+}
+
 export function ellipsize(ctx: CanvasRenderingContext2D, text: string, width: number): string {
   if (ctx.measureText(text).width <= width) return text;
   let lo = 0;

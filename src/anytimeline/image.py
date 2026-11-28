@@ -878,6 +878,8 @@ class _Picture:
         size = f.font(-1)
         last_end = -math.inf
         marks: list[str] = []
+        # a tick at a larger unit's start stands out (the browser's drawAxis)
+        larger = {c.x for c in ticks.context}
         for tick in ticks.minor:
             x = f.px(tick.x)
             mx = round(x) + 0.5
@@ -888,13 +890,15 @@ class _Picture:
             w = text_width(tick.label, size)
             cx = min(px + pw - w / 2, max(px + w / 2, x))
             if cx - w / 2 > last_end + 6:
+                major = tick.x in larger
                 s.text(
                     tick.label,
                     cx,
                     f.axis_h - ax.js_round(f.fs * 0.75),
                     size,
-                    t.text,
+                    t.text if major else t.muted,
                     anchor="middle",
+                    weight=500 if major else None,
                 )
                 last_end = cx + w / 2
         s.path("".join(marks), stroke=t.muted, fill="none")

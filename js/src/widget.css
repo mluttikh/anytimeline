@@ -24,6 +24,10 @@
   box-shadow: 0 0 0 1px var(--atl-border);
   touch-action: none;
 }
+/* reached by the keyboard: a ring in the accent color (at least 3:1 on the background) */
+.atl-root:focus-visible:not(.atl-pointer) {
+  box-shadow: 0 0 0 2px var(--atl-accent);
+}
 
 /* JupyterLab dark theme, marimo / other dark hosts, or OS dark mode outside JupyterLab */
 body[data-jp-theme-light="false"] .atl-root,
@@ -103,6 +107,7 @@ body.vscode-high-contrast:not(.vscode-high-contrast-light) .atl-root,
 }
 .atl-info {
   color: var(--atl-muted);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -449,6 +454,7 @@ body.vscode-high-contrast:not(.vscode-high-contrast-light) .atl-root,
   display: block;
 }
 .atl-tooltip {
+  font-variant-numeric: tabular-nums;
   position: absolute;
   left: 0;
   top: 0;
