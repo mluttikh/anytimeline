@@ -11,9 +11,9 @@
 
 import { BarLayer, type BarView, decodeBars } from "./bars";
 import { type BarLayerDraw, barBox, FLAG_SELECTED, type MarkLayerDraw } from "./renderers/renderer";
-import { decodeEvents, type EventsData, fillSolid, lowerBound, specBufferIds, SYMBOLS, upperBound, view as bytes } from "./scene";
+import { decodeEvents, type EventsData, fillSolid, lowerBound, specBufferIds, SYMBOLS, type Tint, toStep, upperBound, view as bytes } from "./scene";
 import type { Sequence } from "./sequence";
-import type { BarLevelsSpec, DataSource, EventsLayerSpec, IntervalsLayerSpec, LevelSpec, LevelsSpec, ValueLevelsSpec, ValuesLayerSpec, WindowAnswer, XScale } from "./types";
+import type { BarLevelsSpec, ColorSteps, DataSource, EventsLayerSpec, IntervalsLayerSpec, LevelSpec, LevelsSpec, ValueLevelsSpec, ValuesLayerSpec, WindowAnswer, XScale } from "./types";
 import { decodeValues, type ValuesData } from "./values";
 
 /** Asks Python for a window of a layer sent as levels: its events in a range (k null), or its
@@ -42,6 +42,9 @@ export interface BinsData {
   top: Uint32Array;
   color: Uint8Array;
   themeColor: boolean;
+  /** Whether `color` holds the dark steps of the default palette (see `toStep`). */
+  dark: boolean;
+  steps: ColorSteps | null;
   alpha: number;
   symbol: Uint8Array;
   size: Float32Array;
@@ -76,6 +79,8 @@ export function decodeBins(spec: LevelSpec, scale: XScale, layer: EventsLayerSpe
     top: bytes(spec.top, source) as Uint32Array,
     color,
     themeColor,
+    dark: false,
+    steps: layer.color.steps,
     alpha: layer.color.alpha,
     symbol,
     size,
@@ -93,11 +98,11 @@ export class BinsLayer {
   private readonly instance: Int32Array;
   /** How many events the bins in view hold (set by cull). */
   inView = 0;
-  /** What the arrays were last made for: the view's base, rows, mark size and accent. */
+  /** What the arrays were last made for: the view's base, rows, mark size and tint. */
   private baseFor = NaN;
   private slotFor: Int32Array | null = null;
   private scaleFor = NaN;
-  private accentFor = "";
+  private tintFor = "";
   private markedFor: Float64Array | undefined;
 
   constructor(readonly data: BinsData) {
@@ -167,8 +172,8 @@ export class BinsLayer {
     };
   }
 
-  /** Bring the arrays up to date with the view: its base, rows, mark size and accent. */
-  update(base: number, slot: Int32Array, markScale: number, accent: string): void {
+  /** Bring the arrays up to date with the view: its base, rows, mark size and tint. */
+  update(base: number, slot: Int32Array, markScale: number, tint: Tint): void {
     const d = this.data;
     if (base !== this.baseFor) {
       this.baseFor = base;
@@ -198,9 +203,11 @@ export class BinsLayer {
       for (let j = 0; j < this.markBin.length; j++) s[j] = d.size[this.markBin[j]] * markScale;
       this.marks.size.version++;
     }
-    if (accent !== this.accentFor) {
-      this.accentFor = accent;
-      if (d.themeColor) fillSolid(d.color, accent, d.alpha);
+    const tintKey = `${tint.accent} ${tint.dark}`;
+    if (tintKey !== this.tintFor) {
+      this.tintFor = tintKey;
+      if (d.themeColor) fillSolid(d.color, tint.accent, d.alpha);
+      else toStep(d, d.color, d.steps, tint.dark);
       const bc = this.bars.color.data;
       for (let j = 0; j < this.barBin.length; j++) bc.set(d.color.subarray(4 * this.barBin[j], 4 * this.barBin[j] + 4), 4 * j);
       const mc = this.marks.color.data;
@@ -712,7 +719,7 @@ export class BarDetail {
     readonly spec: IntervalsLayerSpec,
     private readonly source: DataSource,
     private readonly ask: WindowAsk | null,
-    private readonly accent: () => string,
+    private readonly tint: () => Tint,
   ) {
     this.levels = spec.levels!;
     this.made = { time: this.levels.time.levels.map(() => null), order: this.levels.order.levels.map(() => null) };
@@ -741,7 +748,7 @@ export class BarDetail {
   }
 
   private decode(spec: IntervalsLayerSpec): BarLayer {
-    const b = new BarLayer(decodeBars(spec, this.source), this.accent());
+    const b = new BarLayer(decodeBars(spec, this.source), this.tint());
     b.detail = this;
     return b;
   }

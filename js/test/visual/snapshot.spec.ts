@@ -33,9 +33,9 @@ for (const renderer of ["webgpu", "webgl2", "canvas2d"] as const) {
     mkdirSync("test-results/shots", { recursive: true });
     writeFileSync(`test-results/shots/snapshot-${renderer}.png`, Buffer.from(result.png, "base64"));
     expect(result.w).toBeGreaterThanOrEqual(result.cssW * 2);
-    // the root span is purple (gateway), not the background
+    // the root span is magenta (gateway, #e87ba4), not the background
     const [r, g, b] = result.px;
-    expect(Math.abs(r - 148) + Math.abs(g - 103) + Math.abs(b - 189)).toBeLessThan(60);
+    expect(Math.abs(r - 232) + Math.abs(g - 123) + Math.abs(b - 164)).toBeLessThan(60);
   });
 }
 

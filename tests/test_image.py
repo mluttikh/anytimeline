@@ -91,7 +91,9 @@ def test_the_selection_fades_the_rest_and_rings_what_is_selected() -> None:
     selected = plot.to_svg()
     assert 'fill-opacity="0.2"' in selected
     assert 'fill-opacity="0.2"' not in plain
-    assert "#e8590c" in selected  # the rings, in the selection's color
+    # the rings, in the selection's color (the text's: apart from every color of the palette)
+    assert 'fill="none" stroke="#1b2430" stroke-width="1.8"' in selected
+    assert 'fill="none" stroke="#1b2430" stroke-width="1.8"' not in plain
 
 
 def test_bars_progress_milestones_and_dependencies() -> None:
@@ -126,7 +128,7 @@ def test_a_selection_fades_the_bins_that_hold_none_of_it(monkeypatch) -> None:
     assert 'fill-opacity="0.22"' not in plot.to_svg()
     plot.selection = {"events": [0]}
     svg = plot.to_svg()
-    bins = [r for r in parse(svg).iter(f"{SVG}rect") if r.get("fill") == "#1f77b4"]
+    bins = [r for r in parse(svg).iter(f"{SVG}rect") if r.get("fill") == "#2775d4"]
     faded = [r for r in bins if r.get("fill-opacity") == "0.22"]
     assert len(bins) - len(faded) == 1  # the bin of the selected event
     assert len(faded) > 100

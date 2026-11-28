@@ -24,8 +24,24 @@ All notable changes to anytimeline. The format follows
   `"time"` (the default) is as before. In the plot such a measure is selected by its label
   and has no Place; `plot.measured` has `kind`. `kind` cannot have a default.
 
+- **Named palettes**: `palette="tab10"` (the colors before this release), `"okabe-ito"`,
+  `"petroff10"` and `"anytimeline"`; `anytimeline.types.PaletteName` lists them.
+
 ### Changed
 
+- **New default colors.** Categories get anytimeline's own palette instead of matplotlib's
+  tab10: eight hues (blue, orange, aqua, yellow, magenta, green, violet, red), each with a
+  step for light backgrounds and one for dark ones. The plot picks the step from the
+  notebook's theme, and so does `to_svg(theme="dark")`. Neighbors in the order are at least
+  8 ΔE apart for colorblind readers, and a test measures this. With more than eight
+  categories, colors no longer repeat: the seven most frequent keep theirs and the rest are
+  gray. Every plot with categories looks different. To get the earlier look back:
+  `set_defaults(events={"palette": "tab10"}, intervals=..., states=..., values=...)`
+  (see Colors, symbols and sizes in the docs).
+- The theme's accent (a layer in one color, measures, notes) is the palette's blue
+  (`#2775d4`, `#3987e5` on dark), and the selection's rings are in the text color instead of
+  orange, so they show around marks of any color. The colors of a trace comparison come from
+  the palette too: added green, removed red, slower yellow, faster blue.
 - **American spelling** in the documentation, docstrings and messages: color, gray, center,
   labeled. Error messages that said "colour" now say "color"; code that matches on the text
   of an error needs the new word. `"grey"` is still accepted as a color name.
