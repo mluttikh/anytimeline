@@ -385,6 +385,11 @@ export class Detail {
     this.made = { time: this.levels.time.levels.map(() => null), order: this.levels.order.levels.map(() => null) };
   }
 
+  /** The bins of the coarsest level of a scale, once loaded (the overview strip). */
+  coarsest(scale: XScale): BinsData | null {
+    return this.made[scale][0]?.data ?? null;
+  }
+
   /** The buffers of the coarsest level of a scale (loaded with the spec, for a first frame). */
   firstIds(scale: XScale): string[] {
     const first = this.levels[scale].levels[0];

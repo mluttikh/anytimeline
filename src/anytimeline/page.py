@@ -170,6 +170,7 @@ def data(plot: Timeline) -> str:
         "tool": plot.tool,
         "legend": plot.legend,
         "legend_counts": plot.legend_counts,
+        "overview": plot.overview,
         "toolbar": plot.toolbar,
         "hover": plot.hover,
         "animate": plot.animate,

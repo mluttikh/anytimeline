@@ -43,6 +43,7 @@ def write(name: str, plot: Timeline, **traits: object) -> None:
         "hover": plot.hover,
         "animate": plot.animate,
         "legend_counts": plot.legend_counts,
+        "overview": plot.overview,
         "hidden": plot.hidden,
         "shown": plot.shown,
         "legend": plot.legend,
