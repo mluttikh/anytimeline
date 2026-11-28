@@ -14,8 +14,9 @@
 ## Decision
 
 - **Visible: the tools, Time/Order, the whole timeline, Clear (while there is a
-  selection), ⋯.** These are what a reader uses all the time. The rest goes into ⋯: Previous
-  view, Legend (a check when shown), Display…, Export image…, Full screen, Mouse and keys,
+  selection), Full screen, ⋯.** These are what a reader uses all the time (Full screen kept
+  visible at the user's wish, 28 November 2026). The rest goes into ⋯: Previous
+  view, Legend (a check when shown), Display…, Export image…, Mouse and keys,
   each with its key. Display and Export open under ⋯, in its place. Every key still works.
 - **Words when they fit, icons when not.** No icon for an order scale is conventional, and
   "Measure" reads faster than a dimension line. The header measures itself (`fitHeader`, on

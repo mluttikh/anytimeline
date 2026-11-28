@@ -85,13 +85,12 @@ two pinch to zoom, until you tap outside the plot.
 ## The toolbar
 
 From left to right: Pan, Zoom, Select, Measure · Time, Order · the whole timeline · Clear
-the selection (while there is one) · ⋯. The tools and Time/Order show their names when the
+the selection (while there is one) · Full screen (f) · ⋯. The tools and Time/Order show their names when the
 plot is wide enough for them in one row with the title and counts, and icons when it is not.
 
 The ⋯ menu holds the rest, each with its key: Previous view (Backspace) · Legend (l) ·
 Display (text size, mark size, spreading, measures shown) · Export image (e: copy, download
-or save an image; see [Make images for slides](../how-to/images.md)) · Full screen (f) ·
-Mouse and keys (?). Arrow keys move through it, Esc closes it. The Mouse and keys panel
+or save an image; see [Make images for slides](../how-to/images.md)) · Mouse and keys (?). Arrow keys move through it, Esc closes it. The Mouse and keys panel
 also names what draws the plot (WebGPU, WebGL2 or Canvas 2D); `plot.dev.perf` has it in
 Python.
 

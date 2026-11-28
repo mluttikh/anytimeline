@@ -44,7 +44,7 @@ All notable changes to anytimeline. The format follows
   the palette too: added green, removed red, slower yellow, faster blue.
 - **A quieter header.** The tools and Time/Order show their names when the plot is wide
   enough for them in one row with the title and counts (icons when not). Previous view,
-  Legend, Display, Export image, Full screen and Mouse and keys move into a ⋯ menu, each with
+  Legend, Display, Export image and Mouse and keys move into a ⋯ menu, each with
   its key; the keys are unchanged. The counts no longer end with the renderer's name (the
   Mouse and keys panel and `plot.dev.perf` have it), and shorten before the toolbar wraps.
   The hint for the active tool shows under the toolbar for a few seconds when the tool

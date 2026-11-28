@@ -1,6 +1,6 @@
 // The header: title, counts, and the toolbar: the tools and Time/Order (words when they fit
-// on one row, icons when not), the whole timeline, clearing the selection, and a menu (⋯)
-// with the rest (previous view, legend, display, export, full screen, mouse and keys), each
+// on one row, icons when not), the whole timeline, clearing the selection, full screen, and a
+// menu (⋯) with the rest (previous view, legend, display, export, mouse and keys), each
 // with its key. The hint for the active tool shows when the tool changes and when the plot
 // first gets the focus, then fades: the pressed button and the cursor say the rest.
 
@@ -305,11 +305,12 @@ export class Toolbar {
     this.home = button(ICONS.home, "Whole timeline", "The whole timeline · key 0, or double-click with Pan", actions.home);
     this.clear = button(ICONS.close, "Clear the selection", "Clear the selection · Esc", actions.clear);
     this.clear.classList.add("atl-clear");
+    this.full = button(ICONS.expand, "Full screen", "Full screen · key f, Esc to leave", actions.fullscreen);
 
     // ⋯: a menu with the rest; Display and Export open under it, in its place
     const more = document.createElement("div");
     more.className = "atl-popover-anchor";
-    this.moreButton = button(ICONS.more, "More", "More: previous view, legend, display, export, full screen, mouse and keys", () => this.toggleMore());
+    this.moreButton = button(ICONS.more, "More", "More: previous view, legend, display, export, mouse and keys", () => this.toggleMore());
     this.moreButton.setAttribute("aria-haspopup", "menu");
     this.moreButton.setAttribute("aria-expanded", "false");
     const pick = (act: () => void) => () => {
@@ -322,14 +323,13 @@ export class Toolbar {
     display.setAttribute("aria-haspopup", "true");
     const exporting = menuItem("Export image…", "Export image", "e", () => this.toggleExport(true));
     exporting.setAttribute("aria-haspopup", "menu");
-    this.full = menuItem("Full screen", "Full screen", "f", pick(actions.fullscreen));
     const help = menuItem("Mouse and keys", "Mouse and keys", "?", pick(actions.help));
     this.moreMenu = document.createElement("div");
     this.moreMenu.className = "atl-popover atl-toolbar-menu";
     this.moreMenu.hidden = true;
     this.moreMenu.setAttribute("role", "menu");
     this.moreMenu.setAttribute("aria-label", "More");
-    this.moreMenu.append(this.back, this.legend, display, exporting, this.full, help);
+    this.moreMenu.append(this.back, this.legend, display, exporting, help);
     this.moreMenu.addEventListener("pointerdown", (e) => e.stopPropagation());
     arrowKeys(this.moreMenu);
 
@@ -390,7 +390,7 @@ export class Toolbar {
     more.append(this.moreButton, this.moreMenu, this.popover, this.exportMenu);
     document.addEventListener("pointerdown", this.closePopover, true);
 
-    this.element.append(this.toolGroup, scale, this.home, this.clear, more);
+    this.element.append(this.toolGroup, scale, this.home, this.clear, this.full, more);
   }
 
   update(s: ToolbarState): void {
@@ -419,8 +419,9 @@ export class Toolbar {
     this.legend.hidden = !s.hasLegend;
     this.legend.setAttribute("aria-checked", String(s.legend));
     this.full.hidden = !s.fullscreenAvailable;
-    this.full.querySelector(".atl-menu-name")!.textContent = s.fullscreen ? "Leave full screen" : "Full screen";
+    this.full.innerHTML = s.fullscreen ? ICONS.collapse : ICONS.expand;
     this.full.setAttribute("aria-label", s.fullscreen ? "Leave full screen" : "Full screen");
+    this.full.dataset.tip = s.fullscreen ? "Leave full screen · key f or Esc" : "Full screen · key f, Esc to leave";
     this.hint.textContent = HINTS[s.tool];
     this.fontSize = s.fontSize;
     this.sizeLabel.textContent = `${s.fontSize} px`;

@@ -56,9 +56,9 @@ to move apart, so they overlap less ([why](../explanation/dodging.md)).
 
 ## Full screen
 
-**Full screen** in the toolbar's ⋯ menu (or **f**) shows the plot on the whole screen. It keeps
+The full-screen button in the toolbar (or **f**) shows the plot on the whole screen. It keeps
 the time range you were looking at, so the extra width shows more detail; the lanes fill the
-screen's height, and bursts of events spread out. **Esc** (or **Leave full screen** in the menu) leaves full screen.
+screen's height, and bursts of events spread out. **Esc** (or the button) leaves full screen.
 
 The button is not shown where the browser does not allow full screen, for example in a frame
 that does not permit it.

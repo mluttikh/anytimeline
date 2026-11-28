@@ -135,7 +135,7 @@ test("full screen: the plot fills the screen, lanes fill its height, the time ra
   await open(page, "service_time");
   await page.waitForTimeout(300);
   const before = await view(page).evaluate((root: any) => ({ span: root.__view.camera.span, laneH: root.__view.laneH }));
-  await choose(page, "Full screen");
+  await page.locator('.atl-toolbar button[aria-label="Full screen"]').click();
   await expect.poll(() => view(page).evaluate((root) => root.matches(":fullscreen"))).toBe(true);
   await page.waitForTimeout(300);
   const viewport = page.viewportSize()!;
@@ -149,7 +149,7 @@ test("full screen: the plot fills the screen, lanes fill its height, the time ra
   expect(inside.laneH).toBeGreaterThan(before.laneH * 2);
   expect(inside.span).toBeCloseTo(before.span, -2); // the same time range
   await page.locator(".atl-root").screenshot({ path: "test-results/shots/service_time-fullscreen.png" });
-  await choose(page, "Leave full screen");
+  await page.locator('.atl-toolbar button[aria-label="Leave full screen"]').click();
   await expect.poll(() => view(page).evaluate((root) => root.matches(":fullscreen"))).toBe(false);
   await page.waitForTimeout(300);
   const after = await view(page).evaluate((root: any) => root.__view.laneH);
