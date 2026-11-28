@@ -123,7 +123,7 @@ describe("camera", () => {
 });
 
 describe("dodge", () => {
-  it("spreads ties over sub-rows: centre, above, below", () => {
+  it("spreads ties over sub-rows: center, above, below", () => {
     expect([0, 1, 2, 3, 4].map(rowOffset)).toEqual([0, -1, 1, -2, 2]);
     const xs = new Float64Array([10, 10, 10, 30, 30.5]);
     const out = new Float32Array(5);

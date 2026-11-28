@@ -16,13 +16,19 @@ All notable changes to anytimeline. The format follows
   measure it makes, with `part`. In the plot, its measures are selected one at a time and
   change, move and are removed as the rule. They take the `measure` defaults.
 - **`limit=`** on a measure and a rule: a measure longer than it is drawn red (the theme's
-  new `--atl-over` colour), and `plot.measured` has `over`.
+  new `--atl-over` color), and `plot.measured` has `over`.
 - **`kind=`** on a measure between two samples of one values layer, and on
   `measure_chain`/`measure_from`: `"value"` draws the change as a vertical dimension line
   beside the later sample (`level=` steps it right), `"both"` an L from the earlier sample
   (the time along, the change up), each at its values on the later sample's lane's scale.
   `"time"` (the default) is as before. In the plot such a measure is selected by its label
   and has no Place; `plot.measured` has `kind`. `kind` cannot have a default.
+
+### Changed
+
+- **American spelling** in the documentation, docstrings and messages: color, gray, center,
+  labeled. Error messages that said "colour" now say "color"; code that matches on the text
+  of an error needs the new word. `"grey"` is still accepted as a color name.
 
 ## [0.6.0] - 2026-11-01
 
@@ -103,8 +109,8 @@ An Export menu: copy, download or save the plot as PNG or SVG. And defaults per 
 - `on_select` callbacks: one that raises no longer stops the others; its traceback shows in
   the notebook, else in the `anytimeline` log.
 - The toolbar's tips show 0.15 s after the pointer comes to a button, and on keyboard
-  focus, instead of the browser's own tooltip a second later. A greyed button's tip says why
-  it is greyed (Back: no earlier view yet; Home: the whole timeline is shown).
+  focus, instead of the browser's own tooltip a second later. A grayed button's tip says why
+  it is grayed (Back: no earlier view yet; Home: the whole timeline is shown).
 - Ibis tables are tested: they are read once like other lazy tables, and `selected()` gives
   a PyArrow table of the rows drawn. The docs name them with the other tables.
 
@@ -178,7 +184,7 @@ end to another's, made in Python or in the plot, with all notes in one list.
   one trace or many by their path (the service and name of each span from the root down),
   the heaviest first, with each path's count, total and own (self) time. Plot it with
   `spans(merged, layout="flame")`.
-- **Two traces compared**: `compare_traces(before, after)` colours each span of the second
+- **Two traces compared**: `compare_traces(before, after)` colors each span of the second
   trace by what changed (added, removed, slower, faster, the same; `threshold=` 10%), with
   the first trace's span behind it and the change in its bar.
   `anytimeline.traces.compare` gives the table behind it.
@@ -198,7 +204,7 @@ end to another's, made in Python or in the plot, with all notes in one list.
   `plot.connections` and `plot.markers` (each now raises an error that says so).
 - **Breaking: markers are annotations.** `Marker` and `plot.marker(time, label)` are gone:
   `plot.annotate(time, text=label)` draws the same line across all lanes, in the selection
-  colour, its label on top (`gantt(today=)` and `schedule(today=)` make one).
+  color, its label on top (`gantt(today=)` and `schedule(today=)` make one).
 - **Breaking:** a `Connection`'s ends are `Edge`s; `(layer, row)` still means that mark's
   end for `a` and its start for `b`, as `plot.connect(3, 4)` still does.
 - `spans()` marks the critical path and writes durations by default in a waterfall only
@@ -254,7 +260,7 @@ analysis: pictures drawn in Python, the selection in numbers, search, and notes.
   `resvg-py` (`pip install 'anytimeline[png]'`). `width=`, `height=`, `view=`,
   `theme="dark"`, `scale=`.
 - **The selection in numbers**: while something is selected, a panel counts it in total, by
-  colour category and by lane, with bars' total and mean duration, events' span and values'
+  color category and by lane, with bars' total and mean duration, events' span and values'
   mean, least and greatest. `plot.summary(layer, rows="selected" | "all")` gives the same as
   a table of the type plotted. `Timeline(summary_panel=False)` hides the panel.
 - **Find and step**: `/` or Ctrl/Cmd+F finds text and lane names; Enter and Shift+Enter go
@@ -274,12 +280,12 @@ analysis: pictures drawn in Python, the selection in numbers, search, and notes.
 - **Levels of detail**: a layer of more than 250,000 events, samples or bars is sent as
   levels. Zoomed out, the browser draws counts per lane and bin (bins a factor of 4 apart):
   events as bars from a bin's first to its last event, as tall as it has events, in its most
-  frequent colour; values from each bin's first, lowest, highest and last sample (spikes and
+  frequent color; values from each bin's first, lowest, highest and last sample (spikes and
   gaps stay); bars shorter than a bin merged into a band per lane and bin, as opaque as they
   fill it. Zoomed in, Python sends the marks there (at most 200,000 in view), drawn as any
   layer's. The Order scale has levels of its own. For 10,000,000 events on 100 lanes, the
   browser gets 1.3 MB first instead of 280 MB.
-- A bin's tooltip: its count, its range, and its events per colour category (from Python).
+- A bin's tooltip: its count, its range, and its events per color category (from Python).
   `importance=` picks the event that shows a bin.
 - Selecting works on bins (a box, or a click on a bin with the Select tool or Shift), and
   the selected events are marked over the bins.
@@ -322,7 +328,7 @@ analysis: pictures drawn in Python, the selection in numbers, search, and notes.
 ### Changed
 
 - Building a plot of millions of rows is faster: sorting by lane and time (no
-  `np.lexsort`), missing values found in NumPy, colour categories in one pass, and a values
+  `np.lexsort`), missing values found in NumPy, color categories in one pass, and a values
   layer's range per lane without comparing every lane name. 10,000,000 events: 6.5 s
   (13 s before); 10,000,000 samples: 2.4 s (16 s).
 - A lazy table (Polars LazyFrame, DuckDB relation) is read once with only the columns its
@@ -364,13 +370,13 @@ Story timelines: for a few dozen events whose text matters.
   levels as they need so none overlap, at every zoom (the more important first). For an
   incident, a release history, a project's history.
 - No stem passes behind a box: each stem keeps a corridor through the levels it crosses
-  (after labella.js's stubs), and boxes are placed so they do not cover their neighbours'
+  (after labella.js's stubs), and boxes are placed so they do not cover their neighbors'
   stems. Events whose boxes do not fit are counted in badges ("+4") that zoom in when clicked.
 - `stem_shape="curved"`: boxes may move aside, their stems bending near the line.
 - `label_width=`: long titles wrap onto two lines within the box width (16 × the text size by
   default).
-- The boxes' look: stems in the event's colour, tinted boxes with a soft shadow, the time in
-  the event's colour.
+- The boxes' look: stems in the event's color, tinted boxes with a soft shadow, the time in
+  the event's color.
 - `Timeline(lane_names=False)`: a plot without the column of lane names.
 - `synthetic.incident()`: the timeline of an incident, for examples.
 - Text templates format datetime columns: `"{time:%H:%M}"`.
@@ -408,7 +414,7 @@ drawn with WebGPU, WebGL2 or Canvas 2D.
 
 ### Added
 
-- **Event charts** (`Timeline.events`): a mark per event on lanes, coloured, shaped and sized
+- **Event charts** (`Timeline.events`): a mark per event on lanes, colored, shaped and sized
   by columns; overlapping events spread out; routes join the events of a group; labels and
   tooltips. Time can be datetimes in any time zone and century, durations from nanoseconds,
   or plain numbers; the **Order** scale spaces events by the order they happened in.

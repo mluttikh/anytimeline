@@ -114,7 +114,7 @@ def test_text_templates_symbols_and_sizes():
     assert sizes.max() == pytest.approx(16.0)
 
 
-def test_colours_one_colour_numbers_and_errors():
+def test_colors_one_color_numbers_and_errors():
     data = small()
     plot = Timeline().events(data, lane="lane", color="#ff0000", opacity=0.5)
     color = plot._spec["layers"][0]["color"]
@@ -123,7 +123,7 @@ def test_colours_one_colour_numbers_and_errors():
     data["v"] = [0.0, 1.0, 2.0, 3.0]
     plot = Timeline().events(data, lane="lane", color="v", colormap="viridis")
     assert plot._spec["layers"][0]["color"]["legend"]["kind"] == "continuous"
-    with pytest.raises(NotFoundError, match="neither a column nor a colour"):
+    with pytest.raises(NotFoundError, match="neither a column nor a color"):
         Timeline().events(data, lane="lane", color="nope")
     with pytest.raises(NotFoundError, match="columns not found"):
         Timeline().events(data, lane="missing")

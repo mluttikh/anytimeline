@@ -1,5 +1,5 @@
 // The selection in numbers: a panel over the plot while something is selected, showing
-// what Python counted (Timeline.summary): per layer, the totals, then by colour category
+// what Python counted (Timeline.summary): per layer, the totals, then by color category
 // and by lane. All text comes from Python; this only lays it out.
 
 /** A row of the panel: the numbers as text, and what they are of. */

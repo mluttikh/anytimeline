@@ -211,7 +211,7 @@ class StemCluster:
 def cluster_hidden(
     hidden: Sequence[tuple[int, float]], gap: float, boxed: Sequence[float] = ()
 ) -> list[StemCluster]:
-    """Group the events (index, x) that got no box: neighbours closer than ``gap`` px go
+    """Group the events (index, x) that got no box: neighbors closer than ``gap`` px go
     together, unless an event with a box (at ``boxed``) lies between them."""
     out: list[StemCluster] = []
     for index, x in sorted(hidden, key=lambda h: h[1]):

@@ -37,7 +37,7 @@ def test_group_order_and_selection_rows():
     assert plot.selection == {"events": [2, 3]}  # b's api (row 2) and a's db (row 3)
 
 
-def test_one_legend_one_colour_per_category():
+def test_one_legend_one_color_per_category():
     plot = Timeline().events(LOG, lane="service", group="host", color="level")
     items = plot._spec["layers"][0]["color"]["legend"]["items"]
     assert [i["label"] for i in items] == ["error", "info", "warning"]

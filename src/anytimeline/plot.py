@@ -176,7 +176,7 @@ class Timeline:
         hover: Show a tooltip for the mark under the pointer.
         legend: Show the legend.
         summary_panel: Show the selection in numbers (count, and for bars total and mean
-            duration, by colour category and lane) in a panel while something is selected;
+            duration, by color category and lane) in a panel while something is selected;
             [`summary`][anytimeline.Timeline.summary] gives them as a table.
         selection_mode: ``"multiple"``: boxes, and Shift/Ctrl/Cmd-clicks that add;
             ``"single"``: one mark; ``None``: nothing can be selected (no Select tool).
@@ -523,11 +523,11 @@ class Timeline:
             lane: The column whose values are the lanes (rows) of the plot.
             order: A column that orders events with equal times (a sequence number), or
                 that is the only order there is (with ``time=None``).
-            color: A column (categories, or numbers through ``colormap``) or one colour.
+            color: A column (categories, or numbers through ``colormap``) or one color.
             colormap: For numbers: a colormap name (``"viridis"``, any matplotlib name) or a
-                list of colours, lowest first.
-            clim: For numbers: colour limits ``(low, high)``, or ``"robust"``.
-            palette: For categories: colours in order, or a dict of value → colour.
+                list of colors, lowest first.
+            clim: For numbers: color limits ``(low, high)``, or ``"robust"``.
+            palette: For categories: colors in order, or a dict of value → color.
             opacity: 0 to 1.
             symbol: A column of categories, or one of ``SYMBOLS`` (default ``"circle"``).
             symbols: For a symbol column: symbol names in order, or a dict value → name.
@@ -651,10 +651,10 @@ class Timeline:
             depends: A column with, per bar, the bars it follows (their ids): one id, a list of
                 ids, or ids separated by commas. An arrow runs from the end of each of them to
                 the start of this bar.
-            color: A column (categories, or numbers through ``colormap``) or one colour.
-            colormap: For numbers: a colormap name or a list of colours, lowest first.
-            clim: For numbers: colour limits ``(low, high)``, or ``"robust"``.
-            palette: For categories: colours in order, or a dict of value → colour.
+            color: A column (categories, or numbers through ``colormap``) or one color.
+            colormap: For numbers: a colormap name or a list of colors, lowest first.
+            clim: For numbers: color limits ``(low, high)``, or ``"robust"``.
+            palette: For categories: colors in order, or a dict of value → color.
             opacity: 0 to 1.
             text: A column, or a template such as ``"{task}"``, written in each bar where it
                 fits (milestones: next to the diamond).
@@ -729,7 +729,7 @@ class Timeline:
         name: str = "states",
     ) -> Self:
         """Add states: each lane is in one state at a time (a service up, degraded or down; a
-        feature flag on or off; a phase), drawn as a band of colours.
+        feature flag on or off; a phase), drawn as a band of colors.
 
         The table has a row per change: from its ``time`` on, its lane is in its ``state``,
         until the lane's next change. A row that repeats the state its lane is in changes
@@ -744,8 +744,8 @@ class Timeline:
             lane: The column of lanes (a service, a host); without it, one lane.
             end: When the lanes' last states end (one time); by default they run to the plot's
                 last time.
-            color: Colour by another column, or one colour; by default by the state.
-            palette: Colours for the states: in order, or a dict of state → colour (which also
+            color: Color by another column, or one color; by default by the state.
+            palette: Colors for the states: in order, or a dict of state → color (which also
                 sets their order in the legend).
             opacity: 0 to 1.
             text: What to write in each band where it fits: ``True`` (the state), a column or
@@ -815,9 +815,9 @@ class Timeline:
             lane: The column of lanes, the same as other layers' to draw the values behind
                 their events; without it, a lane named after ``value``.
             series: A column that splits a lane into several lines (p50 and p99, a host).
-            color: One colour, or a column to colour the lines by; by default by ``series``
-                (one colour per series), else the theme's.
-            palette: Colours for the series: in order, or a dict of series → colour.
+            color: One color, or a column to color the lines by; by default by ``series``
+                (one color per series), else the theme's.
+            palette: Colors for the series: in order, or a dict of series → color.
             kind: ``"line"``, ``"area"`` (filled below the line) or ``"step"`` (each value
                 holds until the next sample: gauges, counters).
             scale: ``"lane"``: each lane from its own lowest to highest value; ``"shared"``:
@@ -911,10 +911,10 @@ class Timeline:
                 Spans of a depth that overlap (parallel calls) go to sub-rows.
             depends: A column with, per span, the spans it follows (their ids; a flow in
                 Chrome's format): an arrow runs from the end of each to its start.
-            color: A column (the service, the status) or one colour.
-            colormap: For numbers: a colormap name or a list of colours.
-            clim: For numbers: colour limits ``(low, high)``, or ``"robust"``.
-            palette: For categories: colours in order, or a dict of value → colour.
+            color: A column (the service, the status) or one color.
+            colormap: For numbers: a colormap name or a list of colors.
+            clim: For numbers: color limits ``(low, high)``, or ``"robust"``.
+            palette: For categories: colors in order, or a dict of value → color.
             opacity: 0 to 1.
             text: Written in each bar where it fits (a column or a template).
             tooltip: Columns shown when hovering a span.
@@ -1009,8 +1009,8 @@ class Timeline:
             end: Where it ends (a time or an edge); ``None``: a note at one time.
             text: Written at its top.
             lane: The lane it is in (a lane's name); ``None``: across all lanes.
-            color: Its colour (default: the accent colour; a line across all lanes: the
-                selection colour).
+            color: Its color (default: the accent color; a line across all lanes: the
+                selection color).
         """
         return self._add_note(Annotation(start, end, text, lane, color))
 
@@ -1036,7 +1036,7 @@ class Timeline:
                 plot's one layer, or ``(layer, row)``): its end.
             b: Where it points to: an edge, or a mark: its start.
             text: Written at its middle.
-            color: Its colour (default: the accent colour).
+            color: Its color (default: the accent color).
         """
         ends = [
             e if isinstance(e, Edge | tuple) else Edge(e, side)
@@ -1106,7 +1106,7 @@ class Timeline:
                 Python's own (``{a.start:%H:%M}``).
             lane: The lane it is drawn in (a lane's name); ``None``: the upper of its ends'
                 lanes, or (two times) the header.
-            color: Its colour (default: the accent colour).
+            color: Its color (default: the accent color).
             at: Where its line goes: ``"auto"`` (the top of its lane; levels the lane cannot
                 hold continue in the header), ``"top"``, ``"middle"``, ``"bottom"``,
                 ``"between"`` (the border under its lane), ``"header"`` or ``"footer"`` (a
@@ -1127,7 +1127,7 @@ class Timeline:
             extend: Its extension lines: ``"mark"`` (from each end's mark up or down to the
                 line), ``"lanes"`` (through every lane, like an oscilloscope's cursors) or
                 ``"none"``.
-            limit: A budget: longer than this, the measure is drawn in the "over" colour
+            limit: A budget: longer than this, the measure is drawn in the "over" color
                 (red), and ``measured`` has ``over`` true. A duration (``"200ms"``,
                 ``"1.5 h"``, a timedelta); on a plot of numbers, a number.
             kind: Between two samples of one values layer: ``"time"`` (the time, with the
@@ -1862,7 +1862,7 @@ class Timeline:
 
     def _bin_tooltip(self, content: Mapping[str, Any]) -> list[list[str]]:
         """What a bin of a layer sent as levels holds (``{"type": "tooltip", "bin"}``): its
-        marks per colour category, the most first."""
+        marks per color category, the most first."""
         if self._scene is None:
             return []
         name = str(content.get("layer"))
@@ -2188,7 +2188,7 @@ class Timeline:
         self, layer: str | None = None, *, rows: Literal["selected", "all"] = "selected"
     ) -> Any:
         """The selection in numbers: the selected marks of a layer counted by lane and by
-        colour category (when its colour is a column of categories), as a table of the type
+        color category (when its color is a column of categories), as a table of the type
         plotted (Polars, PyArrow, pandas, or a dict of arrays), a row per lane and category
         in the plot's order.
 

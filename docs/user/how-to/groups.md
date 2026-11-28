@@ -9,7 +9,7 @@ side by side in a dashboard), **link** them so they zoom together.
 
 `group=` on a layer splits its rows by a column: each group gets a header lane with its own
 lanes under it, in the same order in every group, so the groups compare row by row. A
-category has one colour everywhere (there is one legend), and a values lane has one range in
+category has one color everywhere (there is one legend), and a values lane has one range in
 every group. Click a group's name to fold it; double-click to zoom to it.
 
 ```python exec="on" source="above" session="groups" html="true"

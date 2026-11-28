@@ -1,5 +1,5 @@
 """The selection in numbers (``Timeline.summary``, and the panel's ``_summary``): counts by
-lane and colour category; bars' total and mean duration; events' first and last time;
+lane and color category; bars' total and mean duration; events' first and last time;
 values' mean, least and greatest value; a table of the type plotted."""
 
 from __future__ import annotations

@@ -194,7 +194,7 @@ def build(
     color_is_column = color is not None and color in names
     if color is not None and not color_is_column and not styling.is_color(color):
         raise tables.NotFoundError(
-            f"color={color!r} is neither a column nor a colour; columns: {names}"
+            f"color={color!r} is neither a column nor a color; columns: {names}"
         )
     color_enc = styling.colors(
         col(color) if color_is_column else None,
@@ -351,7 +351,7 @@ class Bars:
 class Merged:
     """Short bars merged into one bar per lane and bin (a level's), as tall as the lane: the
     extent of its bars in time and in the order, how many it holds, how much of the lane over
-    that extent they fill, and its longest bar (whose colour and state it takes)."""
+    that extent they fill, and its longest bar (whose color and state it takes)."""
 
     lo: np.ndarray
     hi: np.ndarray
@@ -387,10 +387,10 @@ def layout(
     lane_index: Mapping[Any, int],
     last: float,
     *,
-    levelled: bool = False,
+    leveled: bool = False,
 ) -> Layout:
     """Sort the bars by lane, start and end; pack each lane; encode the buffers
-    (``levelled``: no bars in the spec; the plot sends levels, and bars in windows)."""
+    (``leveled``: no bars in the spec; the plot sends levels, and bars in windows)."""
     assert base is not None
     n = len(rec.rows)
     lo = base.ticks(rec.starts)
@@ -446,7 +446,7 @@ def layout(
         links=links,
         critical=critical,
     )
-    rows_sent = np.zeros(0, dtype=np.int64) if levelled else None
+    rows_sent = np.zeros(0, dtype=np.int64) if leveled else None
     spec, buffers = encode_bars(rec, bars, rows_sent, unit_ns=UNITS.get(base.unit, 1))
     zeros = np.zeros(n)
     if rec.chained:

@@ -303,7 +303,7 @@ export class Toolbar {
     for (const xs of ["time", "order"] as XScale[]) {
       this.scaleButtons[xs].setAttribute("aria-pressed", String(s.xscale === xs));
     }
-    // a greyed button's tip says why it is greyed
+    // a grayed button's tip says why it is grayed
     this.scaleButtons.time.disabled = !s.timeAvailable;
     this.scaleButtons.time.dataset.tip = s.timeAvailable ? "Time: events at their time · key t" : "Time: off, the data has an order but no times";
     this.scaleButtons.order.disabled = !s.orderAvailable;

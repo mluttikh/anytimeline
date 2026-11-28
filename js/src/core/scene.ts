@@ -72,7 +72,7 @@ export interface EventsData {
   importance: Float32Array | null;
   /** Pairs of event indices. */
   segments: Uint32Array | null;
-  /** True when colours follow the theme (filled at draw time). */
+  /** True when colors follow the theme (filled at draw time). */
   themeColor: boolean;
 }
 
@@ -116,7 +116,7 @@ export function decodeEvents(spec: EventsLayerSpec, source: DataSource): EventsD
   };
 }
 
-/** Fill RGBA bytes with one colour (hex) and alpha (0–255). */
+/** Fill RGBA bytes with one color (hex) and alpha (0–255). */
 export function fillSolid(target: Uint8Array, hex: string, alpha = 255): void {
   const [r, g, b] = parseHex(hex);
   for (let i = 0; i < target.length; i += 4) {

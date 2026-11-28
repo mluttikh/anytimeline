@@ -33,7 +33,7 @@ export interface MarkLayerDraw {
   /** Screen x of an event: plot.x + (x − offset) × scale. */
   offset: number;
   scale: number;
-  /** Screen y of lane l's centre: laneTop + (l + 0.5) × laneHeight. */
+  /** Screen y of lane l's center: laneTop + (l + 0.5) × laneHeight. */
   laneTop: number;
   laneHeight: number;
   /** A selection exists: unselected events are drawn faded. */
@@ -70,7 +70,7 @@ export interface BarLayerDraw {
 export const BAR_MILESTONE = 4;
 export const BAR_OPEN = 8;
 
-/** Where a bar is drawn: centre y and height (px), from its lane and sub-row (and its
+/** Where a bar is drawn: center y and height (px), from its lane and sub-row (and its
  * progress slot: −2 − f makes it f of the height). */
 export function barBox(lane: number, row: number, rows: number, laneTop: number, laneHeight: number, fill: number, maxBar: number, progress = -1): { cy: number; h: number } {
   const pitch = (laneHeight * fill) / Math.max(1, rows);
@@ -100,7 +100,7 @@ export interface FrameDraw {
   bars: BarLayerDraw[];
   segments: SegmentDraw[];
   layers: MarkLayerDraw[];
-  /** Background, selection and hover colours, RGB 0-1. */
+  /** Background, selection and hover colors, RGB 0-1. */
   background: [number, number, number];
   selection: [number, number, number];
   hover: [number, number, number];

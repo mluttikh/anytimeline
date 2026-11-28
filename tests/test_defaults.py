@@ -45,8 +45,8 @@ def test_defaults_add_up_and_are_listed():
 
 
 def test_defaults_are_checked_when_set():
-    with pytest.raises(TypeError, match=r"Timeline.events\(\) takes no argument 'colour'"):
-        anytimeline.set_defaults(plot={"height": 300}, events={"colour": "level"})
+    with pytest.raises(TypeError, match=r"Timeline.events\(\) takes no argument 'tint'"):
+        anytimeline.set_defaults(plot={"height": 300}, events={"tint": "level"})
     assert anytimeline.get_defaults() == {}  # nothing of that call is kept
     with pytest.raises(ValueError, match="overlap must be one of"):
         anytimeline.set_defaults(events={"overlap": "spread"})
@@ -98,7 +98,7 @@ def test_update_keeps_the_layer_when_the_change_fails():
     plot = Timeline().events(log(), lane="service")
     before = plot._spec
     with pytest.raises(TypeError):
-        plot.update("events", colour="level")
+        plot.update("events", tint="level")
     with pytest.raises(ValueError, match="overlap"):
         plot.update("events", overlap="spread")
     assert plot._spec == before
@@ -119,7 +119,7 @@ def test_a_layer_remembers_its_defaults_and_its_own_method():
     assert plot._calls["trace"][0] == "spans"
     assert plot.arguments("trace") == {"color": "service"}
     anytimeline.reset_defaults()
-    plot.update("trace", layout="flame")  # still coloured by service
+    plot.update("trace", layout="flame")  # still colored by service
     assert plot.arguments("trace") == {"color": "service", "layout": "flame"}
 
 
