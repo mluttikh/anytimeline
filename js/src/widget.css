@@ -492,15 +492,46 @@ body.vscode-high-contrast:not(.vscode-high-contrast-light) .atl-root,
   white-space: nowrap;
 }
 .atl-tooltip.atl-show {
-  display: block;
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  column-gap: 10px;
+  align-items: baseline;
 }
+/* a row is a name and a value; numbers have the middle column, as wide as the widest of
+   them, and are set right in it so their digits line up; other values span it and the last */
 .atl-tip-row {
-  display: flex;
-  gap: 10px;
+  display: contents;
 }
 .atl-tip-key {
+  grid-column: 1;
   color: var(--atl-muted);
   min-width: 48px;
+}
+.atl-tip-value {
+  grid-column: 2 / -1;
+}
+.atl-tip-num > .atl-tip-value {
+  grid-column: 2;
+  text-align: right;
+}
+/* a line across the tooltip: the mark's text or lane on top, a template's text */
+.atl-tip-line {
+  display: block;
+  grid-column: 1 / -1;
+  white-space: pre-line;
+}
+.atl-tip-title {
+  font-weight: 600;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  margin-bottom: 2px;
+}
+.atl-tip-chip {
+  display: inline-block;
+  width: 0.7em;
+  height: 0.7em;
+  border-radius: 2px;
+  margin-right: 5px;
 }
 /* a states tooltip: the hovered lane among the lanes, and the space under them */
 .atl-tip-here {

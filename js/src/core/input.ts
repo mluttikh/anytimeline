@@ -230,7 +230,7 @@ export function bindInput(view: TimelineView): void {
     view.shareCursor(p.x >= plotNow.x && p.x <= plotNow.x + plotNow.w ? p.x : null);
     view.stage.classList.toggle("atl-foldable", folding.foldableAt(view, p) || !!drawing.badgeAt(view, p));
     // a states tooltip shows the lanes at the pointer's time: it changes with the pointer
-    if (view.hovered?.bar && view.bars[view.hovered.layer]?.data.states) picking.showTooltip(view);
+    if (view.hovered?.bar && view.bars[view.hovered.layer]?.data.states && !view.tipTimer) picking.showTooltip(view);
     else if (view.hovered) picking.placeTooltip(view);
   });
 

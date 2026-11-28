@@ -259,6 +259,9 @@ export class TimelineView implements DetailView {
   tooltipKey = "";
   /** The tooltip columns Python sent for the hovered mark (tooltipKey's). */
   tooltipExtra: string[][] = [];
+  /** The first tooltip's wait (picking.TIP_WAIT_MS), and when the last one went. */
+  tipTimer: ReturnType<typeof setTimeout> | undefined;
+  tipGone = -Infinity;
   private readonly resizeObserver: ResizeObserver;
   private loadToken = 0;
   private firstFrameAt = 0;
