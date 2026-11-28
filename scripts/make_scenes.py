@@ -37,6 +37,7 @@ def write(name: str, plot: Timeline, **traits: object) -> None:
         "title": plot.title,
         "subtitle": plot.subtitle,
         "caption": plot.caption,
+        "_description": plot._description,
         "height": plot.height,
         "xscale": plot.xscale,
         "hover": plot.hover,

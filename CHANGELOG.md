@@ -8,6 +8,12 @@ All notable changes to anytimeline. The format follows
 
 ### Added
 
+- **`plot.describe()`**: the plot describes itself from all its data, in a few sentences
+  ("Event chart. 2,256 events on 5 lanes (…) from 08:00 to 09:00 on October 12, 2026.
+  Colored by level: info 2,233, error 10, and warning 13. Most events: gateway (793).").
+  Screen readers read it with the plot, which is now a figure named by its title, and an
+  exported SVG carries it in its `<desc>`; an SVG without a title takes the kind of chart as
+  its `<title>`. `Timeline(alt=...)` gives a text of your own instead.
 - **Measures by rule**: `plot.measure_each` (each bar's length; `rows=` for some),
   `plot.measure_gaps` (the gaps between marks in each lane or `by=` group; `min=`, `max=`),
   `plot.measure_chain` (A to B to C on one level) and `plot.measure_from` (from one origin to

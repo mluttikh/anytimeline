@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING, Any, Literal, Self, get_args
 import numpy as np
 
 from anytimeline import data as tables
-from anytimeline import find, grouping, image, page, scene
+from anytimeline import describe, find, grouping, image, page, scene
 from anytimeline import notes as notelist
 from anytimeline import summary as summaries
 from anytimeline.data import NotFoundError
@@ -173,6 +173,9 @@ class Timeline:
         title: Shown above the plot.
         subtitle: A line under the title: what the plot shows, for whom, from when.
         caption: A line under the plot: its source, a note, how to read it.
+        alt: What screen readers read for the plot, and an exported SVG's description,
+            instead of the one the plot writes itself
+            ([`describe`][anytimeline.Timeline.describe]).
         xscale: ``"time"`` (events at their time) or ``"order"`` (events by the order in
             which they happened, evenly spaced).
         timezone: Time zone to show datetimes in (an IANA name such as
@@ -221,6 +224,9 @@ class Timeline:
     """A line under the title (in images too)."""
     caption: str = setting("", text)
     """A line under the plot: its source, a note (in images too)."""
+    alt: str = setting("", text, sync=False)
+    """What screen readers read for the plot (and an SVG's ``<desc>``); empty: the
+    description the plot writes itself ([`describe`][anytimeline.Timeline.describe])."""
     xscale: XScale = setting("time", one_of(XSCALES))
     """``"time"`` or ``"order"``; also the Time / Order switch in the plot."""
     renderer: Renderer = setting("auto", one_of(RENDERERS))
@@ -297,6 +303,8 @@ class Timeline:
     float64), so that they show over its bins; at most MARKED of them."""
     _notes: dict[str, Any] = setting({})
     """The notes as the browser draws them (ticks, places in the order, lane indices)."""
+    _description: str = setting("")
+    """What screen readers read for the plot: ``alt``, else ``describe()``."""
     _summary: list[dict[str, Any]] = setting([])
     """What the summary panel shows: per layer with something selected, its numbers as text."""
     _zoom: dict[str, Any] = setting({})
@@ -317,6 +325,7 @@ class Timeline:
         title: str = "",
         subtitle: str = "",
         caption: str = "",
+        alt: str = "",
         xscale: XScale = "time",
         timezone: str | None = None,
         time_unit: str | None = None,
@@ -343,6 +352,7 @@ class Timeline:
             "title": title,
             "subtitle": subtitle,
             "caption": caption,
+            "alt": alt,
             "xscale": xscale,
             "timezone": timezone,
             "lane_order": lane_order,
@@ -1583,6 +1593,7 @@ class Timeline:
         self._snappable = None
         self._notes = self._notes_of()
         self._spec = made.spec
+        self._description = self.alt or describe.describe(self)  # of the new spec
 
     # ------------------------------------------------------------------ pages
 
@@ -2357,6 +2368,26 @@ class Timeline:
     def _notes_changed(self, change: dict[str, Any]) -> None:
         if self._scene is not None:
             self._notes = self._notes_of()
+
+    @observes("alt")
+    def _alt_changed(self, change: dict[str, Any]) -> None:
+        if self._scene is not None:
+            self._description = self.alt or describe.describe(self)
+
+    def describe(self) -> str:
+        """The plot described in a few sentences, from all its data: the kind of chart, how
+        many marks on which lanes, the time they cover, the counts per color category, and
+        the lane with the most marks. For example: "Event chart. 2,256 events on 5 lanes
+        (gateway, auth, api, cache, db) from 08:00 to 09:00 on October 12, 2026. Colored by
+        level: info 2,201, warning 31, and error 24. Most events: gateway (1,240)."
+
+        Screen readers read it with the plot, and an exported SVG carries it as its
+        ``<desc>``, unless [`alt`][anytimeline.Timeline.alt] gives a text of your own; start
+        from this one.
+        """
+        if self._scene is None:
+            self._update_spec()
+        return describe.describe(self)
 
     @observes("summary_panel")
     def _summary_panel_changed(self, change: dict[str, Any]) -> None:

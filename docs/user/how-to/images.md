@@ -122,3 +122,25 @@ The subtitle is a line under the title, the caption a line under the plot; in th
 they wrap, in images each is one line (cut with … when too long). `height=` stays the whole
 plot's: they take their room from the lanes. An SVG has them in its `<desc>` too, which
 screen readers read, as they read them with the plot in a notebook.
+
+### A description for those who cannot see it
+
+The plot describes itself, from all its data, and screen readers read the description
+with it, in a notebook, on a page and in an SVG (its `<desc>`, after the subtitle):
+
+```python
+print(plot.describe())
+```
+
+```text
+Event chart. 2,256 events on 5 lanes (gateway, auth, api, cache, db) from 08:00 to 09:00 on
+October 12, 2026. Colored by level: info 2,233, error 10, and warning 13. Most events:
+gateway (793).
+```
+
+It says what the data is; what it means is yours to say. Give `alt=` a text of your own,
+starting from this one, and the plot and its pictures carry that instead:
+
+```python
+plot.alt = "Checkout requests from 14:00 to 16:00: errors only in the minutes after the deploy."
+```

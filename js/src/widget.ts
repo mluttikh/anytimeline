@@ -234,6 +234,7 @@ function render({ model, el }: { model: AnyModel; el: HTMLElement }): () => void
   const onHeight = () => view.setHeight(Number(model.get("height") ?? 0));
   const onTitle = () => view.setTitle(String(model.get("title") ?? ""));
   const onSubtitle = () => view.setSubtitle(String(model.get("subtitle") ?? ""));
+  const onDescription = () => view.setDescription(String(model.get("_description") ?? ""));
   const onCaption = () => view.setCaption(String(model.get("caption") ?? ""));
   const onXScale = () => view.setXScale((model.get("xscale") ?? "time") as XScale);
   const onMarks = () => view.setMarks(marksOf(model));
@@ -268,6 +269,7 @@ function render({ model, el }: { model: AnyModel; el: HTMLElement }): () => void
     ["change:height", onHeight],
     ["change:title", onTitle],
     ["change:subtitle", onSubtitle],
+    ["change:_description", onDescription],
     ["change:caption", onCaption],
     ["change:xscale", onXScale],
     ["change:_marks", onMarks],
@@ -288,6 +290,7 @@ function render({ model, el }: { model: AnyModel; el: HTMLElement }): () => void
   for (const [event, fn] of handlers) model.on(event, fn);
   onTitle();
   onSubtitle();
+  onDescription();
   onCaption();
   onHeight();
   onHover();
