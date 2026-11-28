@@ -58,6 +58,15 @@ export function bindInput(view: TimelineView): void {
     return { d: Math.hypot(a.x - b.x, a.y - b.y), mid: (a.x + b.x) / 2 };
   };
 
+  // a right-click on a measure's label opens its menu, as a click does
+  stage.addEventListener("contextmenu", (e) => {
+    const p = local(e);
+    const m = measure.labelAt(view, p);
+    if (!m) return;
+    e.preventDefault();
+    cancelDrag(view);
+    openMeasure(view, m, p);
+  });
   stage.addEventListener("pointerdown", (e) => {
     if (e.button !== 0) return;
     if (e.pointerType === "touch") {
@@ -79,21 +88,25 @@ export function bindInput(view: TimelineView): void {
     view.root.focus({ preventScroll: true });
     const p = local(e);
     const plot = view.plot();
-    // a measure's label selects it (and opens its menu); an end of the selected one drags,
-    // and its line (or label) moves it to another level, place, lane or band
+    // a press on a measure's label selects it; a drag from there (or from the selected one's
+    // line) moves it to another level, place, lane or band, and a click (no drag) opens its
+    // menu. An end of the selected one drags to another edge.
     const handle = measure.handleAt(view, p);
-    const line = handle ? null : measure.lineAt(view, p);
+    let line = handle ? null : measure.lineAt(view, p);
     const label = handle || line ? null : measure.labelAt(view, p);
     if (label) {
-      openMeasure(view, label, p);
-      return;
+      view.selectMeasure(label.id, null, [], label.part ?? null);
+      line = measure.lineAt(view, p); // now it is selected: its line, if it can move
     }
-    if (!handle && !line && view.selectedMeasure !== null) view.selectMeasure(null);
+    if (!handle && !line && !label && view.selectedMeasure !== null) view.selectMeasure(null);
     stage.setPointerCapture(e.pointerId);
     let mode: DragMode;
     if (line) {
       mode = "line";
       view.lineDrag = { from: line, change: null };
+    } else if (label) {
+      mode = "label"; // a measure that cannot move: a click opens its menu
+      view.pressedMeasure = label;
     } else if (handle) {
       mode = "handle";
       view.handleDrag = { id: handle.m.id, end: handle.end, to: handle.m[handle.end] };
@@ -134,6 +147,8 @@ export function bindInput(view: TimelineView): void {
           view.pushHistory();
           stage.classList.add("atl-panning");
         }
+        // a measure's menu does not stay over the plot while it is dragged
+        if ((d.mode === "line" || d.mode === "handle") && view.menuOpen) view.selectMeasure(view.selectedMeasure);
         picking.setHovered(view, null);
       }
       if (!d.moved) return;
@@ -221,6 +236,12 @@ export function bindInput(view: TimelineView): void {
       if (line && d.moved && line.change) measure.changeMeasure(view, line.from.m, line.change);
       else if (line && !d.moved) openMeasure(view, line.from.m, p);
       view.requestRender();
+      return;
+    }
+    if (d.mode === "label") {
+      const m = view.pressedMeasure;
+      view.pressedMeasure = null;
+      if (m && !d.moved) openMeasure(view, m, p);
       return;
     }
     if (d.mode === "measure" || d.mode === "handle") {
@@ -360,7 +381,8 @@ function openMeasure(view: TimelineView, m: NoteMeasure, p: { x: number; y: numb
   items.push(["Copy the time", () => void copy(view, view.axis?.formatMeasureExact(m.span) ?? String(m.span))]);
   view.tooltipKey = "";
   view.tooltip.classList.remove("atl-show");
-  view.selectMeasure(m.id, { x: p.x, y: p.y + 10 }, items, m.part ?? null);
+  // beside its label, not under it: the lanes it would be moved over stay in sight
+  view.selectMeasure(m.id, { x: p.x, y: p.y + 10, beside: measure.labelBox(view, m) }, items, m.part ?? null);
 }
 
 /** How many measures a rule (note `id`) makes, as "12 measures". */

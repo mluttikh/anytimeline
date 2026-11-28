@@ -37,6 +37,10 @@ All notable changes to anytimeline. The format follows
 
 ### Changed
 
+- **Moving a measure**: a drag from a measure's time moves it at once, and a click (or
+  right-click) opens its menu. Before, pressing it opened the menu, which then covered the
+  lanes it was dragged over, and the first drag did nothing. The menu opens beside the label
+  and closes when a drag starts.
 - **New default colors.** Categories get anytimeline's own palette instead of matplotlib's
   tab10: eight hues (blue, orange, aqua, yellow, magenta, green, violet, red), each with a
   step for light backgrounds and one for dark ones. The plot picks the step from the
