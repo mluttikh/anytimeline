@@ -91,7 +91,7 @@ def test_the_selection_fades_the_rest_and_rings_what_is_selected() -> None:
     selected = plot.to_svg()
     assert 'fill-opacity="0.2"' in selected
     assert 'fill-opacity="0.2"' not in plain
-    assert "#e8590c" in selected  # the rings, in the selection's colour
+    assert "#e8590c" in selected  # the rings, in the selection's color
 
 
 def test_bars_progress_milestones_and_dependencies() -> None:

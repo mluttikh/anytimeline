@@ -14,7 +14,7 @@ from anytimeline.synthetic import service_log
 
 LOG = service_log(20)
 N = len(LOG["request"])
-# missing values: a time (the event is not drawn), a lane, a colour, a size and a tooltip
+# missing values: a time (the event is not drawn), a lane, a color, a size and a tooltip
 MISSING = {"time": 3, "service": 5, "level": 7, "bytes": 11, "user": 13}
 
 

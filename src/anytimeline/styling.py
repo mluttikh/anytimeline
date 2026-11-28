@@ -1,7 +1,7 @@
-"""Encodings: colours, symbols and sizes per event, decided in Python and sent as bytes.
+"""Encodings: colors, symbols and sizes per event, decided in Python and sent as bytes.
 
 The argument names follow one vocabulary on every layer: ``color=`` (a column or one
-colour), ``colormap=``, ``clim=``, ``palette=``, ``opacity=``, ``symbol=``, ``symbols=``,
+color), ``colormap=``, ``clim=``, ``palette=``, ``opacity=``, ``symbol=``, ``symbols=``,
 ``size=``, ``size_range=``.
 """
 
@@ -21,10 +21,10 @@ TAB10 = [
     "#1f77b4", "#ff7f0e", "#2ca02c", "#d62728", "#9467bd",
     "#8c564b", "#e377c2", "#7f7f7f", "#bcbd22", "#17becf",
 ]  # fmt: skip
-"""matplotlib's tab10: the categorical colours, in order."""
+"""matplotlib's tab10: the categorical colors, in order."""
 
 MISSING_COLOR = "#a8adb3"
-"""Rows without a colour value."""
+"""Rows without a color value."""
 
 SYMBOLS = get_args(Symbol)
 """The shapes of events; a category column gets them in this order."""
@@ -71,12 +71,12 @@ _HEX = re.compile(r"^#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")
 
 
 def rgba(color: str) -> tuple[int, int, int, int]:
-    """A CSS hex colour or a basic name as RGBA bytes."""
+    """A CSS hex color or a basic name as RGBA bytes."""
     text = _NAMED.get(color.strip().lower(), color.strip())
     m = _HEX.match(text)
     if not m:
         raise ValueError(
-            f"unknown colour {color!r}; use a hex colour such as '#1f77b4' or a basic name"
+            f"unknown color {color!r}; use a hex color such as '#1f77b4' or a basic name"
         )
     h = m.group(1)
     if len(h) in (3, 4):
@@ -100,7 +100,7 @@ def hex_of(color: tuple[int, int, int, int] | Sequence[int]) -> str:
 
 
 def colormap_colors(name: str | Sequence[str]) -> list[str]:
-    """The anchor colours of a colormap: a built-in name, a matplotlib name, or a list."""
+    """The anchor colors of a colormap: a built-in name, a matplotlib name, or a list."""
     if not isinstance(name, str):
         return list(name)
     if name in _COLORMAPS:
@@ -185,7 +185,7 @@ def colors(
     palette: Mapping[Any, str] | Sequence[str] | None = None,
     opacity: float = 1.0,
 ) -> Encoding:
-    """RGBA bytes per event from a column (categories or numbers), or one colour."""
+    """RGBA bytes per event from a column (categories or numbers), or one color."""
     alpha = round(255 * max(0.0, min(1.0, opacity)))
     if values is None:
         if solid is None:

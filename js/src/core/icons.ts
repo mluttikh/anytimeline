@@ -1,5 +1,5 @@
 // Toolbar icons as inline SVG: the same on every platform and font. 16 × 16, lines in the
-// button's text colour.
+// button's text color.
 
 const svg = (body: string) =>
   `<svg class="atl-icon" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;

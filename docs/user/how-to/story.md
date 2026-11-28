@@ -2,7 +2,7 @@
 
 For a few dozen events whose **text** matters (an incident, a release history, a project's
 history), a story timeline puts each event on a line and its text in a box above or below
-it, joined by a line (a stem) in the event's colour. The boxes take as many levels as they
+it, joined by a line (a stem) in the event's color. The boxes take as many levels as they
 need so none overlap, and **no stem ever passes behind a box**, so every box is clearly
 joined to its event. Where events crowd together and their boxes do not fit at this zoom, a
 badge counts them ("+4"): click it to zoom in on them. Here the timeline of an incident, as a

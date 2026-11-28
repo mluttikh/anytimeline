@@ -98,7 +98,7 @@ export interface ViewCallbacks {
 }
 
 /** An item of a measure's menu: its text and action (`keep`: the measure stays selected),
- * or a labelled row of choices (the one in effect checked). */
+ * or a labeled row of choices (the one in effect checked). */
 export type MenuItem = [string, () => void, boolean?] | { label: string; choices: [string, () => void, boolean][] };
 
 export class TimelineView implements DetailView {
@@ -619,9 +619,9 @@ export class TimelineView implements DetailView {
     const t0 = performance.now();
     const ids = specBufferIds(spec);
     // layers sent as levels: the coarsest level of the scale shown, for a first frame
-    const levelled = spec.layers.filter((ls): ls is EventsLayerSpec => ls.type === "events" && !!ls.levels);
+    const leveled = spec.layers.filter((ls): ls is EventsLayerSpec => ls.type === "events" && !!ls.levels);
     const scale: XScale = spec.time.kind === "order" ? "order" : this.xscale;
-    const details = levelled.map((ls) => new Detail(ls, source, this.callbacks.onWindow ?? null));
+    const details = leveled.map((ls) => new Detail(ls, source, this.callbacks.onWindow ?? null));
     for (const d of details) ids.push(...d.firstIds(scale));
     const valueDetails = spec.layers
       .filter((ls): ls is ValuesLayerSpec => ls.type === "values" && !!ls.levels)

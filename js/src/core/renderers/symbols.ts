@@ -1,5 +1,5 @@
 // The shapes of events, once as signed distance functions for the shaders (GLSL and WGSL,
-// the same maths) and once as Canvas 2D paths. Index order is SYMBOLS (scene.ts, Python's
+// the same math) and once as Canvas 2D paths. Index order is SYMBOLS (scene.ts, Python's
 // styling.SYMBOLS): 0 circle, 1 square, 2 diamond, 3 triangle, 4 triangle-down, 5 cross,
 // 6 x, 7 tick, 8-12 the open versions of 0-4. Shapes have about the area of the circle of
 // the same diameter, so sizes compare across shapes. Screen y points down.
@@ -70,7 +70,7 @@ fn symbolSdf(p: vec2f, r: f32, s: f32) -> f32 {
 }
 `;
 
-/** Add symbol `s` of radius `r` centred at (x, y) to a path (Canvas 2D, legends). */
+/** Add symbol `s` of radius `r` centered at (x, y) to a path (Canvas 2D, legends). */
 export function tracePath(path: Path2D | CanvasRenderingContext2D, s: number, x: number, y: number, r: number): void {
   const b = s >= 8 ? s - 8 : s;
   const poly = (pts: [number, number][]) => {

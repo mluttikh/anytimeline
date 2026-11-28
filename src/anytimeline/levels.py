@@ -6,7 +6,7 @@ Level ``k`` has bins of width ``top / 4**k``, counted from the extent's start ``
 ``j`` covers ``[x0 + j w, x0 + (j + 1) w)``. The grid is the same for every level, so a bin
 of level ``k`` holds exactly four of level ``k + 1``. Each bin that holds marks keeps its
 first and last position, its count, its representative mark (the most important, by
-``importance=``; else its first) and its colour (its most frequent colour category; else
+``importance=``; else its first) and its color (its most frequent color category; else
 its representative's). Bins are kept per lane, in order: lane ``l``'s are
 ``lane_starts[l] .. lane_starts[l + 1]``.
 
@@ -72,7 +72,7 @@ class Bins:
     count: np.ndarray
     top: np.ndarray  # the representative mark (index into the marks binned)
     lane_starts: np.ndarray  # per lane: its first bin (n_lanes + 1)
-    dominant: np.ndarray | None  # the most frequent colour category, or None
+    dominant: np.ndarray | None  # the most frequent color category, or None
 
     def __len__(self) -> int:
         return len(self.lo)
@@ -190,7 +190,7 @@ def count_in(x: np.ndarray, lane_starts: np.ndarray) -> Callable[[float, float],
 
 @dataclass
 class Look:
-    """What a bin shows of its marks: their colours (per mark, or a palette by category),
+    """What a bin shows of its marks: their colors (per mark, or a palette by category),
     symbols and sizes (None: one for all, as the layer says)."""
 
     rgba: np.ndarray | None = None  # (n, 4) per mark

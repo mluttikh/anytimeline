@@ -1,5 +1,5 @@
 // Canvas 2D backend: the CPU fallback. Draws only the events in view (the view culls them),
-// batched into one path per colour and symbol; above MAX_MARKS per frame it draws an evenly
+// batched into one path per color and symbol; above MAX_MARKS per frame it draws an evenly
 // spaced subset and reports it.
 
 import type { RendererKind } from "../types";

@@ -124,7 +124,7 @@ def build(
     groups = tables.column(table, series)[rows].astype(object) if series is not None else None
     if color is not None and color not in names and not styling.is_color(color):
         raise tables.NotFoundError(
-            f"color={color!r} is neither a column nor a colour; columns: {names}"
+            f"color={color!r} is neither a column nor a color; columns: {names}"
         )
     by = series if color is None else (color if color in names else None)
     enc = styling.colors(
@@ -192,10 +192,10 @@ def layout(
     base: TimeBase | None,
     lane_index: Mapping[Any, int],
     *,
-    levelled: bool = False,
+    leveled: bool = False,
 ) -> Layout:
     """Sort the samples by lane, series and time; find each lane's range of values
-    (``levelled``: no samples in the spec; the plot sends levels, and samples in windows)."""
+    (``leveled``: no samples in the spec; the plot sends levels, and samples in windows)."""
     assert base is not None
     n = len(rec.rows)
     ticks = base.ticks(rec.times)
@@ -261,7 +261,7 @@ def layout(
         else None,
         ylim=ylim,
     )
-    rows = np.zeros(0, dtype=np.int64) if levelled else None
+    rows = np.zeros(0, dtype=np.int64) if leveled else None
     spec, buffers = encode_samples(rec, samples, rows)
     extent = (float(t_s.min()), float(t_s.max())) if n else None
     return Layout(spec, buffers, t_s, t_s, lane_s, [], extent, samples)

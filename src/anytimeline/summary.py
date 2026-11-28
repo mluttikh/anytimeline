@@ -1,7 +1,7 @@
 """The selection in numbers: ``Timeline.summary`` and the panel the plot shows while something
 is selected.
 
-Per layer, the selected marks are counted by lane and colour category. Bars (intervals and
+Per layer, the selected marks are counted by lane and color category. Bars (intervals and
 states) add their total and mean duration; open bars count, but have no duration. Events add
 their first and last time, values their mean, least and greatest value. The panel shows the
 same numbers, summed over lanes and over categories, as text written in Python (events: the
@@ -29,15 +29,15 @@ PANEL_ROWS = 8
 
 @dataclass
 class Groups:
-    """A layer's selected marks, grouped by lane and colour category."""
+    """A layer's selected marks, grouped by lane and color category."""
 
     kind: str  # "bars", "events" or "values"
     lane_title: str
     group: list[str] | None  # per group: its lanes' group (layers with ``group=``)
-    color_title: str | None  # None: the layer has no colour categories
+    color_title: str | None  # None: the layer has no color categories
     lane: list[str]  # per group
     category: list[str | None]
-    color: list[str | None]  # the category's colour (hex)
+    color: list[str | None]  # the category's color (hex)
     count: np.ndarray  # int64
     # bars: total and mean (ns, or the time column's numbers); open: bars without an end
     total: np.ndarray | None = None
@@ -80,7 +80,7 @@ def _span(starts: Times, ends: Times, pos: np.ndarray) -> np.ndarray:
 
 def group(rec: Record, lay: Layout, lane_names: Sequence[str], pos: np.ndarray) -> Groups:
     """The marks at positions ``pos`` of a layer, grouped by lane (in the plot's order) and
-    colour category (in the legend's)."""
+    color category (in the legend's)."""
     lane_of = np.full(len(rec.rows), -1, dtype=np.int64)
     lane_of[rec.perm] = lay.lanes
     lanes = lane_of[pos]
@@ -160,7 +160,7 @@ def _hex(rgba: np.ndarray) -> str:
 
 def table(g: Groups, base: TimeBase | None, like: Any) -> Any:
     """The groups as a table of the type ``like`` is (Polars, PyArrow, pandas, or a dict of
-    arrays): a column for the lane, one for the colour category (when there is one), then
+    arrays): a column for the lane, one for the color category (when there is one), then
     the numbers. Times are in the plot's time zone (a dict of arrays: UTC)."""
     cols: dict[str, Any] = {}
     if g.group is not None:
@@ -223,7 +223,7 @@ def _instants(ticks: np.ndarray, base: TimeBase | None) -> np.ndarray:
 
 
 def panel(name: str, g: Groups, base: TimeBase | None) -> dict[str, Any]:
-    """What the plot's panel shows of a layer: the totals, then the numbers by colour
+    """What the plot's panel shows of a layer: the totals, then the numbers by color
     category and by lane (the most marks first, at most PANEL_ROWS of each), as text."""
     text = _formatter(g, base)
     whole = _merge(g, np.zeros(len(g.count), dtype=np.int64))
@@ -290,7 +290,7 @@ def _merge(g: Groups, into: np.ndarray) -> dict[str, np.ndarray]:
 def _block(
     title: str, g: Groups, into: list[int], text: Any, labels: list[str] | None
 ) -> dict[str, Any]:
-    """A block of the panel: the groups summed into ``into``, labelled by colour category,
+    """A block of the panel: the groups summed into ``into``, labeled by color category,
     or by ``labels`` (the lanes')."""
     idx = np.asarray(into, dtype=np.int64)
     merged = _merge(g, idx)

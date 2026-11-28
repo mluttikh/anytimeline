@@ -1181,7 +1181,7 @@
               "type": "null"
             }
           ],
-          "description": "Each bin's colour (its most frequent category's, else its representative's), symbol and size; null: the layer's one value."
+          "description": "Each bin's color (its most frequent category's, else its representative's), symbol and size; null: the layer's one value."
         },
         "size": {
           "anyOf": [
@@ -1244,7 +1244,7 @@
               "type": "null"
             }
           ],
-          "description": "The colour categories' names (what a bin's tooltip counts), or null."
+          "description": "The color categories' names (what a bin's tooltip counts), or null."
         },
         "order": {
           "$ref": "#/definitions/LevelScale"
@@ -1493,7 +1493,7 @@
         },
         "runs": {
           "additionalProperties": false,
-          "description": "Runs: one line each (a lane's series): their first samples (count + 1), lanes, colours.",
+          "description": "Runs: one line each (a lane's series): their first samples (count + 1), lanes, colors.",
           "properties": {
             "color": {
               "$ref": "#/definitions/BufferRef"
@@ -1692,7 +1692,7 @@
         },
         "runs": {
           "additionalProperties": false,
-          "description": "Runs: one line each (a lane's series): their first samples (count + 1), lanes, colours.",
+          "description": "Runs: one line each (a lane's series): their first samples (count + 1), lanes, colors.",
           "properties": {
             "color": {
               "$ref": "#/definitions/BufferRef"

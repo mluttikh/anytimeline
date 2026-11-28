@@ -215,13 +215,13 @@ export function visibleGaps(view: TimelineView, ctx: CanvasRenderingContext2D, p
   ctx.font = view.font(-1);
   const labelsFrom = pinned ? plot.x + 4 + ctx.measureText(pinned).width + 12 : plot.x;
   const shown: { x: number; label: string | null }[] = [];
-  const labelled: [number, number][] = [];
+  const labeled: [number, number][] = [];
   for (const c of candidates) {
     if (shown.some((g) => Math.abs(g.x - c.x) < GAP_PX)) continue;
     const text = view.axis.formatSpan(c.span);
     const half = ctx.measureText(text).width / 2 + 4;
-    const fits = c.x - half >= labelsFrom && c.x + half <= plot.x + plot.w && !labelled.some(([a, b]) => c.x - half < b && c.x + half > a);
-    if (fits) labelled.push([c.x - half, c.x + half]);
+    const fits = c.x - half >= labelsFrom && c.x + half <= plot.x + plot.w && !labeled.some(([a, b]) => c.x - half < b && c.x + half > a);
+    if (fits) labeled.push([c.x - half, c.x + half]);
     shown.push({ x: c.x, label: fits ? text : null });
     if (shown.length >= 60) break;
   }
@@ -254,7 +254,7 @@ export function drawGaps(view: TimelineView, ctx: CanvasRenderingContext2D, plot
   ctx.restore();
 }
 
-/** A zoom range (a band in the text colour) or a selection (dashed, in the selection colour). */
+/** A zoom range (a band in the text color) or a selection (dashed, in the selection color). */
 export function drawBox(view: TimelineView, ctx: CanvasRenderingContext2D, plot: { x: number; y: number; w: number; h: number }, b: Box): void {
   const x0 = Math.max(plot.x, Math.min(b.x0, b.x1));
   const x1 = Math.min(plot.x + plot.w, Math.max(b.x0, b.x1));
@@ -297,7 +297,7 @@ export function drawBox(view: TimelineView, ctx: CanvasRenderingContext2D, plot:
 
 /**
  * The text of stems layers in boxes above and below their lanes' lines, joined to the events
- * by stems in their colour; no stem passes behind a box. Laid out again when the zoom, lane
+ * by stems in their color; no stem passes behind a box. Laid out again when the zoom, lane
  * height or text changes, over three view widths so panning keeps the boxes where they are.
  * Events without room for a box are counted in badges ("+N") that zoom in when clicked.
  */
@@ -433,7 +433,7 @@ export function drawStems(view: TimelineView, ctx: CanvasRenderingContext2D, plo
         shown.push({ p, cy, x0, top: cy + levelOffset(p.level, boxH, gap, cache.start) - boxH / 2 });
       }
     }
-    // the stems first, in their event's colour (a badge's dashed, to the middle of its
+    // the stems first, in their event's color (a badge's dashed, to the middle of its
     // events); no stem passes behind a box (corridors)
     ctx.lineCap = "round";
     for (const { p, cy, top } of shown) {
@@ -470,7 +470,7 @@ export function drawStems(view: TimelineView, ctx: CanvasRenderingContext2D, plo
       ctx.arc(x, cy, markR + 1, 0, Math.PI * 2);
     }
     ctx.stroke();
-    // the boxes: tinted with their event's colour, a soft shadow, the time in that colour
+    // the boxes: tinted with their event's color, a soft shadow, the time in that color
     for (const { p, x0, top } of shown) {
       const i = p.index;
       if (i < 0) {
@@ -703,7 +703,7 @@ export function drawHover(view: TimelineView, ctx: CanvasRenderingContext2D, plo
 }
 
 /** The selected events of layers sent as levels, over their bins (rings in the selection
- * colour); once their events are drawn, those show the selection. */
+ * color); once their events are drawn, those show the selection. */
 export function drawMarked(view: TimelineView, ctx: CanvasRenderingContext2D, plot: { x: number; y: number; w: number; h: number }, laneTop: number, l0: number, l1: number): void {
   const order = view.xscale === "order";
   const r = Math.max(2.5, Math.min(5, view.laneH * 0.22));
@@ -736,7 +736,7 @@ export function drawMarked(view: TimelineView, ctx: CanvasRenderingContext2D, pl
   ctx.restore();
 }
 
-/** The mark found or stepped to (`view.focus`): a ring in the accent colour (a bar: a frame
+/** The mark found or stepped to (`view.focus`): a ring in the accent color (a bar: a frame
  * around it) and, beside it, its text and time. */
 export function drawFocus(view: TimelineView, ctx: CanvasRenderingContext2D, plot: { x: number; y: number; w: number; h: number }, laneTop: number): void {
   const f = view.focus;

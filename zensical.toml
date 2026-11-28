@@ -8,7 +8,7 @@ site_description = "Interactive timeline and event charts for notebooks, drawn o
 site_url = "https://mluttikh.github.io/anytimeline/"
 repo_url = "https://github.com/mluttikh/anytimeline"
 repo_name = "mluttikh/anytimeline"
-copyright = "Copyright &copy; 2026 mluttikh · MIT licence"
+copyright = "Copyright &copy; 2026 mluttikh · MIT license"
 docs_dir = "docs/user"
 site_dir = "site"
 # links to page.html, not page/: the built site also works opened from disk (file://)
@@ -40,7 +40,7 @@ nav = [
     { "Several layers in one plot" = "how-to/layers.md" },
     { "Set defaults, and change a layer" = "how-to/defaults.md" },
     { "Zoom from Python" = "how-to/zoom.md" },
-    { "Summarise, find and annotate" = "how-to/explore.md" },
+    { "Summarize, find and annotate" = "how-to/explore.md" },
     { "Groups and linked plots" = "how-to/groups.md" },
     { "Share a plot" = "how-to/share.md" },
     { "Make images for slides" = "how-to/images.md" },

@@ -65,7 +65,7 @@ FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-ser
 
 @dataclass(frozen=True)
 class Theme:
-    """The plot's colours (``js/src/widget.css``)."""
+    """The plot's colors (``js/src/widget.css``)."""
 
     bg: str
     text: str
@@ -231,7 +231,7 @@ class _Svg:
         self.add(f'<text {attrs} fill="{fill}">{body}</text>')
 
     def gradient(self, x0: float, x1: float, stops: list[tuple[float, str, float]]) -> str:
-        """A horizontal gradient from x0 to x1 (stops: offset, colour, opacity); its url."""
+        """A horizontal gradient from x0 to x1 (stops: offset, color, opacity); its url."""
         gid = f"g{len(self.defs)}"
         body = "".join(
             f'<stop offset="{_f(o)}" stop-color="{c}" stop-opacity="{_f(a)}"/>' for o, c, a in stops
@@ -299,7 +299,7 @@ def _plus(arm: float, w: float) -> list[tuple[float, float]]:
     ]  # fmt: skip
 
 
-# ---------------------------------------------------------------------- the browser's maths
+# ---------------------------------------------------------------------- the browser's math
 
 
 def bar_box(
@@ -312,7 +312,7 @@ def bar_box(
     max_bar: float,
     progress: float = -1,
 ) -> tuple[float, float]:
-    """Where a bar is drawn: centre y and height (``barBox``)."""
+    """Where a bar is drawn: center y and height (``barBox``)."""
     pitch = lane_h * fill / max(1, rows)
     h = min(pitch * (0.85 if rows > 1.5 else 1), max_bar)
     if progress < -1.5:
@@ -985,7 +985,7 @@ class _Picture:
         }
 
     def _colors(self, color: dict[str, Any], d: _Buffers, n: int) -> np.ndarray:
-        """RGBA bytes per mark: its own, the layer's colour, or the theme's accent."""
+        """RGBA bytes per mark: its own, the layer's color, or the theme's accent."""
         if color.get("rgba"):
             return d.arr(color["rgba"]).reshape(-1, 4).astype(np.int64)
         solid = color.get("solid")
@@ -1041,7 +1041,7 @@ class _Picture:
         rs = size[vis] / 2
         col = data["color"][vis]
         alpha = col[:, 3] / 255 * np.where(f.fade & ~selected[vis], 0.2, 1)
-        # the browser clips marks at the plot's edges; a picture leaves out those whose centre
+        # the browser clips marks at the plot's edges; a picture leaves out those whose center
         # is outside it
         keep = (ys >= py) & (ys <= py + ph) & (xs >= px) & (xs <= px + pw)
         groups: dict[tuple[int, int, int, float, bool], list[str]] = {}
@@ -2580,7 +2580,7 @@ class _Picture:
         candidates.sort(key=lambda c: -c[1])
         labels_from = px + 4 + text_width(pinned, size) + 12 if pinned else px
         shown: list[tuple[float, str | None]] = []
-        labelled: list[tuple[float, float]] = []
+        labeled: list[tuple[float, float]] = []
         for x, span in candidates:
             if any(abs(g[0] - x) < GAP_PX for g in shown):
                 continue
@@ -2589,10 +2589,10 @@ class _Picture:
             fits = (
                 x - half >= labels_from
                 and x + half <= px + pw
-                and not any(x - half < b and x + half > a for a, b in labelled)
+                and not any(x - half < b and x + half > a for a, b in labeled)
             )
             if fits:
-                labelled.append((x - half, x + half))
+                labeled.append((x - half, x + half))
             shown.append((x, text if fits else None))
             if len(shown) >= 60:
                 break
@@ -2615,7 +2615,7 @@ class _Picture:
 
     def _legend_rows(self, fs: int) -> list[tuple[str, Any]]:
         """The legend as rows (``buildLegend``): ("layer", name), ("title", text),
-        ("item", (icon, label)), ("more", text), ("ramp", (colours, lo, hi)), ("gap", px)."""
+        ("item", (icon, label)), ("more", text), ("ramp", (colors, lo, hi)), ("gap", px)."""
         layers = self.spec["layers"]
         out: list[tuple[str, Any]] = []
         for layer in layers:
@@ -3031,7 +3031,7 @@ def place_measures(
     right = px + pw
     area_top, area_bottom = head_top, foot_top + band_px("footer")
 
-    def centred(lft: float, rgt: float, tw: float) -> float:
+    def centered(lft: float, rgt: float, tw: float) -> float:
         return max(px + 1, min((lft + rgt) / 2 - tw / 2, right - tw - 1))
 
     by_left = sorted(range(len(laid)), key=lambda i: (min(laid[i]["xa"], laid[i]["xb"]), i))
@@ -3044,7 +3044,7 @@ def place_measures(
         lft, rgt = min(d["xa"], d["xb"]), max(d["xa"], d["xb"])
         tw = d["tw"]
         if mode in ("on", "above", "below"):
-            d["lx"] = centred(lft, rgt, tw)
+            d["lx"] = centered(lft, rgt, tw)
             # above or below its line; in a lane at the edge of the plot, where that would
             # be cut off, on the other side
             up, down = d["y"] - h - 1, d["y"] + 2
@@ -3064,7 +3064,7 @@ def place_measures(
         tw = d["tw"]
         s = spans[(*d["place"], d["k"])]
         if tw + 2 * ARROW_LEN <= rgt - lft:
-            d["lx"] = centred(lft, rgt, tw)
+            d["lx"] = centered(lft, rgt, tw)
         elif rgt + 6 + tw <= right and s.free(rgt + 6, rgt + 6 + tw):
             d["lx"] = rgt + 6
         elif lft - 6 - tw >= px and s.free(lft - 6 - tw, lft - 6):

@@ -91,7 +91,7 @@ export interface NoteMeasure {
   part?: number;
   /** A chain's or a baseline's measure: its offset in levels in the rule's group. */
   group?: number;
-  /** Longer than its limit: drawn in the theme's "over" colour. */
+  /** Longer than its limit: drawn in the theme's "over" color. */
   over?: boolean;
   /** Between two samples: the time (absent), the change ("value"), or both (an L). */
   kind?: MeasureKind;
@@ -476,7 +476,7 @@ export function placeMeasures<G extends MeasureGeom>(geoms: G[], f: MeasureFrame
   const right = f.plot.x + f.plot.w;
   const areaTop = f.headTop;
   const areaBottom = f.footTop + bandPx("footer");
-  const centred = (l: number, r: number, tw: number) => Math.max(f.plot.x + 1, Math.min((l + r) / 2 - tw / 2, right - tw - 1));
+  const centered = (l: number, r: number, tw: number) => Math.max(f.plot.x + 1, Math.min((l + r) / 2 - tw / 2, right - tw - 1));
   const byLeft = laid.map((_, i) => i).sort((p, q) => Math.min(laid[p].xa, laid[p].xb) - Math.min(laid[q].xa, laid[q].xb) || p - q);
   // labels put somewhere first (they take their room), then the automatic ones
   for (const i of byLeft) {
@@ -486,7 +486,7 @@ export function placeMeasures<G extends MeasureGeom>(geoms: G[], f: MeasureFrame
     const l = Math.min(d.xa, d.xb);
     const r = Math.max(d.xa, d.xb);
     if (mode === "on" || mode === "above" || mode === "below") {
-      d.lx = centred(l, r, d.tw);
+      d.lx = centered(l, r, d.tw);
       // above or below its line; in a lane at the edge of the plot, where that would be
       // cut off, on the other side
       const up = d.y - h - 1;
@@ -502,7 +502,7 @@ export function placeMeasures<G extends MeasureGeom>(geoms: G[], f: MeasureFrame
     const l = Math.min(d.xa, d.xb);
     const r = Math.max(d.xa, d.xb);
     const s = levels.get(`${d.place} ${d.k}`)!;
-    if (d.tw + 2 * ARROW_LEN <= r - l) d.lx = centred(l, r, d.tw);
+    if (d.tw + 2 * ARROW_LEN <= r - l) d.lx = centered(l, r, d.tw);
     else if (r + 6 + d.tw <= right && s.free(r + 6, r + 6 + d.tw)) d.lx = r + 6;
     else if (l - 6 - d.tw >= f.plot.x && s.free(l - 6 - d.tw, l - 6)) d.lx = l - 6 - d.tw;
     if (d.lx !== null && d.tw + 2 * ARROW_LEN > r - l) s.add(d.lx, d.lx + d.tw);

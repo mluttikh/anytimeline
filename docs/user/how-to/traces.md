@@ -94,8 +94,8 @@ other columns (`by=["name"]` merges one name across services).
 ## Compare two traces
 
 [`compare_traces`][anytimeline.compare_traces] matches the spans of two traces by their path
-and colours each by what changed: **added**, **removed**, **slower**, **faster** (by more
-than `threshold=`, 10%) or the same. The first trace's span is behind each in grey, and the
+and colors each by what changed: **added**, **removed**, **slower**, **faster** (by more
+than `threshold=`, 10%) or the same. The first trace's span is behind each in gray, and the
 change is in its bar. Both traces' times are from their own start, so they line up. Here a
 request that worked against one that had to retry its query:
 

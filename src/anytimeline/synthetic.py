@@ -16,7 +16,7 @@ def service_log(
 ) -> dict[str, np.ndarray]:
     """A log of web requests passing through services: one row per event.
 
-    Each request arrives at the gateway, is authorised, handled by the API (with a database
+    Each request arrives at the gateway, is authorized, handled by the API (with a database
     query or a cache hit) and answered. About 3% fail somewhere along the way. Requests
     arrive over about an hour with a burst in the middle; times have microsecond precision.
 

@@ -5,7 +5,7 @@
 // Each frame picks the finest level whose bins are at least BIN_PX wide (the levels Python
 // sent, or a window's bins when the view is finer still), and draws its bins: a bin of more
 // than one event as a bar from its first to its last event, its height by its count, in its
-// most frequent colour; a bin of one event as that event. When the bins in view hold at most
+// most frequent color; a bin of one event as that event. When the bins in view hold at most
 // `raw` events, the view asks for those events and draws them as any layer's (Layer.data,
 // with Layer.index the index of each among the layer's).
 
@@ -259,7 +259,7 @@ export class BinsLayer {
     this.inView = events;
   }
 
-  /** Where bin i is drawn (CSS px): a bar's ends, centre and height; a mark's centre. */
+  /** Where bin i is drawn (CSS px): a bar's ends, center and height; a mark's center. */
   box(i: number, v: BarView): { x0: number; x1: number; cy: number; h: number; mark: boolean } {
     const d = this.data;
     const x0 = v.plot.x + (d.lo[i] - v.left) * v.scale;

@@ -1,7 +1,7 @@
 // Tips for the toolbar's buttons: shown 0.15 s after the pointer comes to a button (at once
 // when moving from one to the next) and when a button gets the keyboard's focus, which the
-// browser's own tooltips (`title`, about a second, never on focus) do not. Greyed buttons
-// have tips too: they say why the button is greyed. A button's tip is its `data-tip`.
+// browser's own tooltips (`title`, about a second, never on focus) do not. Grayed buttons
+// have tips too: they say why the button is grayed. A button's tip is its `data-tip`.
 
 /** How long the pointer rests on a button before its tip shows (ms). */
 export const TIP_DELAY_MS = 150;
