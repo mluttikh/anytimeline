@@ -12,6 +12,7 @@
 
 import { BarLayer, decodeBars, fit } from "./bars";
 import { TimeCamera } from "./camera";
+import { GLIDE_MS, glidePath, type GlideState } from "./motion";
 import { buildHelp } from "./help";
 import { buildLegend } from "./legend";
 import { type FindAsk, Finder, type Match, reveal, revealLane, type StepAsk, stepHeld } from "./find";
@@ -424,6 +425,84 @@ export class TimelineView implements DetailView {
     if (!on) picking.setHovered(this, null);
   }
 
+  // ------------------------------------------------------------------ motion
+
+  /** Jumps glide (Timeline's animate); the reader's prefers-reduced-motion turns it off. */
+  private animate = true;
+  private gliding: { to: GlideState; frame: number } | null = null;
+
+  setAnimate(on: boolean): void {
+    this.animate = on;
+    if (!on) this.finishGlide();
+  }
+
+  /** Whether jumps glide now: the setting, the reader's wish, and a page in sight. */
+  private moves(): boolean {
+    if (!this.animate || document.visibilityState === "hidden") return false;
+    return !(typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
+
+  private glideState(): GlideState {
+    return { left: this.camera.left, span: this.camera.span, scrollY: this.scrollY };
+  }
+
+  /** Make a jump (`change` moves the camera or scrolls) and show it as a glide of GLIDE_MS
+   * from where the view was, easing out; then afterMove. Wheel and drags never come here:
+   * they stay direct. A glide under way is finished first, so that a key pressed twice goes
+   * twice as far. */
+  glide(change: () => void): void {
+    this.finishGlide();
+    const from = this.glideState();
+    change();
+    folding.clampScroll(this);
+    const to = this.glideState();
+    const still = Math.abs(to.left - from.left) < to.span * 1e-6 && Math.abs(to.span - from.span) < to.span * 1e-6 && Math.abs(to.scrollY - from.scrollY) < 0.5;
+    if (still || !this.moves()) {
+      this.afterMove();
+      return;
+    }
+    const path = glidePath(from, to);
+    const start = performance.now();
+    const step = (now: number) => {
+      if (!this.gliding) return;
+      const t = Math.min(1, (now - start) / GLIDE_MS);
+      const e = 1 - (1 - t) ** 3;
+      const at = t >= 1 ? to : path(e);
+      this.camera.fit(at.left, at.left + at.span, 0);
+      this.scrollY = at.scrollY;
+      if (t >= 1) {
+        this.gliding = null;
+        this.afterMove();
+        return;
+      }
+      this.requestRender();
+      this.gliding.frame = requestAnimationFrame(step);
+    };
+    this.camera.fit(from.left, from.left + from.span, 0);
+    this.scrollY = from.scrollY;
+    this.gliding = { to, frame: requestAnimationFrame(step) };
+    this.requestRender();
+  }
+
+  /** Stop a glide: where it is (`stay`: the reader took over, with the wheel or a drag), or
+   * at its end. */
+  finishGlide(stay = false): void {
+    const g = this.gliding;
+    if (!g) return;
+    cancelAnimationFrame(g.frame);
+    this.gliding = null;
+    if (!stay) {
+      this.camera.fit(g.to.left, g.to.left + g.to.span, 0);
+      this.scrollY = g.to.scrollY;
+    }
+    this.afterMove();
+  }
+
+  /** Whether a glide is under way (tests). */
+  get isGliding(): boolean {
+    return this.gliding !== null;
+  }
+
   setSelectionMode(mode: string): void {
     this.selectionMode = mode;
     if (!this.offeredTools().includes(this.tool)) this.setTool("pan");
@@ -642,8 +721,7 @@ export class TimelineView implements DetailView {
     this.focus = m;
     if (m && move) {
       this.pushHistory();
-      reveal(this, m, fit);
-      this.afterMove();
+      this.glide(() => reveal(this, m, fit));
     } else this.requestRender();
   }
 
@@ -651,9 +729,8 @@ export class TimelineView implements DetailView {
   focusLane(lane: number): void {
     this.focus = null;
     this.pushHistory();
-    revealLane(this, lane);
+    this.glide(() => revealLane(this, lane));
     this.focusedLane = lane;
-    this.afterMove();
   }
 
   /** The lane stepped in last (`.` and `,` without a mark found). */
@@ -984,15 +1061,15 @@ export class TimelineView implements DetailView {
       b = this.seq.upper(b) - 0.5;
     }
     this.pushHistory();
-    this.camera.fit(a, b, 0);
-    this.afterMove();
+    this.glide(() => this.camera.fit(a, b, 0));
   }
 
   resetView(): void {
     if (this.isZoomed()) this.pushHistory();
-    this.camera.fitExtent();
-    this.scrollY = 0;
-    this.afterMove();
+    this.glide(() => {
+      this.camera.fitExtent();
+      this.scrollY = 0;
+    });
   }
 
   /**
@@ -1475,10 +1552,11 @@ export class TimelineView implements DetailView {
     let s = this.history.pop();
     while (s && s.xscale !== this.xscale) s = this.history.pop();
     if (s) {
-      this.camera.fit(s.left, s.left + s.span, 0);
-      this.scrollY = s.scrollY;
-      folding.clampScroll(this);
-      this.afterMove();
+      const to = s;
+      this.glide(() => {
+        this.camera.fit(to.left, to.left + to.span, 0);
+        this.scrollY = to.scrollY;
+      });
     }
     this.updateToolbar();
   }
@@ -1710,10 +1788,10 @@ export class TimelineView implements DetailView {
       b += 0.5;
     }
     this.pushHistory();
-    this.camera.fit(a, b, 0.04);
-    if (this.slot[lane] >= 0) this.scrollY = this.slot[lane] * this.laneH;
-    folding.clampScroll(this);
-    this.afterMove();
+    this.glide(() => {
+      this.camera.fit(a, b, 0.04);
+      if (this.slot[lane] >= 0) this.scrollY = this.slot[lane] * this.laneH;
+    });
   }
 
   afterMove(): void {

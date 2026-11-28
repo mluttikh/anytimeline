@@ -242,6 +242,7 @@ function render({ model, el }: { model: AnyModel; el: HTMLElement }): () => void
   const onNotes = () => view.setNotes((model.get("_notes") ?? {}) as Notes);
   const onSummary = () => view.setSummary((model.get("_summary") ?? []) as LayerSummary[]);
   const onHover = () => view.setHover(Boolean(model.get("hover")));
+  const onAnimate = () => view.setAnimate(model.get("animate") !== false);
   const onLegend = () => view.setLegend(Boolean(model.get("legend")));
   const onToolbar = () => view.setToolbar((model.get("toolbar") ?? true) as ToolbarShow);
   const onMode = () => view.setSelectionMode(String(model.get("selection_mode") ?? "none"));
@@ -277,6 +278,7 @@ function render({ model, el }: { model: AnyModel; el: HTMLElement }): () => void
     ["change:_summary", onSummary],
     ["change:_notes", onNotes],
     ["change:hover", onHover],
+    ["change:animate", onAnimate],
     ["change:legend", onLegend],
     ["change:toolbar", onToolbar],
     ["change:selection_mode", onMode],
@@ -294,6 +296,7 @@ function render({ model, el }: { model: AnyModel; el: HTMLElement }): () => void
   onCaption();
   onHeight();
   onHover();
+  onAnimate();
   onLegend();
   onToolbar();
   onMode();

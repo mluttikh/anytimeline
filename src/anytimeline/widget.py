@@ -90,6 +90,7 @@ class TimelineWidget(anywidget.AnyWidget):
     _description = traitlets.Unicode("").tag(sync=True)
     xscale = traitlets.Unicode("time").tag(sync=True)
     hover = traitlets.Bool(True).tag(sync=True)
+    animate = traitlets.Bool(True).tag(sync=True)
     legend = traitlets.Bool(True).tag(sync=True)
     toolbar = traitlets.Any(True).tag(sync=True)
     summary_panel = traitlets.Bool(True).tag(sync=True)

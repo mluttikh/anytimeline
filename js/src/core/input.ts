@@ -24,6 +24,11 @@ export function bindInput(view: TimelineView): void {
   // browsers count as keyboard focus); a key pressed in the plot shows it
   const root = view.root;
   root.addEventListener("pointerdown", () => root.classList.add("atl-pointer"), true);
+  // the reader takes over: a glide stops where it is
+  stage.addEventListener("pointerdown", () => view.finishGlide(true), true);
+  stage.addEventListener("wheel", () => view.finishGlide(true), { capture: true, passive: true });
+  // a key (an arrow pans) goes on from where the glide was going
+  root.addEventListener("keydown", () => view.finishGlide(), true);
   root.addEventListener("keydown", () => root.classList.remove("atl-pointer"), true);
   root.addEventListener("focusout", (e) => {
     if (!root.contains(e.relatedTarget as Node | null)) root.classList.remove("atl-pointer");
@@ -467,8 +472,7 @@ export function click(view: TimelineView, p: { x: number; y: number }, e: MouseE
   };
   if (view.tool === "zoom" && mode === "zoom") {
     view.pushHistory();
-    view.camera.zoomAt(p.x - plot.x, e.altKey ? 0.5 : 2);
-    view.afterMove();
+    view.glide(() => view.camera.zoomAt(p.x - plot.x, e.altKey ? 0.5 : 2));
     return;
   }
   if (view.tool === "select") {
@@ -495,8 +499,7 @@ export function zoomToBox(view: TimelineView, b: Box): void {
   const xa = view.camera.fromPx(Math.min(b.x0, b.x1) - plot.x);
   const xb = view.camera.fromPx(Math.max(b.x0, b.x1) - plot.x);
   view.pushHistory();
-  view.camera.fit(xa, xb, 0);
-  view.afterMove();
+  view.glide(() => view.camera.fit(xa, xb, 0));
 }
 
 export function key(view: TimelineView, e: KeyboardEvent): void {
@@ -563,11 +566,11 @@ export function key(view: TimelineView, e: KeyboardEvent): void {
       break;
     case "+":
     case "=":
-      move(() => view.camera.zoomAt(plot.w / 2, 2));
+      move(() => view.glide(() => view.camera.zoomAt(plot.w / 2, 2)));
       break;
     case "-":
     case "_":
-      move(() => view.camera.zoomAt(plot.w / 2, 0.5));
+      move(() => view.glide(() => view.camera.zoomAt(plot.w / 2, 0.5)));
       break;
     case "ArrowLeft":
       view.camera.pan(plot.w * 0.2);

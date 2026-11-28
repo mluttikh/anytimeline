@@ -201,6 +201,9 @@ class Timeline:
         dodge: Spread events that would overlap over the lane's height (default), or draw
             them on the lane's line.
         hover: Show a tooltip for the mark under the pointer.
+        animate: Jumps of the view (zoom to a range, Home, Back, a lane, find) glide for
+            200 ms, so the eye keeps its place; ``False``: they cut. Readers who ask their
+            system for less motion get cuts either way; wheel and drags are always direct.
         legend: Show the legend.
         toolbar: The toolbar: ``True`` (shown), ``"hover"`` (shown while the pointer is over
             the plot or it has the focus), ``False`` (none: a plot in a report or a page), or
@@ -251,6 +254,9 @@ class Timeline:
     ``overlap="overlay"`` never spread. Also in the Display panel, and the key ``d``."""
     hover: bool = setting(True, flag)
     """Show a tooltip for the mark under the pointer."""
+    animate: bool = setting(True, flag)
+    """Jumps of the view glide for 200 ms (unless the reader's system asks for less motion);
+    ``False``: they cut."""
     legend: bool = setting(True, flag)
     """Show the legend."""
     toolbar: bool | Literal["hover"] | list[ToolbarButton] = setting(True, _toolbar)
@@ -341,6 +347,7 @@ class Timeline:
         mark_scale: float = 1.0,
         dodge: bool = True,
         hover: bool = True,
+        animate: bool = True,
         legend: bool = True,
         toolbar: bool | Literal["hover"] | Sequence[ToolbarButton] = True,
         summary_panel: bool = True,
@@ -367,6 +374,7 @@ class Timeline:
             "mark_scale": mark_scale,
             "dodge": dodge,
             "hover": hover,
+            "animate": animate,
             "legend": legend,
             "toolbar": toolbar,
             "summary_panel": summary_panel,
