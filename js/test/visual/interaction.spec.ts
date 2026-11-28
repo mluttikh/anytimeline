@@ -1260,8 +1260,9 @@ test("a subtitle under the title and a caption under the plot; a set height stay
   expect(caption.y).toBeGreaterThanOrEqual(stage.y + stage.height - 1);
   await expect(page.locator(".atl-caption")).toHaveText("Source: gateway logs");
   expect(await height()).toBeCloseTo(420, 0);
+  // read with the plot: the subtitle, the plot's description and the caption
   const ids = await root.getAttribute("aria-describedby");
-  expect(ids?.split(" ")).toHaveLength(2);
+  expect(ids?.split(" ")).toHaveLength(3);
   // Python's SVG is asked for the picture's whole height: the stage and the three bands
   const asked = await root.evaluate((r: any) => ({ req: r.__view.figureRequest(), h: r.__view.height, fs: r.__view.fs }));
   expect(asked.req.height).toBe(asked.h + Math.round(asked.fs * 2.4) + Math.round(asked.fs * 1.7) + Math.round(asked.fs * 2.2));
@@ -1358,4 +1359,28 @@ test("Measure: a drag from its label moves it at once; a click or right-click op
   await expect(menu).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(menu).toBeHidden();
+});
+
+test("the plot is a figure named by its title and described by what it shows", async ({ page }) => {
+  await open(page, "gantt_plan");
+  const root = page.locator(".atl-root");
+  await expect(root).toHaveAttribute("role", "figure");
+  await expect(root).toHaveAttribute("aria-label", "Project plan");
+  // read with it: the subtitle, the plot's description (Timeline.describe), the caption
+  const read = await root.evaluate((el) =>
+    (el.getAttribute("aria-describedby") ?? "").split(" ").map((id) => document.getElementById(id)?.textContent ?? ""),
+  );
+  expect(read).toHaveLength(3);
+  expect(read[0]).toBe("Release 2.0, as of 12 October");
+  expect(read[1]).toMatch(/^Gantt chart\. 9 tasks on 9 lanes \(Requirements, /);
+  expect(read[2]).toMatch(/^Source: the project's tracker/);
+  // not drawn: it takes no room
+  const box = await page.locator(".atl-description").boundingBox();
+  expect(box!.width).toBeLessThanOrEqual(1);
+  // alt= (a new _description) replaces it
+  await page.evaluate(() => {
+    (window as any).__model.state._description = "Nine tasks from September to November.";
+    (window as any).__model.emit("change:_description");
+  });
+  await expect(page.locator(".atl-description")).toHaveText("Nine tasks from September to November.");
 });

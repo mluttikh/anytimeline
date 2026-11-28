@@ -622,6 +622,7 @@ class _Picture:
         self.title = plot.title
         self.subtitle = plot.subtitle
         self.caption = plot.caption
+        self.description = plot.alt or plot.describe()  # alt=, else the plot's own
         # the bands above and below the stage (the browser's `bands`)
         self.title_h, self.subtitle_h, self.caption_h = bands(
             fs, self.title, self.subtitle, self.caption
@@ -804,8 +805,12 @@ class _Picture:
             f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{total_h}" '
             f'viewBox="0 0 {width} {total_h}" font-family="{FONT}">'
         )
-        title = f"<title>{escape(self.title)}</title>" if self.title else ""
-        about = " ".join(x for x in (self.subtitle, self.caption) if x)
+        # what the picture shows, for screen readers and search: the title (else the kind of
+        # chart), then the subtitle, the plot's description (or alt=) and the caption
+        described = self.description
+        name = self.title or described.split(". ", 1)[0].rstrip(".") or "Timeline"
+        title = f"<title>{escape(name)}</title>"
+        about = " ".join(x for x in (self.subtitle, described, self.caption) if x)
         if about:
             title += f"<desc>{escape(about)}</desc>"
         return head + title + defs + "".join(s.parts) + "</svg>\n"
