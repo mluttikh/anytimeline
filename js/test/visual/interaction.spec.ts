@@ -1459,3 +1459,31 @@ test("Loading… shows while levels or windows are on their way, not for a momen
   await waiting(false);
   await expect(loading).toBeHidden();
 });
+
+test("forced colors (Windows high contrast): the plot takes the system's colors, the data keep theirs", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "only Chromium emulates forced colors");
+  await page.emulateMedia({ forcedColors: "active", colorScheme: "dark" });
+  await open(page, "service_time");
+  const theme = await view(page).evaluate((root: any) => root.__view.theme);
+  // every color resolved to #rrggbb (the drawing code parses them), from system colors
+  for (const key of ["bg", "text", "muted", "grid", "select", "accent", "over"]) expect(theme[key]).toMatch(/^#[0-9a-f]{6}$/);
+  const system = await page.evaluate(() => {
+    const s = document.createElement("span");
+    s.style.setProperty("forced-color-adjust", "none");
+    document.body.append(s);
+    const as = (c: string) => ((s.style.color = c), getComputedStyle(s).color);
+    const out = { canvas: as("Canvas"), text: as("CanvasText") };
+    s.remove();
+    return out;
+  });
+  const rgb = (hex: string) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(", ")})`;
+  expect(rgb(theme.bg)).toBe(system.canvas);
+  expect(rgb(theme.text)).toBe(system.text);
+  // the legend's swatches keep the data's colors
+  const fills = await page.locator(".atl-legend svg").evaluateAll((els) => els.map((e) => getComputedStyle(e).forcedColorAdjust));
+  expect(fills.length).toBeGreaterThan(1);
+  expect(new Set(fills)).toEqual(new Set(["none"]));
+  // back to normal colors: the theme follows
+  await page.emulateMedia({ forcedColors: "none", colorScheme: "light" });
+  await expect.poll(() => view(page).evaluate((root: any) => root.__view.theme.bg)).toBe("#ffffff");
+});

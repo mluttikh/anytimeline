@@ -52,11 +52,16 @@ PETROFF10 = [
 PALETTES = {"anytimeline": PALETTE, "tab10": TAB10, "okabe-ito": OKABE_ITO, "petroff10": PETROFF10}
 """The palettes ``palette=`` takes by name."""
 
-MISSING_COLOR = "#a8adb3"
-"""Rows without a color value."""
+MISSING_COLOR = "#878d94"
+"""Rows without a color value: the lighter gray, 3:1 on white (its dark step: on dark)."""
+MISSING_DARK = "#a8adb3"
 
-OTHER_COLOR = "#6b737c"
-"""Categories past the palette's colors (with the default palette: past the eighth)."""
+OTHER_COLOR = "#4b525a"
+"""Categories past the palette's colors (with the default palette: past the eighth): the
+darker gray, apart from the missing one (its dark step: on dark)."""
+OTHER_DARK = "#6b737c"
+
+DARK_STEPS.update({OTHER_COLOR: OTHER_DARK, MISSING_COLOR: MISSING_DARK})
 
 SYMBOLS = get_args(Symbol)
 """The shapes of events; a category column gets them in this order."""
@@ -271,7 +276,8 @@ def colors(
         legend = {"kind": "categories", "title": title, "items": items}
         names = [label(k) for k in cats] + ["missing"]
         extra = {"codes": codes, "palette": table, "names": names}
-        steps = dark_steps(hex_of(c) for c in lookup.values())
+        used = [hex_of(c) for c in lookup.values()] + ([MISSING_COLOR] if missing.any() else [])
+        steps = dark_steps(used)
         if steps:
             extra["steps"] = steps
         return Encoding(values=table[codes], legend=legend, extra=extra)

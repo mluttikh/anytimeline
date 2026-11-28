@@ -29,6 +29,28 @@
   box-shadow: 0 0 0 2px var(--atl-accent);
 }
 
+/* Windows' high contrast (forced colors): the plot's colors are the system's; the data keep
+   their own colors, in the plot (a canvas) and in the legend's and the summary's swatches */
+@media (forced-colors: active) {
+  .atl-root {
+    --atl-bg: Canvas !important;
+    --atl-text: CanvasText !important;
+    --atl-muted: CanvasText !important;
+    --atl-grid: GrayText !important;
+    --atl-band: Canvas !important;
+    --atl-panel: Canvas !important;
+    --atl-select: Highlight !important;
+    --atl-accent: Highlight !important;
+    --atl-over: Highlight !important;
+    --atl-border: CanvasText !important;
+  }
+  .atl-legend svg,
+  .atl-legend-bar,
+  .atl-summary-swatch {
+    forced-color-adjust: none;
+  }
+}
+
 /* JupyterLab dark theme, marimo / other dark hosts, or OS dark mode outside JupyterLab */
 body[data-jp-theme-light="false"] .atl-root,
 body.vscode-dark .atl-root,
