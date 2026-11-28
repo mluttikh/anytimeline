@@ -1711,6 +1711,88 @@ export class TimelineView implements DetailView {
   }
 
   private noticeTimer: ReturnType<typeof setTimeout> | undefined;
+  /** "No events between …" over an empty view, and "Loading…" while levels or windows are on
+   * their way; each shown after a moment, so that panning through a gap does not flicker. */
+  private emptyEl: HTMLDivElement | null = null;
+  private loadingEl: HTMLDivElement | null = null;
+  private statusTimer: ReturnType<typeof setTimeout> | undefined;
+  private statusWant = { empty: false, waiting: false };
+
+  /** What the last frame found (`rendering`): nothing in view, or data on its way. */
+  showStatus(empty: boolean, waiting: boolean, plot: { x: number; y: number; w: number; h: number }): void {
+    const ready = !!this.spec && this.layers.length + this.bars.length + this.values.length >= this.spec.layers.length;
+    empty &&= ready;
+    if (!empty && this.emptyEl) this.emptyEl.hidden = true;
+    if (!waiting && this.loadingEl) this.loadingEl.hidden = true;
+    if (this.emptyEl && !this.emptyEl.hidden) this.placeEmpty(plot);
+    const was = this.statusWant;
+    this.statusWant = { empty, waiting };
+    if (!empty && !waiting) {
+      clearTimeout(this.statusTimer);
+      this.statusTimer = undefined;
+      return;
+    }
+    if (this.statusTimer !== undefined && was.empty === empty && was.waiting === waiting) return;
+    clearTimeout(this.statusTimer);
+    this.statusTimer = setTimeout(() => {
+      this.statusTimer = undefined;
+      const want = this.statusWant;
+      if (want.waiting) {
+        this.loadingEl ??= this.statusEl("atl-loading", "Loading…");
+        this.loadingEl.hidden = false;
+      }
+      if (want.empty) {
+        if (!this.emptyEl) {
+          this.emptyEl = this.statusEl("atl-empty", "");
+          const text = document.createElement("span");
+          const all = document.createElement("button");
+          all.type = "button";
+          all.className = "atl-button";
+          all.textContent = "Show all";
+          all.addEventListener("pointerdown", (e) => e.stopPropagation());
+          all.addEventListener("click", (e) => {
+            e.stopPropagation();
+            this.resetView();
+          });
+          this.emptyEl.replaceChildren(text, all);
+        }
+        const [text, all] = this.emptyEl.children as unknown as [HTMLElement, HTMLButtonElement];
+        text.textContent = this.emptyText();
+        all.hidden = !this.isZoomed();
+        this.emptyEl.hidden = false;
+        this.placeEmpty(this.plot());
+      }
+    }, 350);
+  }
+
+  private statusEl(cls: string, text: string): HTMLDivElement {
+    const el = div(cls);
+    el.setAttribute("role", "status");
+    el.textContent = text;
+    el.hidden = true;
+    this.stage.append(el);
+    return el;
+  }
+
+  /** The empty view's message, centered in the plot (not over the lane names or the axis). */
+  private placeEmpty(plot: { x: number; y: number; w: number; h: number }): void {
+    const el = this.emptyEl!;
+    el.style.left = `${plot.x}px`;
+    el.style.top = `${plot.y}px`;
+    el.style.width = `${plot.w}px`;
+    el.style.height = `${plot.h}px`;
+  }
+
+  /** "No events between 08:00 and 09:00 on Oct 12, 2026": the marks called as in the header. */
+  private emptyText(): string {
+    const nouns = new Set<string>();
+    if (this.layers.length) nouns.add("events");
+    for (const b of this.bars) nouns.add(b.data.spec.name);
+    if (this.values.length) nouns.add("samples");
+    const noun = nouns.size === 1 ? [...nouns][0] : "marks";
+    if (this.xscale !== "time" || !this.axis) return `No ${noun} in view`;
+    return `No ${noun} between ${this.axis.formatRange(this.camera.left, this.camera.right)}`;
+  }
 
   /** A short message over the plot, for `ms` milliseconds. */
   flashNotice(text: string, ms = 1600): void {

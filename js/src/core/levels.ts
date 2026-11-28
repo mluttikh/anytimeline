@@ -347,6 +347,9 @@ export class Detail {
   /** A window asked for and not answered; the last one asked for. */
   private asking = false;
   private asked: { scale: XScale; k: number | null; range: [number, number] } | null = null;
+  /** In the last frame: the level the view wants was not loaded yet, or a window was on its
+   * way (the plot says it is loading). */
+  waiting = false;
   /** The bins drawn in the last frame (picking), or null: the events are drawn. */
   shown: BinsLayer | null = null;
   /** The last frame drew other bins than the one before (a bin hovered is another one). */
@@ -398,6 +401,7 @@ export class Detail {
     const a = cam.left;
     const b = cam.right;
     const lv = this.levels;
+    this.waiting = false;
     if (this.raw && this.raw.scale === scale && this.raw.range[0] <= a && this.raw.range[1] >= b) {
       if (countInView(events, scale, view.laneAt, r0, r1, a, b) <= lv.raw * 1.5) {
         this.show(null);
@@ -410,6 +414,7 @@ export class Detail {
     if (!bins) return null;
     bins.cull(view.laneAt, r0, r1, a, b);
     if (lv.windows && bins.inView <= lv.raw) this.askFor(view, scale, null, a, b);
+    this.waiting ||= this.asking;
     return bins;
   }
 
@@ -429,11 +434,13 @@ export class Detail {
     let at = 0;
     for (let i = 0; i < list.length; i++) if (list[i].k <= want) at = i;
     if (!made[at]) this.load(view, scale, at);
+    this.waiting = !made[at];
     if (want > list[finest].k && this.levels.windows) {
       const w = this.windowBins;
       const fits = w && w.bins.data.scale === scale && w.bins.data.k === want && w.range[0] <= a && w.range[1] >= b;
       if (fits) return w.bins;
       this.askFor(view, scale, want, a, b);
+      this.waiting ||= this.asking;
       // until it comes: the window's bins if they cover the view, else the finest level
       if (w && w.bins.data.scale === scale && w.range[0] <= a && w.range[1] >= b) return w.bins;
     }
@@ -574,6 +581,8 @@ export class ValueDetail {
   /** A window's samples: every one (k null) or those of level k, from range[0] to range[1]. */
   private window: { samples: ValueSamples; k: number | null; range: [number, number] } | null = null;
   private asking = false;
+  /** The last frame waited for a level or a window (the plot says it is loading). */
+  waiting = false;
   private asked: { k: number; range: [number, number] } | null = null;
   private gone = false;
 
@@ -623,6 +632,7 @@ export class ValueDetail {
     const px = tb > ta ? ((cam.right - cam.left) * cam.scale) / (tb - ta) : cam.scale;
     const want = valuesLevel(this.levels.top, px);
     const w = this.window;
+    this.waiting = false;
     const covers = !!w && w.range[0] <= ta && w.range[1] >= tb;
     if (w && covers && (w.k === null || w.k >= want)) return w.samples;
     const list = this.levels.levels;
@@ -632,8 +642,10 @@ export class ValueDetail {
     let at = finest;
     for (let i = finest; i >= 0; i--) if (list[i].k >= want) at = i;
     if (!this.made[at]) this.load(view, at);
+    this.waiting = !this.made[at];
     if (want > list[finest].k && this.levels.windows) {
       this.askFor(view, want, ta, tb);
+      this.waiting ||= this.asking;
       if (w && covers) return w.samples;
     }
     if (this.made[at]) return this.made[at];
@@ -712,6 +724,8 @@ export class BarDetail {
   private readonly loading = new Set<string>();
   private window: { bars: BarLayer; scale: XScale; k: number | null; range: [number, number] } | null = null;
   private asking = false;
+  /** The last frame waited for a level or a window (the plot says it is loading). */
+  waiting = false;
   private asked: { scale: XScale; k: number; range: [number, number] } | null = null;
   private gone = false;
 
@@ -764,6 +778,7 @@ export class BarDetail {
     const p = this.levels[scale];
     const want = barsLevel(p.top, cam.scale);
     const w = this.window;
+    this.waiting = false;
     const covers = !!w && w.scale === scale && w.range[0] <= a && w.range[1] >= b;
     if (w && covers && (w.k === null || w.k >= want)) return w.bars;
     const list = p.levels;
@@ -773,6 +788,7 @@ export class BarDetail {
     for (let i = finest; i >= 0; i--) if (list[i].k >= want) at = i;
     const made = this.made[scale];
     if (!made[at]) this.load(view, scale, at);
+    this.waiting = !made[at];
     if (this.levels.windows) {
       // finer than the levels sent, or few bars in view: their window
       let few = false;
@@ -784,6 +800,7 @@ export class BarDetail {
         few = total > 0 && total <= this.levels.raw;
       }
       if (want > list[finest].k || few) this.askFor(view, scale, Math.max(want, list[finest].k + 1), a, b);
+      this.waiting ||= this.asking;
       if (w && covers) return w.bars;
     }
     if (made[at]) return made[at];
