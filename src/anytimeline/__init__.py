@@ -28,7 +28,7 @@ from anytimeline.presets import compare_traces, gantt, story
 from anytimeline.styling import SYMBOLS
 from anytimeline.view import View
 
-__version__ = "0.6.0"
+__version__ = "0.7.0"
 
 __all__ = [
     "SYMBOLS",
