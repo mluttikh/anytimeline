@@ -18,6 +18,8 @@ interface Payload {
   renderer: RendererPreference;
   title: string;
   subtitle?: string;
+  /** What screen readers read for the plot: alt=, else Timeline.describe(). */
+  description?: string;
   caption?: string;
   xscale: XScale;
   tool: Tool;
@@ -73,6 +75,7 @@ async function show(host: HTMLElement, payload: Payload): Promise<TimelineView> 
   });
   view.setTitle(payload.title ?? "");
   view.setSubtitle(payload.subtitle ?? "");
+  view.setDescription(payload.description ?? "");
   view.setCaption(payload.caption ?? "");
   if (host.dataset.fill === "window") {
     // a page of its own (Timeline.save_html): the plot fills the window

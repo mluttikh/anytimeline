@@ -111,6 +111,7 @@ export class TimelineView implements DetailView {
   /** A line under the title, and one under the plot (Timeline's subtitle and caption). */
   private readonly subtitleEl: HTMLDivElement;
   private readonly captionEl: HTMLDivElement;
+  private readonly descriptionEl: HTMLDivElement;
   readonly info: HTMLSpanElement;
   private readonly toolbar: Toolbar;
   private readonly tips: Tips;
@@ -287,6 +288,12 @@ export class TimelineView implements DetailView {
     this.subtitleEl.id = `atl-subtitle-${++describedIds}`;
     this.captionEl.id = `atl-caption-${describedIds}`;
     this.subtitleEl.hidden = this.captionEl.hidden = true;
+    // what the plot shows, for screen readers (Timeline.describe, or alt=): read, not seen
+    this.descriptionEl = div("atl-description");
+    this.descriptionEl.id = `atl-description-${describedIds}`;
+    this.root.setAttribute("role", "figure");
+    this.root.setAttribute("aria-roledescription", "timeline");
+    this.root.setAttribute("aria-label", "Timeline");
     this.header.append(this.titleEl, this.info, this.toolbar.hint, this.toolbar.element, this.subtitleEl);
     this.stage = div("atl-stage");
     this.back = canvas("atl-back");
@@ -295,7 +302,7 @@ export class TimelineView implements DetailView {
     this.notice = div("atl-notice");
     this.finder = new Finder(this);
     this.stage.append(this.back, this.front, this.tooltip, this.notice, this.finder.el);
-    this.root.append(this.header, this.stage, this.captionEl);
+    this.root.append(this.header, this.stage, this.captionEl, this.descriptionEl);
     this.tips = new Tips(this.root, this.header);
     // the hint for the active tool, for the first seconds the plot has the focus
     this.root.addEventListener("focus", () => {
@@ -368,6 +375,15 @@ export class TimelineView implements DetailView {
   setTitle(title: string): void {
     this.titleEl.textContent = title;
     this.titleEl.style.display = title ? "" : "none";
+    this.root.setAttribute("aria-label", title || "Timeline");
+  }
+
+  /** What screen readers read for the plot, after its subtitle: what it shows
+   * (`Timeline.describe()`, or the author's `alt=`). Not drawn. */
+  setDescription(text: string): void {
+    if (this.descriptionEl.textContent === text) return;
+    this.descriptionEl.textContent = text;
+    this.describe();
   }
 
   /** A line under the title (`Timeline(subtitle=)`). */
@@ -384,11 +400,15 @@ export class TimelineView implements DetailView {
     if (el.textContent === text && el.hidden === !text) return;
     el.textContent = text;
     el.hidden = !text;
-    // screen readers read them with the plot
-    const ids = [this.subtitleEl, this.captionEl].filter((e) => !e.hidden).map((e) => e.id);
+    this.describe();
+    this.layout();
+  }
+
+  /** Screen readers read the subtitle, the description and the caption with the plot. */
+  private describe(): void {
+    const ids = [this.subtitleEl, this.descriptionEl, this.captionEl].filter((e) => !e.hidden && e.textContent).map((e) => e.id);
     if (ids.length) this.root.setAttribute("aria-describedby", ids.join(" "));
     else this.root.removeAttribute("aria-describedby");
-    this.layout();
   }
 
   setHeight(height: number): void {

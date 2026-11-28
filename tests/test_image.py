@@ -18,8 +18,20 @@ from anytimeline.synthetic import instants, service_log
 SVG = "{http://www.w3.org/2000/svg}"
 
 # what PowerPoint, Keynote and Google Slides import as shapes and text: no clip paths, masks,
-# filters, patterns, CSS, images or foreign objects
-ELEMENTS = {"svg", "title", "defs", "linearGradient", "stop", "g", "rect", "line", "path", "text"}
+# filters, patterns, CSS, images or foreign objects (title and desc are read, not drawn)
+ELEMENTS = {
+    "svg",
+    "title",
+    "desc",
+    "defs",
+    "linearGradient",
+    "stop",
+    "g",
+    "rect",
+    "line",
+    "path",
+    "text",
+}
 ATTRIBUTES = {
     "xmlns", "width", "height", "viewBox", "font-family", "transform", "x", "y", "x1", "y1",
     "x2", "y2", "d", "rx", "fill", "fill-opacity", "stroke", "stroke-width", "stroke-opacity",
@@ -244,7 +256,8 @@ def test_subtitle_and_caption_in_pictures() -> None:
     words = texts(root)
     assert "Release 2.0" in words
     assert "Source: the tracker" in words
-    assert "<desc>Release 2.0 Source: the tracker</desc>" in svg
+    # read, not drawn: the subtitle, the plot's description, the caption
+    assert re.search(r"<desc>Release 2\.0 Gantt chart\. .+ Source: the tracker</desc>", svg)
     # height= is the whole picture's: the plot gives the subtitle and caption their room
     assert root.get("height") == parse(plain).get("height") == "300"
     _, sub_h, cap_h = image.bands(12, "Plan", "Release 2.0", "Source: the tracker")
@@ -264,3 +277,22 @@ def test_subtitle_and_caption_in_pictures() -> None:
     chart.caption = "word " * 200
     cut = [w for w in texts(parse(chart.to_svg(width=600))) if w.startswith("word")]
     assert cut[0].endswith("…")
+
+
+def test_a_picture_carries_the_plot_description_or_alt() -> None:
+    t0 = np.datetime64("2026-10-12T08:00", "ns")
+    times = t0 + np.array([0, 10, 20, 30, 40, 60], dtype="timedelta64[m]")
+    data = {
+        "t": times,
+        "lane": ["gateway", "auth", "gateway", "db", "gateway", "auth"],
+        "level": ["info", "info", "error", "info", "warning", "info"],
+    }
+    plot = Timeline().events(data, time="t", lane="lane", color="level")
+    svg = plot.to_svg(width=600)
+    # no title: the kind of chart names it
+    assert "<title>Event chart</title>" in svg
+    assert plot.describe() in svg
+    plot.alt = "Six log events, one error at 08:20."
+    svg = plot.to_svg(width=600)
+    assert "<desc>Six log events, one error at 08:20.</desc>" in svg
+    assert "<title>Six log events, one error at 08:20</title>" in svg
