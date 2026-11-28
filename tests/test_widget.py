@@ -146,7 +146,7 @@ def test_tooltip_answers_with_the_row(monkeypatch):
     assert sent[0][0]["request"] == 7
     assert sent[0][0]["rows"] == [
         ["request", log["request"][row]],
-        ["bytes", str(log["bytes"][row])],
+        ["bytes", f"{int(log['bytes'][row]):,}".replace(",", "\u2009"), "atl-tip-num"],
     ]
 
 

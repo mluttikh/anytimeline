@@ -57,7 +57,7 @@ interface Payload {
   /** The group of linked plots it is in (Timeline.link), or null. */
   link?: { group: string; align: "time" | "start" } | null;
   /** Per layer, its tooltip columns as text, by event index (absent for large layers). */
-  tooltips?: Record<string, { columns: string[]; values: string[][] }>;
+  tooltips?: Record<string, { columns: string[]; values: string[][]; numbers?: boolean[] }>;
 }
 
 function decodeBase64(b64: string): ArrayBuffer {
@@ -82,7 +82,7 @@ async function show(host: HTMLElement, payload: Payload): Promise<TimelineView> 
     renderer: payload.renderer,
     onTooltip: (layer, index) => {
       const t = tips[layer];
-      return Promise.resolve(t ? t.columns.map((c, k) => [c, t.values[k][index] ?? ""]) : []);
+      return Promise.resolve(t ? t.columns.map((c, k) => (t.numbers?.[k] ? [c, t.values[k][index] ?? "", "atl-tip-num"] : [c, t.values[k][index] ?? ""])) : []);
     },
   });
   view.setTitle(payload.title ?? "");

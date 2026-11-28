@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING, Any, Literal, Self, TypeVar, get_args
 import numpy as np
 
 from anytimeline import data as tables
-from anytimeline import describe, find, grouping, image, page, scene, styling
+from anytimeline import describe, find, grouping, image, page, scene, styling, tooltips
 from anytimeline import notes as notelist
 from anytimeline import summary as summaries
 from anytimeline.data import NotFoundError
@@ -696,7 +696,10 @@ class Timeline:
             importance: A numeric column; where text would overlap, the more important
                 events keep theirs. In a layer sent as levels (many events), each bin is
                 shown by its most important event.
-            tooltip: Columns shown when hovering an event (its time and lane always are).
+            tooltip: Columns shown when hovering an event, or
+                a template of them such as ``"{request} · {bytes:,} B\\n{user}"``
+                (Python's format fields; a line break starts a line). Its lane (or text), time and
+                color always show.
             route: A column (or a [`Route`][anytimeline.Route]) whose groups are joined by
                 lines in the order their events happened.
             overlap: ``"dodge"``: events that would overlap are spread over sub-rows of the
@@ -708,7 +711,7 @@ class Timeline:
             name: The layer's name; adding a layer with an existing name replaces it.
         """
         stem = Stem.of(stems)
-        tooltip = _columns(tooltip, "tooltip")
+        tooltip, template = tooltips.split(tooltip)
         data = tables.read_once(data, *_arguments(locals()))
         record = ev.build(
             data,
@@ -742,7 +745,7 @@ class Timeline:
             hover=hover,
             select=select,
         )
-        return self._add(record, data, group)
+        return self._add(record, data, group, template)
 
     @takes_defaults("intervals")
     @remembered
@@ -812,8 +815,10 @@ class Timeline:
             opacity: 0 to 1.
             text: A column, or a template such as ``"{task}"``, written in each bar where it
                 fits (milestones: next to the diamond).
-            tooltip: Columns shown when hovering a bar (its lane, start, end and duration
-                always are).
+            tooltip: Columns shown when hovering a bar, or
+                a template of them such as ``"{request} · {bytes:,} B\\n{user}"``
+                (Python's format fields; a line break starts a line). Its text (or lane),
+                start, end, duration and color always show.
             progress: A column of how far each bar is done, 0 to 1: that part of the bar is
                 filled, the rest drawn lighter.
             overlap: ``"pack"``: bars of a lane that overlap in time are stacked in sub-rows;
@@ -846,7 +851,7 @@ class Timeline:
         **options: Any,
     ) -> Self:
         """intervals(), and spans() with ``flame``: a lane per depth of the tree."""
-        tooltip = _columns(tooltip, "tooltip")
+        tooltip, template = tooltips.split(tooltip)
         data = tables.read_once(data, lane, parent, tooltip, group, *options.values())
         record = iv.build(
             data,
@@ -859,7 +864,7 @@ class Timeline:
             time_unit=self._time_unit,
             **options,
         )
-        return self._add(record, data, group)
+        return self._add(record, data, group, template)
 
     @takes_defaults("states")
     @remembered
@@ -904,8 +909,10 @@ class Timeline:
             opacity: 0 to 1.
             text: What to write in each band where it fits: ``True`` (the state), a column or
                 a template such as ``"{state} ({reason})"``, or ``None``.
-            tooltip: More columns shown when hovering a state (its state, start, end and
-                duration always are).
+            tooltip: More columns shown when hovering a state, or
+                a template of them such as ``"{request} · {bytes:,} B\\n{user}"``
+                (Python's format fields; a line break starts a line). Its state, start, end and
+                duration always show.
             height: The band's height, as a fraction of the lane.
             group: A column of groups (a host, a region, a day): each group gets a header
                 lane with its own lanes under it, in the plot's lane order; groups fold.
@@ -913,7 +920,7 @@ class Timeline:
             select: Whether its states can be selected (as the rows that start them).
             name: The layer's name; adding a layer with an existing name replaces it.
         """
-        tooltip = _columns(tooltip, "tooltip")
+        tooltip, template = tooltips.split(tooltip)
         data = tables.read_once(data, *_arguments(locals()))
         record = st.build(
             data,
@@ -932,7 +939,7 @@ class Timeline:
             hover=hover,
             select=select,
         )
-        return self._add(record, data, group)
+        return self._add(record, data, group, template)
 
     @takes_defaults("values")
     @remembered
@@ -980,13 +987,16 @@ class Timeline:
             ylim: The range ``(low, high)`` for every lane, e.g. ``(0, 100)`` for percentages,
                 or a dict of lane → range.
             width: The line's width in pixels.
-            tooltip: Columns shown when hovering a sample (its time and value always are).
+            tooltip: Columns shown when hovering a sample, or
+                a template of them such as ``"{request} · {bytes:,} B\\n{user}"``
+                (Python's format fields; a line break starts a line). Its time and value always
+                show.
             group: A column of groups (a host, a region, a day): each group gets a header
                 lane with its own lanes under it, in the plot's lane order; groups fold.
             hover: Show the value under the pointer.
             name: The layer's name; adding a layer with an existing name replaces it.
         """
-        tooltip = _columns(tooltip, "tooltip")
+        tooltip, template = tooltips.split(tooltip)
         data = tables.read_once(data, *_arguments(locals()))
         record = vl.build(
             data,
@@ -1005,7 +1015,7 @@ class Timeline:
             time_unit=self._time_unit,
             hover=hover,
         )
-        return self._add(record, data, group)
+        return self._add(record, data, group, template)
 
     @takes_defaults("spans")
     @remembered
@@ -1073,7 +1083,8 @@ class Timeline:
                 value → color.
             opacity: 0 to 1.
             text: Written in each bar where it fits (a column or a template).
-            tooltip: Columns shown when hovering a span.
+            tooltip: Columns shown when hovering a span, or a template of them such as
+                ``"{name} ({status})"`` (Python's format fields).
             expand: The levels shown at first (1: the roots only), ``"all"``, or ``"auto"``:
                 as many as keep about 200 lanes.
             critical_path: Mark the critical path of each trace (default: in a waterfall).
@@ -1092,8 +1103,9 @@ class Timeline:
         if flame:
             # the lanes are depths: the span's name goes in its bar and its tooltip
             text = text if text is not None else lane
-            tips = _columns(tooltip, "tooltip") or []
-            tooltip = tips if lane in tips else [lane, *tips]
+            if not (isinstance(tooltip, str) and "{" in tooltip):  # a template: as written
+                tips = _columns(tooltip, "tooltip") or []
+                tooltip = tips if lane in tips else [lane, *tips]
         return self._intervals(
             data,
             flame=flame,
@@ -1124,9 +1136,10 @@ class Timeline:
             name=name,
         )
 
-    def _add(self, record: Any, data: Any, group: str | None) -> Self:
-        """Add (or replace) a layer, its rows' groups read from ``data``; the plot keeps the
-        old layers when the new one does not fit."""
+    def _add(self, record: Any, data: Any, group: str | None, template: str | None = None) -> Self:
+        """Add (or replace) a layer, its rows' groups read from ``data`` and its tooltip's
+        template; the plot keeps the old layers when the new one does not fit."""
+        record.tooltip_template = template
         if group is not None:
             table = tables.frame(data)
             tables.check(table, [group])
@@ -2331,7 +2344,7 @@ class Timeline:
             return self._tooltip_cache[key]
         rec = self._layers[layer]
         pos = int(rec.perm[index])
-        rows = [[name, page.text(values[pos])] for name, values in rec.tooltip.items()]
+        rows = tooltips.rows(rec.tooltip, rec.tooltip_template, pos)
         self._tooltip_cache[key] = rows
         return rows
 

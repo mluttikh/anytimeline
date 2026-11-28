@@ -599,7 +599,7 @@ test("a states tooltip shows every lane's state at the pointer's time, and follo
       for (let k = 0; k < d.count; k++) {
         if (d.start[k] <= t && t <= d.end[k]) states[v.spec.lanes.names[d.lane[k]]] = d.states[k];
       }
-      return { states, time: v.axis.formatFull(t) };
+      return { states, time: v.axis.formatNear(t, v.camera.span / v.plot().w) }; // as precise as the view tells apart
     });
   const tip = page.locator(".atl-tooltip.atl-show");
   const rows = () =>
@@ -2055,4 +2055,20 @@ test("overview: True shows it always, False never; Python sets it; selected mark
   expect(await strip()).toBeNull();
   await set("auto");
   await expect.poll(strip).not.toBeNull();
+});
+
+test("tooltips: the first waits a moment, the next mark's comes at once", async ({ page }) => {
+  await open(page, "service_time");
+  const tip = page.locator(".atl-tooltip.atl-show");
+  const a = await eventAt(page, 0, 3);
+  const b = await eventAt(page, 0, 40);
+  await page.mouse.move(a.x, a.y);
+  // not at once: a pointer passing over marks raises no tooltip
+  expect(await page.evaluate(() => document.querySelector(".atl-tooltip.atl-show") !== null)).toBe(false);
+  await expect(tip).toBeVisible();
+  // to another mark: at once (no wait between marks)
+  await page.mouse.move(b.x, b.y);
+  expect(await page.evaluate(() => document.querySelector(".atl-tooltip.atl-show") !== null)).toBe(true);
+  // the time is as precise as the view tells apart: whole seconds over an hour
+  await expect(tip.locator(".atl-tip-row", { hasText: "time" })).toHaveText(/\d\d:\d\d:\d\d UTC$/);
 });

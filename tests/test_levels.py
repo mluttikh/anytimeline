@@ -393,7 +393,9 @@ def test_a_values_tooltip_takes_the_samples_index_among_the_layers(small):
     lv = plot._spec["layers"][0]["levels"]["levels"][0]
     i = int(buffer(plot, lv["index"])[7])
     rec = plot._layers["values"]
-    assert plot._tooltip("values", i) == [["id", str(int(rec.perm[i]))]]
+    assert plot._tooltip("values", i) == [
+        ["id", f"{int(rec.perm[i]):,}".replace(",", "\u2009"), "atl-tip-num"]
+    ]
 
 
 def test_without_levels_and_pages_of_values(small, monkeypatch):
@@ -565,7 +567,9 @@ def test_a_bars_tooltip_takes_the_bars_index_among_the_layers(small):
     index = buffer(plot, level["index"])
     i = int(index[index != 0xFFFFFFFF][3])
     rec = plot._layers["intervals"]
-    assert plot._tooltip("intervals", i) == [["id", str(int(rec.perm[i]))]]
+    assert plot._tooltip("intervals", i) == [
+        ["id", f"{int(rec.perm[i]):,}".replace(",", "\u2009"), "atl-tip-num"]
+    ]
 
 
 def test_a_states_layer_of_many_changes_is_sent_as_levels(small):

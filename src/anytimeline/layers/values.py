@@ -70,6 +70,7 @@ class ValuesRecord:
     perm: np.ndarray = field(default_factory=lambda: np.zeros(0, dtype=np.int64))
     lane_groups: np.ndarray | None = None  # each row's group (group=), or None
     lane_group_declared: list[Any] | None = None
+    tooltip_template: str | None = None  # tooltip= a template of the columns
 
     @property
     def time_columns(self) -> list[Times]:
