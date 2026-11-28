@@ -1304,3 +1304,58 @@ test("data with an order only: a measure goes from mark to mark; annotations say
   await page.evaluate(() => (window as any).__model.message({ type: "notice", text: "Not kept: a reason" }));
   await expect(page.locator(".atl-notice")).toContainText("Not kept: a reason");
 });
+
+test("Measure: a drag from its label moves it at once; a click or right-click opens its menu, beside the label", async ({ page }) => {
+  await open(page, "gantt_plan");
+  const [s0, e1] = await view(page).evaluate((root: any) => {
+    const d = root.__view.bars[0].data;
+    return [d.start[0], d.end[1]];
+  });
+  const end = (x: number, side = "start") => ({ x, r: null, lane: 0, side, layer: "intervals", index: 0 });
+  await page.evaluate((n) => {
+    (window as any).__model.state._notes = n;
+    (window as any).__model.emit("change:_notes");
+  }, { measures: [{ a: end(s0), b: end(e1, "end"), span: e1 - s0, events: null, lane: null, text: "wait", color: null, id: 0 }] });
+  await expect.poll(() => view(page).evaluate((root: any) => root.__view.measureHits[0]?.lx ?? null)).not.toBeNull();
+  const changes = () => page.evaluate(() => (window as any).__log.filter((m: any) => m.type === "note_change").map(({ type, ...rest }: any) => rest));
+  const label = async () => {
+    // after a frame or two: a drag's preview is drawn back where the measure is
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    const d = await view(page).evaluate((root: any) => {
+      const h = root.__view.measureHits[0];
+      return { x: h.lx + h.tw / 2, y: h.ly + root.__view.fs / 2 + 2, left: h.lx, right: h.lx + h.tw, plotY: root.__view.plot().y };
+    });
+    const box = await stageBox(page);
+    return { x: box.x + d.x, y: box.y + d.y, left: box.x + d.left, right: box.x + d.right, top: box.y + d.plotY };
+  };
+  const menu = page.locator(".atl-menu");
+  // not selected: a drag from its label moves it at once, with no menu in the way
+  let at = await label();
+  await page.mouse.move(at.x, at.y);
+  await page.mouse.down();
+  await expect(menu).toBeHidden(); // a press selects; it opens nothing yet
+  await page.mouse.move(at.x, at.top - 4, { steps: 5 });
+  await expect(menu).toBeHidden();
+  await page.mouse.up();
+  expect(await changes()).toEqual([{ id: 0, at: "header", level: 0 }]);
+  await expect(menu).toBeHidden();
+  // a click (no drag) opens its menu, beside its label: not over the lanes under it
+  at = await label();
+  await page.mouse.click(at.x, at.y);
+  await expect(menu).toBeVisible();
+  const m = (await menu.boundingBox())!;
+  expect(m.x >= at.right || m.x + m.width <= at.left).toBe(true);
+  // a drag from the label with the menu open closes the menu and moves the measure
+  await page.mouse.move(at.x, at.y);
+  await page.mouse.down();
+  await page.mouse.move(at.x, at.top + 60, { steps: 5 });
+  await expect(menu).toBeHidden();
+  await page.mouse.up();
+  expect((await changes()).length).toBe(2);
+  // a right-click on its label opens the menu too
+  at = await label();
+  await page.mouse.click(at.x, at.y, { button: "right" });
+  await expect(menu).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+});

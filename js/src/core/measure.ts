@@ -516,6 +516,15 @@ export function editText(view: TimelineView, m: NoteMeasure): void {
 
 /** The measure whose label is at a point, or whose line where it has no label (null:
  * none). */
+/** Where measure `m`'s label is (its line, when its label is not drawn), in CSS px of the
+ * stage: its menu opens beside it. */
+export function labelBox(view: TimelineView, m: NoteMeasure): { left: number; right: number; top: number; bottom: number } | null {
+  const d = view.measureHits.find((h) => h.m.id === m.id && (h.m.part ?? null) === (m.part ?? null));
+  if (!d) return null;
+  if (d.lx === null) return { left: Math.min(d.xa, d.xb), right: Math.max(d.xa, d.xb), top: d.y - 5, bottom: d.y + 5 };
+  return { left: d.lx, right: d.lx + d.tw, top: d.ly, bottom: d.ly + view.fs + 4 };
+}
+
 export function labelAt(view: TimelineView, p: { x: number; y: number }): NoteMeasure | null {
   const h = view.fs + 4;
   for (let k = view.measureHits.length - 1; k >= 0; k--) {
