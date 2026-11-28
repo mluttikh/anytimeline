@@ -918,3 +918,33 @@ body.vscode-high-contrast:not(.vscode-high-contrast-light) .atl-root,
   border: 1px solid var(--atl-accent);
   border-radius: 3px;
 }
+/* a color bar to brush: the range shown framed, the rest faded */
+.atl-legend-bar[role="slider"] {
+  position: relative;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+}
+.atl-legend-bar[role="slider"]:focus-visible {
+  outline: 2px solid var(--atl-accent);
+  outline-offset: 2px;
+}
+.atl-legend-shade {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: color-mix(in srgb, var(--atl-bg) 70%, transparent);
+  pointer-events: none;
+}
+.atl-legend-window {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--atl-text);
+  border-radius: 2px;
+  pointer-events: none;
+}
+.atl-legend-brushed .atl-legend-ends {
+  color: var(--atl-text);
+}

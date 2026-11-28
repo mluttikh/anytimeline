@@ -158,6 +158,25 @@ def _hidden(value: Any, name: str) -> dict[str, list[str]]:
     return out
 
 
+def _shown(value: Any, name: str) -> dict[str, tuple[float, float]]:
+    """Ranges shown: a continuous color column's name → (low, high), the numbers drawn."""
+    out: dict[str, tuple[float, float]] = {}
+    for key, pair in mapping(value, name).items():
+        if isinstance(pair, str | bytes) or not isinstance(pair, Iterable):
+            raise TypeError(f"{name}[{key!r}] must be (low, high), got {pair!r}")
+        ends = list(pair)
+        if len(ends) != 2:
+            raise TypeError(f"{name}[{key!r}] must be (low, high), got {pair!r}")
+        try:
+            lo, hi = float(ends[0]), float(ends[1])
+        except (TypeError, ValueError):
+            raise TypeError(f"{name}[{key!r}] must be two numbers, got {pair!r}") from None
+        if math.isnan(lo) or math.isnan(hi) or lo > hi:
+            raise ValueError(f"{name}[{key!r}] must be (low, high) with low ≤ high, got {pair!r}")
+        out[str(key)] = (lo, hi)
+    return out
+
+
 def _notes(value: Any, name: str) -> list[Note]:
     kinds = (Annotation, Connection, Measure, MeasureRule)
     if isinstance(value, kinds) or not isinstance(value, Sequence | tuple):
@@ -308,6 +327,12 @@ class Timeline:
     layer colored by that column hides them; the axis and the lanes stay as they are. A click
     on a legend entry hides it, a double-click (or Alt-click) shows only it; the plot sets
     this then, and the legend shows hidden entries struck through."""
+    shown: dict[str, tuple[float, float]] = setting({}, _shown)
+    """Ranges shown of colors by numbers: a color column's name → (low, high), e.g.
+    ``{"latency": (100, 500)}``; marks outside the range (and without a number) are not
+    drawn. Every layer colored by that column shows only them; the axis and the lanes stay
+    as they are. A drag across the legend's color bar sets it, a double-click on the bar (or
+    Escape) clears it."""
     display: Display = setting("widget", one_of(DISPLAYS), sync=False)
     """How a notebook shows the plot. ``"widget"``: connected to Python, so selections reach
     it and changes made in Python after it is shown reach the plot. ``"html"``: as the page
@@ -1623,6 +1648,7 @@ class Timeline:
             group_order=self.group_order,
             lane_names=self.lane_names,
             hidden=self.hidden,
+            shown=self.shown,
             levels=levels,
             windows=windows,
         )
@@ -2427,19 +2453,12 @@ class Timeline:
 
     def _drawn(self, name: str) -> np.ndarray | None:
         """Which of a layer's marks (in the browser's order) are drawn: not those of hidden
-        categories (``hidden``); None: all of them."""
+        categories (``hidden``) nor outside a range shown (``shown``); None: all of them."""
         rec = self._layers[name]
-        if not scene.hideable(rec) or rec.color.legend is None:
-            return None
-        labels = set(self.hidden.get(rec.color.legend["title"], ()))
-        names = rec.color.extra["names"]
-        gone = [i for i, label in enumerate(names) if label in labels]
-        if not gone:
-            return None
-        keep = ~np.isin(rec.color.extra["codes"][rec.perm], gone)
-        return None if keep.all() else keep
+        keep = scene.kept(rec, self.hidden, self.shown)
+        return None if keep is None else keep[rec.perm]
 
-    @observes("hidden")
+    @observes("hidden", "shown")
     def _hidden_changed(self, change: dict[str, Any]) -> None:
         """The browser hides categories by itself; a layer sent as levels (bins mix
         categories) is laid out again from the rows shown."""

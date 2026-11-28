@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { binDimmed, binHidden, dimmedAt, flagMarks, type Hide, hiddenAt, noHide, setDim, setHide } from "../src/core/hiding";
+import { binDimmed, binHidden, dimmedAt, flagMarks, type Hide, hiddenAt, hides, noHide, setDim, setHide } from "../src/core/hiding";
 import { FLAG_DIM, FLAG_HIDDEN, FLAG_SELECTED } from "../src/core/renderers/renderer";
-import type { CategoryLegend } from "../src/core/types";
+import type { CategoryLegend, ContinuousLegend } from "../src/core/types";
 
 const legend = (n: number): CategoryLegend => ({
   kind: "categories",
@@ -63,5 +63,22 @@ describe("hidden categories", () => {
     expect(hide.version).toBe(version); // dimming lays nothing out again
     setDim(hide, legend(3), null);
     expect(dimmedAt(hide, codes, 0)).toBe(false);
+  });
+
+  it("hide the marks outside a range shown, and those without a number, and bins without any in it", () => {
+    const hide: Hide = noHide();
+    const ramp: ContinuousLegend = { kind: "continuous", title: "ms", colors: ["#000", "#fff"], clim: [0, 100], hideable: true };
+    const numbers = new Float32Array([5, 50, 95, NaN]);
+    setHide(hide, ramp, {}, { ms: [10, 90] });
+    expect(hides(hide)).toBe(true);
+    expect([0, 1, 2, 3].map((i) => hiddenAt(hide, null, i, numbers))).toEqual([true, false, true, true]);
+    const vlo = new Float32Array([0, 40, 92, NaN]);
+    const vhi = new Float32Array([8, 60, 99, NaN]);
+    expect([0, 1, 2, 3].map((i) => binHidden(hide, null, i, vlo, vhi))).toEqual([true, false, true, true]);
+    setHide(hide, ramp, {}, { other: [10, 90] }); // another column's: none
+    expect(hides(hide)).toBe(false);
+    expect(hiddenAt(hide, null, 0, numbers)).toBe(false);
+    setHide(hide, { ...ramp, hideable: false }, {}, { ms: [10, 90] }); // not hideable: none
+    expect(hiddenAt(hide, null, 0, numbers)).toBe(false);
   });
 });

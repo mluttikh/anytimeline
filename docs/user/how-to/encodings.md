@@ -106,6 +106,32 @@ shown when a notebook is behind it. In a saved page, zoomed out, a bin is left o
 every category in it is hidden; one that mixes hidden and shown categories is still drawn
 whole.
 
+## Show a range of numbers
+
+When a color is a column of numbers, its legend is a color bar. Drag across the bar to show
+only the marks whose number is in that range: the others are hidden while you drag, the bar
+frames the range and fades the rest, and the numbers under it name the range's ends. Click
+or double-click the bar, or press Escape on it, to show them all again. With the keyboard,
+Tab to the bar: the arrows move the low end and Shift with the arrows moves the high end, 5%
+of the bar at a time.
+
+The plot keeps the range in `plot.shown`, a dict from the color column to `(low, high)`.
+Set it from Python to the same effect:
+
+```python
+plot.shown = {"latency": (100, 500)}   # only latencies from 100 to 500
+plot.shown = {}                        # all of them again
+```
+
+It works as [hiding categories](#hide-categories) does: the browser does it at once, in
+saved pages too, for every layer colored by that column. Marks without a number are hidden
+while a range is shown. The axis and the lanes stay; the header counts the marks drawn;
+`plot.describe()` names the range; find, box selection and snapping pass over the marks
+outside it; and pictures leave them out, with the range framed on their color bar. A layer
+[sent as levels](large.md) is binned again from the rows shown when a notebook is behind
+it; in a saved page, zoomed out, a bin is left out when none of its numbers is in the
+range.
+
 ## Place the legend
 
 The legend goes right of the plot when that leaves the plot at least 360 px wide, and in a

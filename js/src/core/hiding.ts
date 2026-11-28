@@ -8,6 +8,9 @@ import type { CategoryLegend, ContinuousLegend } from "./types";
 /** A color column → the categories hidden, as the legend names them. */
 export type Hidden = Record<string, string[]>;
 
+/** A color column of numbers → the range of them drawn (Timeline.shown). */
+export type Shown = Record<string, [number, number]>;
+
 /** A legend entry in focus (under the pointer, or the keyboard's): its column and label. */
 export interface Focus {
   title: string;
@@ -24,6 +27,10 @@ export interface Focus {
 export interface Hide {
   codes: Uint8Array | null;
   bits: number;
+  /** A range of numbers shown (a continuous color): marks outside it, or without one, are
+   * hidden; NaN: no range. */
+  lo: number;
+  hi: number;
   dim: Uint8Array | null;
   keep: number;
   /** Counts the changes of what is hidden (layouts made without them are made again). */
@@ -34,7 +41,7 @@ export interface Hide {
 
 /** A layer's record, nothing hidden or dimmed yet. */
 export function noHide(): Hide {
-  return { codes: null, bits: 0, dim: null, keep: 0, version: 0, stamp: 0 };
+  return { codes: null, bits: 0, lo: NaN, hi: NaN, dim: null, keep: 0, version: 0, stamp: 0 };
 }
 
 /** Nothing hidden (never changed). */
@@ -50,9 +57,18 @@ export function flagMarks(flags: Uint8Array, at: number, n: number, hidden: (i: 
   }
 }
 
-/** Whether mark `i` is hidden: its category (`codes`; 0xFFFF: none) is. */
-export function hiddenAt(hide: Hide, codes: ArrayLike<number> | null, i: number): boolean {
-  return hide.codes !== null && codes !== null && hide.codes[codes[i]] === 1;
+/** Whether a layer hides marks: of categories, or outside a range. */
+export function hides(hide: Hide): boolean {
+  return hide.codes !== null || hide.lo === hide.lo;
+}
+
+/** Whether mark `i` is hidden: its category (`codes`; 0xFFFF: none) is, or its number
+ * (`numbers`, of a continuous color) is outside the range shown. */
+export function hiddenAt(hide: Hide, codes: ArrayLike<number> | null, i: number, numbers: Float32Array | null = null): boolean {
+  if (hide.codes !== null && codes !== null && hide.codes[codes[i]] === 1) return true;
+  if (numbers === null || hide.lo !== hide.lo) return false;
+  const v = numbers[i];
+  return !(v >= hide.lo && v <= hide.hi); // (NaN: no number, hidden)
 }
 
 /** Whether mark `i` is dimmed: another category than the legend's entry in focus. */
@@ -62,7 +78,9 @@ export function dimmedAt(hide: Hide, codes: ArrayLike<number> | null, i: number)
 
 /** Whether a bin of a layer sent as levels is hidden: every category in it is (`cats`: the
  * categories each bin holds, as bits). */
-export function binHidden(hide: Hide, cats: Uint32Array | null, i: number): boolean {
+export function binHidden(hide: Hide, cats: Uint32Array | null, i: number, vlo: Float32Array | null = null, vhi: Float32Array | null = null): boolean {
+  // a range shown: none of its numbers in it
+  if (vlo !== null && vhi !== null && hide.lo === hide.lo && !(vhi[i] >= hide.lo && vlo[i] <= hide.hi)) return true;
   if (!hide.bits || !cats) return false;
   const c = cats[i];
   return c !== 0 && (c & ~hide.bits) >>> 0 === 0;
@@ -76,12 +94,16 @@ export function binDimmed(hide: Hide, cats: Uint32Array | null, i: number): bool
 const categories = (legend: CategoryLegend | ContinuousLegend | null | undefined): CategoryLegend | null =>
   legend && legend.kind === "categories" && legend.hideable ? legend : null;
 
-/** Set what a layer with this legend hides. */
-export function setHide(hide: Hide, legend: CategoryLegend | ContinuousLegend | null | undefined, hidden: Hidden): void {
+/** Set what a layer with this legend hides: categories (`hidden`), or the numbers outside a
+ * range (`shown`). */
+export function setHide(hide: Hide, legend: CategoryLegend | ContinuousLegend | null | undefined, hidden: Hidden, shown: Shown = {}): void {
   hide.codes = null;
   hide.bits = 0;
+  hide.lo = hide.hi = NaN;
   hide.version++;
   hide.stamp++;
+  const range = legend?.kind === "continuous" && legend.hideable ? shown[legend.title] : undefined;
+  if (range) [hide.lo, hide.hi] = range;
   const cats = categories(legend);
   if (!cats) return;
   const off = new Set(hidden[cats.title] ?? []);

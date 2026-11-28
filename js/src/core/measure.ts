@@ -100,7 +100,7 @@ function edgesIn(view: TimelineView, lane: number, lo: number, hi: number): { at
     const src = view.xsrc(l);
     const i0 = lowerBound(src, lo, starts[lane], starts[lane + 1]);
     const i1 = upperBound(src, hi, i0, starts[lane + 1]);
-    for (let i = i0; i < i1; i++) if (!hiddenAt(l.data.hide, l.data.codes, i)) out.push({ at: src[i], edge: eventEdge(view, li, i, "start") });
+    for (let i = i0; i < i1; i++) if (!hiddenAt(l.data.hide, l.data.codes, i, l.data.numbers)) out.push({ at: src[i], edge: eventEdge(view, li, i, "start") });
   });
   view.bars.forEach((b, k) => {
     const d = b.data;
@@ -111,7 +111,7 @@ function edgesIn(view: TimelineView, lane: number, lo: number, hi: number): { at
     const i0 = lowerBound(s, lo - reach, starts[lane], starts[lane + 1]);
     const i1 = upperBound(s, hi, i0, starts[lane + 1]);
     for (let i = i0; i < i1; i++) {
-      if (hiddenAt(d.hide, d.codes, i)) continue;
+      if (hiddenAt(d.hide, d.codes, i, d.numbers)) continue;
       for (const side of ["start", "end"] as const) {
         const at = side === "start" ? s[i] : e[i];
         if (at < lo || at > hi) continue;

@@ -12,7 +12,7 @@ const DAYS: TimeSpec = { kind: "datetime", unit: "s", origin_ns: "17040672000000
  * bars 2–4 and 6–12), on the Time scale. */
 function fakeView(over: Partial<Record<string, unknown>> = {}): TimelineView {
   const events = {
-    data: { laneStarts: new Uint32Array([0, 3]), time: new Float64Array([1, 5, 9]), rank: new Float64Array([0, 3, 5]), lane: new Uint32Array([0, 0, 0]), spec: { name: "e" }, codes: null, hide: SHOWN },
+    data: { laneStarts: new Uint32Array([0, 3]), time: new Float64Array([1, 5, 9]), rank: new Float64Array([0, 3, 5]), lane: new Uint32Array([0, 0, 0]), spec: { name: "e" }, codes: null, numbers: null, hide: SHOWN },
     index: null,
   };
   const start = new Float64Array([2, 6]);
@@ -20,7 +20,7 @@ function fakeView(over: Partial<Record<string, unknown>> = {}): TimelineView {
   const rankStart = new Float64Array([1, 4]);
   const rankEnd = new Float64Array([2, 6]);
   const bars = {
-    data: { laneStarts: new Uint32Array([0, 2]), start, end, rankStart, rankEnd, lane: new Uint32Array([0, 0]), maxDur: new Float64Array([6]), maxDurRank: new Float64Array([2]), spec: { name: "b" }, codes: null, hide: SHOWN },
+    data: { laneStarts: new Uint32Array([0, 2]), start, end, rankStart, rankEnd, lane: new Uint32Array([0, 0]), maxDur: new Float64Array([6]), maxDurRank: new Float64Array([2]), spec: { name: "b" }, codes: null, numbers: null, hide: SHOWN },
     ends: (order: boolean) => (order ? [rankStart, rankEnd] : [start, end]),
     globalIndex: (i: number) => i,
   };

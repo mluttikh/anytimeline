@@ -8,6 +8,12 @@ All notable changes to anytimeline. The format follows
 
 ### Added
 
+- **Show a range of numbers from the legend**: drag across a color bar to show only the
+  marks whose number is in that range, at once; a click, a double-click or Escape shows
+  them all again, and the arrow keys move the range's ends. `plot.shown` (e.g.
+  `{"latency": (100, 500)}`) holds it, synced both ways, and works as `plot.hidden` does:
+  every layer colored by that column, saved pages, find and box selection, pictures and
+  `describe()`.
 - **A search box in the legend** of a color with more than 16 categories: type to find
   the others, then click one to hide it or show only it.
 - **The legend's place**: `legend="right" | "top" | "bottom"`; with `True` it goes above the

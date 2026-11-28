@@ -223,6 +223,7 @@ class Sorted:
     importance: np.ndarray | None
     groups: np.ndarray | None  # route=: each mark's group
     codes: np.ndarray | None = None  # each mark's color category (uint16), or None
+    numbers: np.ndarray | None = None  # each mark's number of a continuous color, or None
 
 
 @dataclass
@@ -267,6 +268,7 @@ def layout(
         importance=rec.importance[perm] if rec.importance is not None else None,
         groups=rec.groups[perm] if rec.route is not None and rec.groups is not None else None,
         codes=codes[perm] if (codes := styling.category_codes(c)) is not None else None,
+        numbers=nums[perm] if (nums := styling.color_numbers(c)) is not None else None,
     )
     n_lanes = max(lane_index.values(), default=-1) + 1
     rows = np.zeros(0, dtype=np.int64) if leveled else None
@@ -333,6 +335,9 @@ def encode_marks(
         "legend": c.legend,
         "steps": c.extra.get("steps"),
         "codes": put(encode(take(marks.codes), "uint16")) if marks.codes is not None else None,
+        "numbers": put(encode(take(marks.numbers), "float32"))
+        if marks.numbers is not None
+        else None,
     }
     spec["symbol"] = {
         "values": put(encode(symbol, "uint8")) if symbol is not None else None,

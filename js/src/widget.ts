@@ -223,6 +223,10 @@ function render({ model, el }: { model: AnyModel; el: HTMLElement }): () => void
       model.set("dodge", on);
       model.save_changes();
     },
+    onShown: (shown: Record<string, [number, number]>) => {
+      model.set("shown", shown);
+      model.save_changes();
+    },
     onHidden: (hidden: Record<string, string[]>) => {
       model.set("hidden", hidden);
       model.save_changes();
@@ -249,6 +253,7 @@ function render({ model, el }: { model: AnyModel; el: HTMLElement }): () => void
   const onHover = () => view.setHover(Boolean(model.get("hover")));
   const onAnimate = () => view.setAnimate(model.get("animate") !== false);
   const onHidden = () => view.setHidden((model.get("hidden") ?? {}) as Record<string, string[]>);
+  const onShown = () => view.setShown((model.get("shown") ?? {}) as Record<string, [number, number]>);
   const onLegend = () => view.setLegend(legendSetting(model.get("legend")));
   const onLegendCounts = () => view.setLegendCounts(Boolean(model.get("legend_counts")));
   const onToolbar = () => view.setToolbar((model.get("toolbar") ?? true) as ToolbarShow);
@@ -287,6 +292,7 @@ function render({ model, el }: { model: AnyModel; el: HTMLElement }): () => void
     ["change:hover", onHover],
     ["change:animate", onAnimate],
     ["change:hidden", onHidden],
+    ["change:shown", onShown],
     ["change:legend", onLegend],
     ["change:legend_counts", onLegendCounts],
     ["change:toolbar", onToolbar],
@@ -308,6 +314,7 @@ function render({ model, el }: { model: AnyModel; el: HTMLElement }): () => void
   onAnimate();
   onLegendCounts();
   onHidden();
+  onShown();
   onLegend();
   onToolbar();
   onMode();
