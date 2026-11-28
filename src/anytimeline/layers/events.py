@@ -329,6 +329,7 @@ def encode_marks(
         "solid": c.value,
         "alpha": c.extra.get("alpha", 255),
         "legend": c.legend,
+        "steps": c.extra.get("steps"),
     }
     spec["symbol"] = {
         "values": put(encode(symbol, "uint8")) if symbol is not None else None,

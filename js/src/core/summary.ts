@@ -40,8 +40,9 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text?: s
   return e;
 }
 
-/** The panel, or null when nothing is selected. `onClose`: its × was clicked. */
-export function buildSummary(layers: LayerSummary[], onClose: () => void): HTMLElement | null {
+/** The panel, or null when nothing is selected. `onClose`: its × was clicked; `color`: a
+ * category's color (hex, as Python sends it) as the plot draws it in layer `layer`. */
+export function buildSummary(layers: LayerSummary[], onClose: () => void, color: (layer: string, hex: string) => string = (_, hex) => hex): HTMLElement | null {
   if (!layers.length) return null;
   const root = el("div", "atl-summary");
   root.setAttribute("role", "region");
@@ -68,7 +69,7 @@ export function buildSummary(layers: LayerSummary[], onClose: () => void): HTMLE
     if (s.total.open) table.append(line("atl-summary-note", `${s.total.open}: no duration`, span));
     for (const b of s.blocks) {
       table.append(line("atl-summary-title", `by ${b.title}`, span));
-      for (const r of b.rows) table.append(row(s, r, ""));
+      for (const r of b.rows) table.append(row(s, r, "", color));
       if (b.more) table.append(line("atl-summary-more", `+${b.more} more`, span));
     }
     root.append(table);
@@ -85,12 +86,12 @@ function line(cls: string, text: string, span: number): HTMLTableRowElement {
   return tr;
 }
 
-function row(s: LayerSummary, r: SummaryRow, cls: string): HTMLTableRowElement {
+function row(s: LayerSummary, r: SummaryRow, cls: string, color: (layer: string, hex: string) => string = (_, hex) => hex): HTMLTableRowElement {
   const tr = el("tr", cls);
   const label = el("td", "atl-summary-label");
   if (r.color) {
     const swatch = el("span", "atl-summary-swatch");
-    swatch.style.background = r.color;
+    swatch.style.background = color(s.layer, r.color);
     label.append(swatch);
   }
   label.append(document.createTextNode(r.label ?? ""));

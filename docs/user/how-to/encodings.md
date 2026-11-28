@@ -10,9 +10,10 @@ plot.events(df, color="latency", colormap="magma")  # numbers through a colormap
 plot.events(df, color="#d62728")  # one color
 ```
 
-- **Categories** get matplotlib's tab10 colors, in the order of the values (sorted, or a
-  Polars `Enum`'s / pandas `Categorical`'s order). Choose them with `palette=`: a list of
-  colors, or a dict of value → color.
+- **Categories** get anytimeline's palette, in the order of the values (sorted, or a
+  Polars `Enum`'s / pandas `Categorical`'s order). See [The default palette](#the-default-palette).
+  Choose other colors with `palette=`: a palette's name, a list of colors, or a dict of
+  value → color.
 - **Numbers** go through a colormap: `"viridis"` (default), `"magma"`, `"Blues"`, `"Reds"`,
   `"RdBu"`, any matplotlib name when matplotlib is installed, or a list of colors from low to
   high. `clim=(low, high)` fixes the limits; `clim="robust"` leaves out the extreme 0.5% at
@@ -35,6 +36,43 @@ data = {
 plot = Timeline(height=200, title="Jobs colored by how long they took")
 plot.events(data, lane="job", color="minutes", colormap="magma", clim="robust")
 print(plot._embed_html())
+```
+
+## The default palette
+
+Eight hues, in this order: blue, orange, aqua, yellow, magenta, green, violet and red. Each
+has two steps, one for a light background and one for a dark background:
+
+| | blue | orange | aqua | yellow | magenta | green | violet | red |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| light | `#2a78d6` | `#eb6834` | `#1baf7a` | `#eda100` | `#e87ba4` | `#008300` | `#6250d6` | `#e34948` |
+| dark | `#3987e5` | `#d95926` | `#199e70` | `#c98500` | `#d55181` | `#0ca30c` | `#9085e9` | `#e66767` |
+
+The order keeps neighbors apart for colorblind readers: under simulated protanopia and
+deuteranopia, each color is at least 8 ΔE (OKLab) from the next. The tests measure this,
+so the palette cannot get worse by accident. The plot picks the step itself. It follows the
+notebook's theme (JupyterLab, VS Code, marimo, or the system's dark mode), and
+`to_svg(theme="dark")` draws dark steps too. A color you give in `palette=` that is one of
+these light steps also gets its dark step.
+
+- **More than eight categories**: colors do not repeat, since two categories in one color
+  would read as one. The seven most frequent keep their colors, in their order. The rest are
+  drawn gray (`#6b737c`), and the legend still lists each of them. For more categories, put
+  them in lanes, or use `symbol=` as a second cue.
+- **Not every pair is far apart**: on an event chart any two colors can meet, and no
+  palette of eight separates all of them for every reader. A symbol per category
+  (`symbol=` on the same column) helps, and so do labels and tooltips.
+- **Other palettes by name**: `palette="tab10"` (matplotlib's, the default before 0.7),
+  `"okabe-ito"` (Okabe and Ito's seven for colorblind readers) and `"petroff10"`
+  (Petroff's, matplotlib's `petroff10`). These have one step, and repeat after their last
+  color.
+
+To get the earlier look back for every plot:
+
+```python
+import anytimeline
+
+anytimeline.set_defaults(**{m: {"palette": "tab10"} for m in ("events", "intervals", "states", "values")})
 ```
 
 ## Symbols

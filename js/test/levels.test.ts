@@ -21,6 +21,8 @@ function bins(scale: "time" | "order" = "time"): BinsData {
     top: new Uint32Array([0, 3, 4, 6]),
     color: new Uint8Array(16),
     themeColor: false,
+    dark: false,
+    steps: null,
     alpha: 1,
     symbol: new Uint8Array(4),
     size: new Float32Array(4).fill(8),
