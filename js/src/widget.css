@@ -487,6 +487,47 @@ body.vscode-high-contrast:not(.vscode-high-contrast-light) .atl-root,
 .atl-tip-gap {
   height: 4px;
 }
+/* an empty view's message (with Show all), and "Loading…" while data is on its way */
+.atl-empty {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--atl-muted);
+  text-align: center;
+  pointer-events: none;
+}
+.atl-empty > span {
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--atl-bg); /* readable over grid lines and a story's line */
+}
+.atl-empty .atl-button {
+  pointer-events: auto;
+  width: auto;
+  padding: 0 10px;
+}
+.atl-empty[hidden],
+.atl-loading[hidden],
+.atl-empty .atl-button[hidden] {
+  display: none;
+}
+.atl-loading {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 3;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--atl-panel);
+  border: 1px solid var(--atl-border);
+  color: var(--atl-muted);
+  font-size: 0.92em;
+  pointer-events: none;
+}
 .atl-notice {
   position: absolute;
   left: 50%;

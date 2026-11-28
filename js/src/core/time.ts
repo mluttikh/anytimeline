@@ -333,6 +333,29 @@ export class TimeAxis {
     return `${yearLabel(p.y)}-${pad(p.mo)}-${pad(p.d)} ${pad(p.h)}:${pad(p.mi)}:${pad(p.s)}${frac} ${zone}`;
   }
 
+  /** A range of ticks in words, as precise as its span needs: "08:00 and 09:00 on Oct 12,
+   * 2026", "Oct 3 and Oct 29, 2026", "1.2 s and 3.4 s" (the empty view's message). */
+  formatRange(a: number, b: number): string {
+    if (this.kind === "order") return `#${fmtNumber(Math.max(0, Math.ceil(a)) + 1)} and #${fmtNumber(Math.max(0, Math.floor(b)) + 1)}`;
+    if (this.kind === "number") return `${fmtNumber(this.origin + a, 4)} and ${fmtNumber(this.origin + b, 4)}`;
+    const span = (b - a) * this.perNs;
+    if (this.kind === "duration") return `${formatDuration(Number(this.nsOf(a)), 0, false, 4)} and ${formatDuration(Number(this.nsOf(b)), 0, false, 4)}`;
+    const na = this.nsOf(a);
+    const nb = this.nsOf(b);
+    const pa = this.parts(na);
+    const pb = this.parts(nb);
+    const day = (p: Parts, year = true) => `${MONTHS[p.mo - 1]} ${p.d}${year ? `, ${yearLabel(p.y)}` : ""}`;
+    if (span >= 2 * 86_400e9) return pa.y === pb.y ? `${day(pa, false)} and ${day(pb)}` : `${day(pa)} and ${day(pb)}`;
+    const clock = (ns: bigint, p: Parts) => {
+      let t = `${pad(p.h)}:${pad(p.mi)}`;
+      if (span < 600e9) t += `:${pad(p.s)}`;
+      if (span < 10e9) t += "." + String(Number(((ns % 1_000_000_000n) + 1_000_000_000n) % 1_000_000_000n)).padStart(9, "0").slice(0, span < 10e6 ? 6 : 3);
+      return t;
+    };
+    if (pa.y === pb.y && pa.mo === pb.mo && pa.d === pb.d) return `${clock(na, pa)} and ${clock(nb, pb)} on ${day(pa)}`;
+    return `${day(pa)} ${clock(na, pa)} and ${day(pb)} ${clock(nb, pb)}`;
+  }
+
   /** A span of ticks as a duration ("2.5 s", "3 min"); for numbers and ranks as a number. */
   formatSpan(dx: number): string {
     if (this.kind === "order") return `${fmtNumber(dx)} events`;
