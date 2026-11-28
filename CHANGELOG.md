@@ -6,6 +6,15 @@ All notable changes to anytimeline. The format follows
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-11-28
+
+A better first impression: anytimeline's own color palette, tested contrast in light, dark
+and Windows high contrast, a quieter header, text that is never cut off, a finer axis, plots
+that describe themselves to screen readers, an empty or loading view that says so, and views
+that glide instead of jumping. Also subtitles and captions, `toolbar=`, measures by rule,
+and limits on measures. **Every plot with categories looks different**: see New default
+colors below for how to get the earlier look back.
+
 ### Added
 
 - **Motion**: jumps of the view (zoom to a range, Whole timeline, Previous view, a lane, find
@@ -519,6 +528,7 @@ drawn with WebGPU, WebGL2 or Canvas 2D.
   that follow the notebook.
 - Synthetic example data (`anytimeline.synthetic`) and documentation with live examples.
 
+[0.7.0]: https://github.com/mluttikh/anytimeline/releases/tag/v0.7.0
 [0.6.0]: https://github.com/mluttikh/anytimeline/releases/tag/v0.6.0
 [0.5.2]: https://github.com/mluttikh/anytimeline/releases/tag/v0.5.2
 [0.5.1]: https://github.com/mluttikh/anytimeline/releases/tag/v0.5.1
