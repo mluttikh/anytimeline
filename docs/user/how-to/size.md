@@ -1,6 +1,6 @@
 # Text and mark size, height and full screen
 
-The toolbar's **Display** panel (the sliders button) sets the text size, the mark size and
+The **Display** panel (in the toolbar's ⋯ menu) sets the text size, the mark size and
 whether overlapping events spread; each is also a setting in Python, and a change in the
 panel shows in Python. Its **Show measures** hides the measures for a while (they stay in
 `plot.notes`).

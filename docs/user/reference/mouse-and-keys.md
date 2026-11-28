@@ -5,7 +5,8 @@ click into it).
 
 ## Tools
 
-The toolbar's first four buttons choose what a drag does; `plot.tool` sets it from Python.
+The toolbar's first four buttons choose what a drag does (the hint under the toolbar says
+it for a few seconds when the tool changes); `plot.tool` sets it from Python.
 
 | | Pan (default) | Zoom | Select | Measure |
 | --- | --- | --- | --- | --- |
@@ -83,10 +84,15 @@ two pinch to zoom, until you tap outside the plot.
 
 ## The toolbar
 
-From left to right: Pan, Zoom, Select, Measure · Time, Order · Back, Home · Clear the selection (while
-there is one) · Legend · Display (text size, mark size, spreading, measures shown) · Export (copy, download or
-save an image; see [Make images for slides](../how-to/images.md)) · Full screen ·
-Mouse and keys (?).
+From left to right: Pan, Zoom, Select, Measure · Time, Order · the whole timeline · Clear
+the selection (while there is one) · Full screen (f) · ⋯. When the plot is narrow, the counts beside the title shorten
+before the toolbar wraps to a second row.
+
+The ⋯ menu holds the rest, each with its key: Previous view (Backspace) · Legend (l) ·
+Display (text size, mark size, spreading, measures shown) · Export image (e: copy, download
+or save an image; see [Make images for slides](../how-to/images.md)) · Mouse and keys (?). Arrow keys move through it, Esc closes it. The Mouse and keys panel
+also names what draws the plot (WebGPU, WebGL2 or Canvas 2D); `plot.dev.perf` has it in
+Python.
 
 Each button's tip (its name, key and gestures) shows when the pointer rests on it for a
 moment, or when it gets the keyboard's focus. A grayed button's tip says why it is grayed.

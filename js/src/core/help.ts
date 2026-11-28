@@ -97,7 +97,7 @@ export function helpSections(tools: Tool[], fullscreen: boolean, tree = false): 
   return sections;
 }
 
-export function buildHelp(tools: Tool[], fullscreen: boolean, onClose: () => void, tree = false): HTMLElement {
+export function buildHelp(tools: Tool[], fullscreen: boolean, onClose: () => void, tree = false, renderer?: string): HTMLElement {
   const panel = document.createElement("div");
   panel.className = "atl-help";
   panel.setAttribute("role", "dialog");
@@ -135,6 +135,13 @@ export function buildHelp(tools: Tool[], fullscreen: boolean, onClose: () => voi
     columns.append(section);
   }
   panel.append(columns);
+  if (renderer) {
+    // a fact for developers, out of the header
+    const foot = document.createElement("div");
+    foot.className = "atl-help-foot";
+    foot.textContent = `Drawn with ${renderer}`;
+    panel.append(foot);
+  }
   panel.addEventListener("pointerdown", (e) => e.stopPropagation());
   panel.addEventListener("wheel", (e) => e.stopPropagation());
   return panel;

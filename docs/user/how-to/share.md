@@ -66,7 +66,7 @@ the tooltip columns (tooltips are left out for layers of more than a million val
 
 ## As a picture
 
-The toolbar's **Export** button (or the key ++e++) copies the plot as you see it, as a PNG
+**Export image…** in the toolbar's ⋯ menu (or the key ++e++) copies the plot as you see it, as a PNG
 or an SVG, downloads it, or saves it next to the notebook.
 [`save_image`][anytimeline.Timeline.save_image] draws it from Python, without a browser:
 
