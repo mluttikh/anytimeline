@@ -24,6 +24,10 @@ All notable changes to anytimeline. The format follows
   `"time"` (the default) is as before. In the plot such a measure is selected by its label
   and has no Place; `plot.measured` has `kind`. `kind` cannot have a default.
 
+- **`toolbar=`** on `Timeline`: `True` (the default), `"hover"` (shown while the pointer is
+  over the plot or it has the focus), `False` (none, for a plot in a report), or a list of
+  the buttons to show (`["pan", "zoom", "home"]`; `anytimeline.types.ToolbarButton` lists
+  them). The keys work in every case.
 - **Named palettes**: `palette="tab10"` (the colors before this release), `"okabe-ito"`,
   `"petroff10"` and `"anytimeline"`; `anytimeline.types.PaletteName` lists them.
 

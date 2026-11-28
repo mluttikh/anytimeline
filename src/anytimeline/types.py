@@ -36,6 +36,7 @@ __all__ = [
     "StemShape",
     "Symbol",
     "Tool",
+    "ToolbarButton",
     "ValuesKind",
     "ValuesScale",
     "XScale",
@@ -45,6 +46,12 @@ Renderer = Literal["auto", "webgpu", "webgl2", "canvas2d"]
 """How the plot is drawn: the first of WebGPU, WebGL2 and Canvas 2D that works, or one."""
 Tool = Literal["pan", "zoom", "select", "measure"]
 """What a drag does in the plot."""
+ToolbarButton = Literal[
+    "pan", "zoom", "select", "measure", "scale", "home", "clear", "fullscreen", "menu"
+]
+"""A button of the toolbar (``toolbar=[...]``): a tool, ``"scale"`` (Time and Order),
+``"home"`` (the whole timeline), ``"clear"`` (the selection), ``"fullscreen"`` or
+``"menu"`` (⋯: previous view, legend, display, export, mouse and keys)."""
 XScale = Literal["time", "order"]
 """The time axis: events at their time, or by the order they happened in (evenly spaced)."""
 SelectionMode = Literal["multiple", "single"]

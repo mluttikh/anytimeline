@@ -6,6 +6,7 @@
 import type { Notes } from "./core/notes";
 import type { LayerSummary } from "./core/summary";
 import type { DataSource, RendererPreference, SceneSpec, XScale } from "./core/types";
+import type { ToolbarShow } from "./core/toolbar";
 import { type Tool, TimelineView } from "./core/view";
 
 /** The data of one plot, as Timeline writes it (Python: _standalone_data). */
@@ -19,6 +20,8 @@ interface Payload {
   xscale: XScale;
   tool: Tool;
   legend: boolean;
+  /** Timeline.toolbar: shown, on hover, none, or some buttons. */
+  toolbar?: ToolbarShow;
   hover: boolean;
   font_size: number;
   mark_scale?: number;
@@ -78,6 +81,7 @@ async function show(host: HTMLElement, payload: Payload): Promise<TimelineView> 
   view.setDodge(payload.dodge !== false);
   view.setHover(payload.hover !== false);
   view.setLegend(payload.legend !== false);
+  view.setToolbar(payload.toolbar ?? true);
   view.setSelectionMode("none");
   view.setTool(payload.tool ?? "pan");
   view.setMarks(Object.fromEntries(Object.entries(payload.marks ?? {}).map(([k, v]) => [k, new Int32Array(decodeBase64(v))])));
