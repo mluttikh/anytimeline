@@ -104,4 +104,11 @@ test("tooltips: the lane on top, a chip for the color, a template's text, number
   const bytes = second.tip.locator(".atl-tip-row.atl-tip-num", { hasText: "bytes" }).locator(".atl-tip-value");
   await expect(bytes).toHaveCSS("text-align", "right");
   await expect(second.tip.locator(".atl-tip-row", { hasText: "request" })).not.toHaveClass(/atl-tip-num/);
+  // a click leaves the card: in a page, the tooltip's columns and the link saved with them
+  await page.mouse.down();
+  await page.mouse.up();
+  const card = page.locator(".atl-root").nth(1).locator(".atl-card");
+  await expect(card).toBeVisible();
+  await expect(card.locator(".atl-tip-row", { hasText: "request" })).toHaveText(/r\d+/);
+  await expect(card.locator(".atl-card-link")).toHaveAttribute("href", /^https:\/\/example\.com\/requests\/r\d+$/);
 });

@@ -255,6 +255,8 @@ class Timeline:
         dodge: Spread events that would overlap over the lane's height (default), or draw
             them on the lane's line.
         hover: Show a tooltip for the mark under the pointer.
+        card: A click on a mark leaves its card: every column of its row, and its link
+            (``href=``).
         animate: Jumps of the view (zoom to a range, Home, Back, a lane, find) glide for
             200 ms, and between Time and Order the marks move to their new places, so the
             eye keeps its place; ``False``: they cut. Readers who ask their
@@ -315,6 +317,10 @@ class Timeline:
     ``overlap="overlay"`` never spread. Also in the Display panel, and the key ``d``."""
     hover: bool = setting(True, flag)
     """Show a tooltip for the mark under the pointer."""
+    card: bool = setting(True, flag)
+    """A click on a mark leaves its card: every column of its row, as text that can be
+    selected and copied, and a link when its layer has ``href=``. It stays beside its mark
+    while the view moves; Escape, its × or a click on empty space close it."""
     animate: bool = setting(True, flag)
     """Jumps of the view glide for 200 ms and the marks move between Time and Order (unless
     the reader's system asks for less motion); ``False``: they cut."""
@@ -434,6 +440,7 @@ class Timeline:
         mark_scale: float = 1.0,
         dodge: bool = True,
         hover: bool = True,
+        card: bool = True,
         animate: bool = True,
         legend: bool | LegendPlace = True,
         legend_counts: bool = False,
@@ -463,6 +470,7 @@ class Timeline:
             "mark_scale": mark_scale,
             "dodge": dodge,
             "hover": hover,
+            "card": card,
             "animate": animate,
             "legend": legend,
             "legend_counts": legend_counts,
@@ -658,6 +666,7 @@ class Timeline:
         stems: Stem | StemShape | bool | None = None,
         importance: str | None = None,
         tooltip: str | Sequence[str] | None = None,
+        href: str | None = None,
         route: Route | str | None = None,
         overlap: EventOverlap = "dodge",
         group: str | None = None,
@@ -700,6 +709,9 @@ class Timeline:
                 a template of them such as ``"{request} · {bytes:,} B\\n{user}"``
                 (Python's format fields; a line break starts a line). Its lane (or text), time and
                 color always show.
+            href: A column of links, or a template of one such as
+                ``"https://tracing.example/trace/{trace_id}"``: the card a click leaves on a
+                event links to it (http, https and mailto links; others are not shown).
             route: A column (or a [`Route`][anytimeline.Route]) whose groups are joined by
                 lines in the order their events happened.
             overlap: ``"dodge"``: events that would overlap are spread over sub-rows of the
@@ -745,7 +757,7 @@ class Timeline:
             hover=hover,
             select=select,
         )
-        return self._add(record, data, group, template)
+        return self._add(record, data, group, template, href)
 
     @takes_defaults("intervals")
     @remembered
@@ -768,6 +780,7 @@ class Timeline:
         opacity: float = 1.0,
         text: str | None = None,
         tooltip: str | Sequence[str] | None = None,
+        href: str | None = None,
         progress: str | None = None,
         overlap: BarOverlap = "pack",
         height: float = 0.7,
@@ -819,6 +832,9 @@ class Timeline:
                 a template of them such as ``"{request} · {bytes:,} B\\n{user}"``
                 (Python's format fields; a line break starts a line). Its text (or lane),
                 start, end, duration and color always show.
+            href: A column of links, or a template of one such as
+                ``"https://tracing.example/trace/{trace_id}"``: the card a click leaves on a
+                bar links to it (http, https and mailto links; others are not shown).
             progress: A column of how far each bar is done, 0 to 1: that part of the bar is
                 filled, the rest drawn lighter.
             overlap: ``"pack"``: bars of a lane that overlap in time are stacked in sub-rows;
@@ -848,11 +864,12 @@ class Timeline:
         expand: Expand,
         group: str | None,
         flame: bool = False,
+        href: str | None = None,
         **options: Any,
     ) -> Self:
         """intervals(), and spans() with ``flame``: a lane per depth of the tree."""
         tooltip, template = tooltips.split(tooltip)
-        data = tables.read_once(data, lane, parent, tooltip, group, *options.values())
+        data = tables.read_once(data, lane, parent, tooltip, group, href, *options.values())
         record = iv.build(
             data,
             lane=None if parent is not None else lane,
@@ -864,7 +881,7 @@ class Timeline:
             time_unit=self._time_unit,
             **options,
         )
-        return self._add(record, data, group, template)
+        return self._add(record, data, group, template, href)
 
     @takes_defaults("states")
     @remembered
@@ -881,6 +898,7 @@ class Timeline:
         opacity: float = 1.0,
         text: str | Literal[True] | None = True,
         tooltip: str | Sequence[str] | None = None,
+        href: str | None = None,
         height: float = 0.8,
         group: str | None = None,
         hover: bool = True,
@@ -913,6 +931,9 @@ class Timeline:
                 a template of them such as ``"{request} · {bytes:,} B\\n{user}"``
                 (Python's format fields; a line break starts a line). Its state, start, end and
                 duration always show.
+            href: A column of links, or a template of one such as
+                ``"https://tracing.example/trace/{trace_id}"``: the card a click leaves on a
+                state links to it (http, https and mailto links; others are not shown).
             height: The band's height, as a fraction of the lane.
             group: A column of groups (a host, a region, a day): each group gets a header
                 lane with its own lanes under it, in the plot's lane order; groups fold.
@@ -939,7 +960,7 @@ class Timeline:
             hover=hover,
             select=select,
         )
-        return self._add(record, data, group, template)
+        return self._add(record, data, group, template, href)
 
     @takes_defaults("values")
     @remembered
@@ -1039,6 +1060,7 @@ class Timeline:
         opacity: float = 1.0,
         text: str | None = None,
         tooltip: str | Sequence[str] | None = None,
+        href: str | None = None,
         expand: Expand = "auto",
         critical_path: bool | None = None,
         durations: bool | None = None,
@@ -1085,6 +1107,9 @@ class Timeline:
             text: Written in each bar where it fits (a column or a template).
             tooltip: Columns shown when hovering a span, or a template of them such as
                 ``"{name} ({status})"`` (Python's format fields).
+            href: A column of links, or a template of one such as
+                ``"https://tracing.example/trace/{trace_id}"``: the card a click leaves on a
+                span links to it (http, https and mailto links; others are not shown).
             expand: The levels shown at first (1: the roots only), ``"all"``, or ``"auto"``:
                 as many as keep about 200 lanes.
             critical_path: Mark the critical path of each trace (default: in a waterfall).
@@ -1124,6 +1149,7 @@ class Timeline:
             opacity=opacity,
             text=text,
             tooltip=tooltip,
+            href=href,
             progress=None,
             expand=expand,
             critical_path=not flame if critical_path is None else critical_path,
@@ -1136,10 +1162,24 @@ class Timeline:
             name=name,
         )
 
-    def _add(self, record: Any, data: Any, group: str | None, template: str | None = None) -> Self:
-        """Add (or replace) a layer, its rows' groups read from ``data`` and its tooltip's
-        template; the plot keeps the old layers when the new one does not fit."""
+    def _add(
+        self,
+        record: Any,
+        data: Any,
+        group: str | None,
+        template: str | None = None,
+        href: str | None = None,
+    ) -> Self:
+        """Add (or replace) a layer, its rows' groups read from ``data``, its tooltip's
+        template and its link; the plot keeps the old layers when the new one does not
+        fit."""
         record.tooltip_template = template
+        if href is not None:
+            if not isinstance(href, str):
+                raise TypeError(f"href takes a column or a template, got {href!r}")
+            if len(record.rows):  # a column or template that names no column fails here
+                common.texts(data, href, record.rows[:1])
+        record.href = href
         if group is not None:
             table = tables.frame(data)
             tables.check(table, [group])
@@ -2347,6 +2387,17 @@ class Timeline:
         rows = tooltips.rows(rec.tooltip, rec.tooltip_template, pos)
         self._tooltip_cache[key] = rows
         return rows
+
+    def _card(self, layer: str, index: int) -> dict[str, Any]:
+        """A mark's card: every column of its row, and its link (``href=``) or None."""
+        rec = self._layers[layer]
+        row = int(rec.rows[rec.perm[index]])
+        values = tables.row_values(self._tables[layer], row)
+        href = getattr(rec, "href", None)
+        return {
+            "rows": [tooltips.row(name, value) for name, value in values.items()],
+            "href": common.texts(self._tables[layer], href, np.array([row]))[0] if href else None,
+        }
 
     # ------------------------------------------------------------------ selection
 

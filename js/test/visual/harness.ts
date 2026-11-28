@@ -50,6 +50,10 @@ async function main(): Promise<void> {
             handlers.get("msg:custom")?.forEach((h) => h(msg, [b.buffer]));
           }
         }, 1);
+      } else if (content.type === "card") {
+        // every column of the row, as Python answers, and a link
+        const rows = [["row", String(content.index)], ["bytes", "1 234 567", "atl-tip-num"]];
+        setTimeout(() => handlers.get("msg:custom")?.forEach((h) => h({ type: "answer", request: content.request, rows, href: `https://example.com/row/${content.index}` }), []), 1);
       } else if (content.type === "tooltip") {
         setTimeout(() => handlers.get("msg:custom")?.forEach((h) => h({ type: "answer", request: content.request, rows: [["row", String(content.index)]] }), []), 1);
       } else if (content.type === "find" || content.type === "step") {

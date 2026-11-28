@@ -133,7 +133,7 @@ function hideTooltip(view: TimelineView): void {
   view.tooltipKey = "";
 }
 
-function tipRow([k, v, cls, chip]: TipRow): HTMLElement {
+export function tipRow([k, v, cls, chip]: TipRow): HTMLElement {
   const row = div(cls ? `atl-tip-row ${cls}` : "atl-tip-row");
   if (!k) {
     row.classList.add("atl-tip-line");
@@ -181,15 +181,30 @@ function encoded(
   return out;
 }
 
-export function showTooltip(view: TimelineView): void {
-  const h = view.hovered;
-  const spec = h ? specOf(view, h) : undefined;
-  if (!h || !spec || !view.pointer || !view.axis || !view.spec || !spec.hover) return hideTooltip(view);
+/** A mark's index as Python knows it (a window's events and a level's bars are some of the
+ * layer's), or −1: a bin of more than one event, short bars merged. */
+export function pythonIndex(view: TimelineView, h: Hit): number {
+  if (h.bin) {
+    const d = view.layers[h.layer]?.detail?.shown?.data;
+    return d && d.n[h.index] === 1 ? d.top[h.index] : -1;
+  }
+  if (h.val) return view.values[h.layer].globalIndex(h.index);
+  if (h.bar) return view.bars[h.layer].data.kind[h.index] === KIND_MERGED ? -1 : view.bars[h.layer].globalIndex(h.index);
+  return globalIndex(view.layers[h.layer], h.index);
+}
+
+/** The rows the browser has for a mark, the first its text or lane: times as precise as the
+ * view tells apart (a tooltip), or with `exact` every digit and one state, not every lane's
+ * (the card). Null: the mark is gone. */
+export function markRows(view: TimelineView, h: Hit, exact: boolean): TipRow[] | null {
+  const spec = specOf(view, h);
+  if (!spec || !view.axis || !view.spec) return null;
   const bins = h.bin ? view.layers[h.layer]?.detail?.shown : null;
-  if (h.bin && !bins) return hideTooltip(view);
+  if (h.bin && !bins) return null;
   // times as precise as the view tells apart (on the Order scale: all of it)
-  const px = view.xscale === "time" ? view.camera.span / Math.max(1, view.plot().w) : 0;
+  const px = !exact && view.xscale === "time" ? view.camera.span / Math.max(1, view.plot().w) : 0;
   const near = (x: number) => view.axis!.formatNear(x, px);
+  const span = (dx: number) => (exact ? view.axis!.formatMeasureExact(dx) : view.axis!.formatMeasure(dx));
   const names = view.spec.lanes.show_names !== false;
   const laneName = (l: number) => view.spec!.lanes.names[l] ?? "";
   const laneKey = view.spec.lanes.title || "lane";
@@ -201,28 +216,18 @@ export function showTooltip(view: TimelineView): void {
       if (names) rows.push([laneKey, laneName(lane)]);
     } else if (names) title = laneName(lane);
   };
-  const key = bins ? `n${h.layer}:${h.index}:${bins.data.spec.lo.id}` : `${h.val ? "v" : h.bar ? "b" : "e"}${h.layer}:${h.index}`;
-  // the same mark again (a states tooltip follows the pointer): what Python sent stays
-  const again = key === view.tooltipKey;
-  view.tooltipKey = key;
-  if (!again) view.tooltipExtra = [];
   const rows: TipRow[] = [];
   if (view.layers.length + view.bars.length + view.values.length > 1) rows.push(["layer", spec.name]);
-  if (h.bar && view.bars[h.layer].data.states) rows.push(...statesAt(view, h));
-  /** Tooltip columns Python has for this hit, if any. */
-  let extra: (() => Promise<string[][]>) | null = null;
+  if (h.bar && view.bars[h.layer].data.states && !exact) rows.push(...statesAt(view, h));
   if (bins) {
     const d = bins.data;
     const i = h.index;
     const order = d.scale === "order";
     const time = (x: number) => (order ? (view.seq?.count ? view.seq.time(Math.round(x)) : NaN) : x);
-    const name = spec.name;
-    if (view.spec.lanes.show_names !== false) rows.push([view.spec.lanes.title || "lane", view.spec.lanes.names[d.lane[i]] ?? ""]);
+    if (names) rows.push([laneKey, laneName(d.lane[i])]);
     if (d.n[i] === 1) {
       if ((spec as EventsLayerSpec).has_time && !Number.isNaN(time(d.lo[i]))) rows.push(["time", near(time(d.lo[i]))]);
       if (order) rows.push(["order", `#${fmtNumber(d.lo[i] + 1)}`]);
-      const top = d.top[i];
-      if (spec.tooltip.length && view.callbacks.onTooltip) extra = () => view.callbacks.onTooltip!(name, top);
     } else {
       rows.push(["events", fmtNumber(d.n[i]), "atl-tip-num"]);
       if ((spec as EventsLayerSpec).has_time && !Number.isNaN(time(d.lo[i]))) {
@@ -230,10 +235,6 @@ export function showTooltip(view: TimelineView): void {
         rows.push(["to", near(time(d.hi[i]))]);
       }
       if (order) rows.push(["order", `#${fmtNumber(d.lo[i] + 1)} – #${fmtNumber(d.hi[i] + 1)}`]);
-      const levels = view.layers[h.layer].detail!.levels;
-      const lane = d.lane[i];
-      const range: [number, number] = [d.lo[i], d.hi[i]];
-      if (levels.categories && view.callbacks.onBinTooltip) extra = () => view.callbacks.onBinTooltip!(name, d.scale, lane, range);
     }
   } else if (h.val) {
     const v = view.values[h.layer];
@@ -243,26 +244,26 @@ export function showTooltip(view: TimelineView): void {
     const series = v.seriesOf(h.index);
     if (series) rows.push([d.spec.series_title || "series", series]);
     rows.push(["time", near(d.time[h.index])]);
-    rows.push(["value", fmtNumber(d.value[h.index], 6), "atl-tip-num"]);
+    rows.push(["value", fmtNumber(d.value[h.index], exact ? 15 : 6), "atl-tip-num"]);
   } else if (h.bar && view.bars[h.layer].data.kind[h.index] === KIND_MERGED) {
     // short bars merged (a layer sent as levels)
     const d = view.bars[h.layer].data;
     const i = h.index;
-    const order = view.xscale === "order";
-    if (!d.states) rows.push([view.spec.lanes.title || "lane", view.spec.lanes.names[d.lane[i]] ?? ""]);
+    if (!d.states) rows.push([laneKey, laneName(d.lane[i])]);
     rows.push(["bars", fmtNumber(d.n ? d.n[i] : 1), "atl-tip-num"]);
     rows.push(["from", near(d.start[i])], ["to", near(d.end[i])]);
-    if (order) rows.push(["order", `#${fmtNumber(d.rankStart[i] + 1)} – #${fmtNumber(d.rankEnd[i] + 1)}`]);
+    if (view.xscale === "order") rows.push(["order", `#${fmtNumber(d.rankStart[i] + 1)} – #${fmtNumber(d.rankEnd[i] + 1)}`]);
   } else if (h.bar) {
     const d = view.bars[h.layer].data;
     const i = h.index;
-    // (a states layer's rows above name the lanes)
+    // (a states layer's rows above name the lanes; on the card, its state is on top)
     if (!d.states) titled(d.text?.[i], d.lane[i]);
+    else if (exact) titled(d.states[i], d.lane[i]);
     if (d.kind[i] === 1) rows.push(["at", near(d.start[i])], ["", "milestone"]);
     else {
       rows.push(["start", near(d.start[i])]);
       rows.push(["end", d.kind[i] === 2 ? "open (not ended)" : near(d.end[i])]);
-      if (d.kind[i] !== 2) rows.push(["duration", view.axis.formatMeasure(d.end[i] - d.start[i]), "atl-tip-num"]);
+      if (d.kind[i] !== 2) rows.push(["duration", span(d.end[i] - d.start[i]), "atl-tip-num"]);
     }
     if (d.progress && d.progress[i] >= 0) rows.push(["progress", `${Math.round(d.progress[i] * 100)}%`, "atl-tip-num"]);
     if (d.states && d.text?.[i] && d.text[i] !== d.states[i]) rows.push(["text", d.text[i]]);
@@ -276,36 +277,61 @@ export function showTooltip(view: TimelineView): void {
     rows.push(...encoded(d.spec, d, i));
   }
   if (title) rows.unshift(["", title, "atl-tip-title"]);
-  // what Python sends that the rows have already (a color's column) is not said twice: its
-  // text (exact) goes beside the chip
-  const said = new Map(rows.filter((r) => r[3]).map((r) => [r[0], r] as const));
+  return rows;
+}
+
+/** The rows with what Python sent (`extra`) added: a row Python sends that the rows have
+ * already (a color's column) is not said twice, its text (exact) going beside the chip; a
+ * template's text after a gap. */
+export function withExtra(rows: TipRow[], extra: string[][]): TipRow[] {
+  const said = new Set(rows.filter((r) => r[3] || (r[0] && r[2] !== "atl-tip-title")).map((r) => r[0]));
+  const shown = rows.map((r): TipRow => {
+    const exact = r[3] ? extra.find((e) => e[0] === r[0]) : undefined;
+    return exact ? [r[0], exact[1], exact[2], r[3]] : r;
+  });
+  const more = extra.filter((r) => !r[0] || !said.has(r[0])) as TipRow[];
+  if (more.length && !more[0][0]) more.unshift(["", "", "atl-tip-gap"]); // a template's text
+  return [...shown, ...more];
+}
+
+export function showTooltip(view: TimelineView): void {
+  const h = view.hovered;
+  const spec = h ? specOf(view, h) : undefined;
+  if (!h || !spec || !view.pointer || !view.spec || !spec.hover || view.card?.key === cardKey(h)) return hideTooltip(view);
+  const rows = markRows(view, h, false);
+  if (!rows) return hideTooltip(view);
+  const bins = h.bin ? view.layers[h.layer]?.detail?.shown : null;
+  const key = bins ? `n${h.layer}:${h.index}:${bins.data.spec.lo.id}` : cardKey(h);
+  // the same mark again (a states tooltip follows the pointer): what Python sent stays
+  const again = key === view.tooltipKey;
+  view.tooltipKey = key;
+  if (!again) view.tooltipExtra = [];
   const render = (extra: string[][]) => {
     if (view.tooltipKey !== key) return;
     view.tooltipExtra = extra;
-    const shown = rows.map((r): TipRow => {
-      const exact = r[3] ? extra.find((e) => e[0] === r[0]) : undefined;
-      return exact ? [r[0], exact[1], exact[2], r[3]] : r;
-    });
-    const more = extra.filter((r) => !r[0] || !said.has(r[0])) as TipRow[];
-    if (more.length && !more[0][0]) more.unshift(["", "", "atl-tip-gap"]); // a template's text
-    view.tooltip.replaceChildren(...[...shown, ...more].map(tipRow));
+    view.tooltip.replaceChildren(...withExtra(rows, extra).map(tipRow));
     placeTooltip(view);
   };
   render(view.tooltipExtra);
   view.tooltip.classList.add("atl-show");
-  if (!bins && !h.bar && !h.val && spec.tooltip.length && view.callbacks.onTooltip) {
-    // an event's index as Python knows it (a window's events are some of the layer's)
-    const index = globalIndex(view.layers[h.layer], h.index);
-    extra = () => view.callbacks.onTooltip!(spec.name, index);
-  } else if (h.val && spec.tooltip.length && view.callbacks.onTooltip) {
-    const index = view.values[h.layer].globalIndex(h.index);
-    extra = () => view.callbacks.onTooltip!(spec.name, index);
-  } else if (h.bar && spec.tooltip.length && view.callbacks.onTooltip) {
-    // a bar's index as Python knows it (a level's bars are some of the layer's)
-    const index = view.bars[h.layer].globalIndex(h.index);
+  if (again) return;
+  /** Tooltip columns Python has for this hit, if any. */
+  let extra: (() => Promise<string[][]>) | null = null;
+  if (bins && bins.data.n[h.index] > 1) {
+    const d = bins.data;
+    const i = h.index;
+    const range: [number, number] = [d.lo[i], d.hi[i]];
+    if (view.layers[h.layer].detail!.levels.categories && view.callbacks.onBinTooltip) extra = () => view.callbacks.onBinTooltip!(spec.name, d.scale, d.lane[i], range);
+  } else if (spec.tooltip.length && view.callbacks.onTooltip) {
+    const index = pythonIndex(view, h);
     if (index >= 0) extra = () => view.callbacks.onTooltip!(spec.name, index);
   }
-  if (!again && extra) extra().then(render, () => {});
+  if (extra) extra().then(render, () => {});
+}
+
+/** A key for a mark: the same while it is the same mark of the same data. */
+export function cardKey(h: Hit): string {
+  return `${h.val ? "v" : h.bar ? "b" : h.bin ? "n" : "e"}${h.layer}:${h.index}`;
 }
 
 /** A states layer's tooltip: the time at the pointer, and every lane's state then (the

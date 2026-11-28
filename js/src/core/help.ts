@@ -14,6 +14,7 @@ export function helpSections(tools: Tool[], fullscreen: boolean, tree = false): 
         ["Hold Space + drag", "pan"],
         ["Drag on the time axis", "zoom to that range (Select: select it)"],
         ["Hover", "the event's details"],
+        ["Click a mark", "its card: every column, to copy, and its link (Esc closes it)"],
       ],
     ],
     [
