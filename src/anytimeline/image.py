@@ -660,15 +660,27 @@ class _Picture:
                 )
                 w = max(w, indent + text_width(n, fs))
             gutter = float(ax.js_round(min(width * (0.35 if tree else 0.3), max(48, w + 20))))
-        self.legend_column = bool(self.legend) and width - gutter - legend_w - 24 >= 360
+        # the legend's place (``placeLegend``): a column right of the plot, or a band above or
+        # below it, outside the stage as the title and caption are
+        place = plot.legend if isinstance(plot.legend, str) else "auto"
+        room = width - gutter - legend_w - 24 >= 360
+        where = ("right" if room else "top") if place == "auto" else place
+        self.legend_where = where if self.legend else None
+        self.legend_column = self.legend_where == "right"
         pad_right = legend_w + 20 if self.legend_column else PAD_RIGHT
+        self.legend_band, band_h = (
+            self._band_layout(width, fs) if self.legend_where in ("top", "bottom") else ([], 0)
+        )
+        self.legend_top_h = band_h if self.legend_where == "top" else 0
+        self.legend_bottom_h = band_h if self.legend_where == "bottom" else 0
+        self.top_h = self.title_h + self.subtitle_h + self.legend_top_h
         rows = max(1, len(lane_at))
         marks = {k: np.frombuffer(v, dtype="<i4") for k, v in plot._marks.items()}
         left, right = self._range(view)
 
         def frame(head_h: int, foot_h: int) -> _Frame:
             if height:
-                stage_h = max(120, height - self.top_h - self.caption_h)
+                stage_h = max(120, height - self.top_h - self.legend_bottom_h - self.caption_h)
             else:
                 plot_h = max(min(560, max(80, rows * AUTO_LANE)), rows * min_lane)
                 stage_h = axis_h + head_h + foot_h + PAD_BOTTOM + plot_h
@@ -751,7 +763,8 @@ class _Picture:
         f = self.f
         t = self.theme
         s = self.svg
-        width, total_h = f.width, f.height + self.top_h + self.caption_h
+        width = f.width
+        total_h = f.height + self.top_h + self.legend_bottom_h + self.caption_h
         s.rect(0, 0, width, total_h, t.bg)
         if self.title:
             s.text(self.title, 10, self.title_h / 2 + 2, f.fs + 2, t.text, middle=True, bold=True)
@@ -794,10 +807,15 @@ class _Picture:
         self._value_scales(l0, l1)
         if gaps:
             self._gap_marks(gaps)
-        self._draw_legend()
+        if self.legend_column:
+            self._draw_legend()
         s.add("</g>")
+        if self.legend_where == "top":
+            self._draw_band(self.title_h + self.subtitle_h)
+        elif self.legend_where == "bottom":
+            self._draw_band(self.top_h + f.height)
         if self.caption:
-            y = self.top_h + f.height + self.caption_h / 2
+            y = self.top_h + f.height + self.legend_bottom_h + self.caption_h / 2
             size = max(6, f.fs - 1)
             s.text(_fit(self.caption, width - 20, size), 10, y, size, t.muted, middle=True)
         defs = f"<defs>{''.join(s.defs)}</defs>" if s.defs else ""
@@ -2804,7 +2822,12 @@ class _Picture:
                         if symbol
                         else ("line" if layer["type"] == "values" else "bar", c)
                     )
-                    block.append(("item", (icon, item["label"], off)))
+                    count = (
+                        ax.fmt_number(item["count"])
+                        if self.plot.legend_counts and item.get("count") is not None
+                        else None
+                    )
+                    block.append(("item", (icon, item["label"], off, count)))
                 if len(color["items"]) > LEGEND_ITEMS:
                     block.append(("more", f"+{len(color['items']) - LEGEND_ITEMS} more"))
                 blocks.append(block)
@@ -2863,8 +2886,7 @@ class _Picture:
         widest = 0.0
         for kind, value in self.legend:
             if kind == "item":
-                icon, label = value[:2]
-                widest = max(widest, _icon_size(icon) + 4 + text_width(label, fs))
+                widest = max(widest, self._item_width(value, fs))
             elif kind == "ramp":
                 widest = max(widest, 120)
             elif kind in ("title", "more"):
@@ -2876,7 +2898,7 @@ class _Picture:
     def _draw_legend(self) -> None:
         if not self.legend:
             return
-        f, t, s = self.f, self.theme, self.svg
+        f = self.f
         fs = f.fs
         line = fs * 1.35
         heights = []
@@ -2892,35 +2914,101 @@ class _Picture:
             else:
                 heights.append(line + (2 if kind == "title" else 0))
         w = self._legend_width(fs)
-        h = sum(heights) + 14
-        right = f.width - (8 if self.legend_column else 14)
-        x0, y0 = right - w, f.axis_h
-        if not self.legend_column:
-            fill, opacity = t.panel
-            s.rect(x0, y0, w, h, fill, opacity, rx=4, stroke=t.border)
-        x, y = x0 + 9, y0 + 7
+        x, y = f.width - 8 - w + 9, f.axis_h + 7
         for (kind, value), rh in zip(self.legend, heights, strict=True):
-            if kind == "layer":
-                s.text(value, x, y + 4 + line / 2, fs, t.text, middle=True, bold=True)
-            elif kind == "title" or kind == "more":
-                s.text(value, x, y + line / 2, fs, t.muted, middle=True)
-            elif kind == "item":
-                icon, label = value[:2]
-                size = _icon_size(icon)
-                self._icon(icon, x, y + (rh - size) / 2)
-                off = bool(value[2:] and value[2])  # hidden: muted and struck through
-                s.text(label, x + size + 4, y + rh / 2, fs, t.muted if off else t.text, middle=True)
-                if off:
-                    x1 = x + size + 4
-                    mid = round(y + rh / 2) + 0.5
-                    s.line(x1, mid, x1 + text_width(label, fs), mid, t.muted)
-            elif kind == "ramp":
-                colors, lo, hi = value
-                stops = [(i / max(1, len(colors) - 1), c, 1.0) for i, c in enumerate(colors)]
-                s.rect(x, y, 120, 8, s.gradient(x, x + 120, stops), rx=2)
-                s.text(lo, x, y + 8 + line / 2, fs, t.muted, middle=True)
-                s.text(hi, x + 120, y + 8 + line / 2, fs, t.muted, anchor="end", middle=True)
+            self._legend_entry(kind, value, x, y, rh)
             y += rh
+
+    def _legend_entry(self, kind: str, value: Any, x: float, y: float, rh: float) -> None:
+        """One entry of the legend, its top left at (x, y), in a row ``rh`` high."""
+        t, s, fs = self.theme, self.svg, self.f.fs
+        line = fs * 1.35
+        if kind == "layer":
+            s.text(value, x, y + rh / 2, fs, t.text, middle=True, bold=True)
+        elif kind == "title" or kind == "more":
+            s.text(value, x, y + rh / 2, fs, t.muted, middle=True)
+        elif kind == "item":
+            icon, label = value[:2]
+            size = _icon_size(icon)
+            self._icon(icon, x, y + (rh - size) / 2)
+            off = bool(value[2:] and value[2])  # hidden: muted and struck through
+            x1 = x + size + 4
+            s.text(label, x1, y + rh / 2, fs, t.muted if off else t.text, middle=True)
+            if off:
+                mid = round(y + rh / 2) + 0.5
+                s.line(x1, mid, x1 + text_width(label, fs), mid, t.muted)
+            count = value[3] if len(value) > 3 else None
+            if count:
+                s.text(count, x1 + text_width(label, fs) + 6, y + rh / 2, fs, t.muted, middle=True)
+        elif kind == "ramp":
+            colors, lo, hi = value
+            stops = [(i / max(1, len(colors) - 1), c, 1.0) for i, c in enumerate(colors)]
+            top = y + (rh - 8 - line) / 2
+            s.rect(x, top, 120, 8, s.gradient(x, x + 120, stops), rx=2)
+            s.text(lo, x, top + 8 + line / 2, fs, t.muted, middle=True)
+            s.text(hi, x + 120, top + 8 + line / 2, fs, t.muted, anchor="end", middle=True)
+
+    def _item_width(self, value: Any, fs: float) -> float:
+        """A category's entry: its icon, name and count (``.atl-legend-row``)."""
+        icon, label = value[:2]
+        w = _icon_size(icon) + 4 + text_width(label, fs)
+        count = value[3] if len(value) > 3 else None
+        return w + (6 + text_width(count, fs) if count else 0)
+
+    def _band_layout(
+        self, width: float, fs: float
+    ) -> tuple[list[tuple[str, Any, float, float, float]], int]:
+        """The legend as a band (``.atl-legend-band``): its entries in rows that wrap, 12 px
+        apart, a block 10 px further (and each layer's name after the first); padding 2 px
+        above, 4 below and 10 at the sides. Each entry as (kind, value, x, y, row height),
+        and the band's height."""
+        line = fs * 1.35
+        entries: list[tuple[str, Any, float, float]] = []  # kind, value, margin, width
+        margin = 0.0
+        layers = 0
+        for kind, value in self.legend:
+            if kind == "gap":
+                margin = 10.0
+                continue
+            if kind == "layer":
+                layers += 1
+                margin = 10.0 if layers > 1 else 0.0
+            w = (
+                self._item_width(value, fs)
+                if kind == "item"
+                else 120.0
+                if kind == "ramp"
+                else text_width(value, fs, bold=kind == "layer")
+            )
+            entries.append((kind, value, margin, w))
+            margin = 0.0
+        heights = {
+            "item": lambda v: max(line, _icon_size(v[0])),
+            "ramp": lambda v: 8 + line,
+        }
+        rows: list[list[tuple[str, Any, float, float]]] = [[]]
+        x = 10.0
+        for kind, value, m, w in entries:
+            if rows[-1] and x + 12 + m + w > width - 10:
+                rows.append([])
+                x = 10.0
+            gap = 12.0 if rows[-1] else 0.0
+            x0 = x + gap + m
+            rows[-1].append((kind, value, x0, w))
+            x = x0 + w
+        placed = []
+        y = 2.0
+        for row in rows:
+            h = max((heights.get(k, lambda v: line)(v) for k, v, _, _ in row), default=line)
+            for kind, value, x0, _ in row:
+                placed.append((kind, value, x0, y, h))
+            y += h + 2
+        return placed, math.ceil(y - 2 + 4)
+
+    def _draw_band(self, top: float) -> None:
+        """The legend in its band, from y ``top``."""
+        for kind, value, x, y, h in self.legend_band:
+            self._legend_entry(kind, value, x, top + y, h)
 
     def _icon(self, icon: tuple[Any, ...], x: float, y: float) -> None:
         s = self.svg
