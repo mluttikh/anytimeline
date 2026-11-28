@@ -321,6 +321,9 @@ export class TimelineView implements DetailView {
     // JupyterLab, VS Code, marimo and documentation themes switch
     this.themeMedia = matchMedia?.("(prefers-color-scheme: dark)") ?? null;
     this.themeMedia?.addEventListener?.("change", this.onThemeChange);
+    // Windows' high contrast (forced colors): the theme becomes the system's colors
+    this.forcedMedia = matchMedia?.("(forced-colors: active)") ?? null;
+    this.forcedMedia?.addEventListener?.("change", this.onThemeChange);
     this.themeWatch = new MutationObserver(this.onThemeChange);
     for (const el of [document.documentElement, document.body]) {
       if (el) this.themeWatch.observe(el, { attributes: true, attributeFilter: THEME_ATTRIBUTES });
@@ -436,7 +439,7 @@ export class TimelineView implements DetailView {
 
   /** The size of all text in the plot (CSS px): canvas text, header, legend, tooltip. */
   setFontSize(px: number): void {
-    const fs = Math.round(Math.max(FONT_SIZES.min, Math.min(FONT_SIZES.max, Number(px) || FONT_SIZES.default)));
+    const fs = Math.round(Math.max(FONT_SIZES.least, Math.min(FONT_SIZES.max, Number(px) || FONT_SIZES.default)));
     if (fs === this.fs && this.root.style.getPropertyValue("--atl-font-size")) return;
     this.fs = fs;
     this.root.style.setProperty("--atl-font-size", `${fs}px`);
@@ -1284,7 +1287,28 @@ export class TimelineView implements DetailView {
 
   private readTheme(): Theme {
     const s = getComputedStyle(this.root);
-    const v = (name: string, fallback: string) => s.getPropertyValue(name).trim() || fallback;
+    // as #rrggbb, which the drawing code parses: forced colors give system colors (Canvas,
+    // CanvasText, Highlight), resolved by a probe that keeps them
+    const held: { probe: HTMLSpanElement | null } = { probe: null };
+    const hex = (value: string): string => {
+      if (/^#[0-9a-f]{6}$/i.test(value)) return value;
+      const probe = (held.probe ??= this.root.appendChild(Object.assign(document.createElement("span"), { hidden: true })));
+      probe.style.setProperty("forced-color-adjust", "none");
+      probe.style.color = "";
+      probe.style.color = value;
+      const m = getComputedStyle(probe).color.match(/[\d.]+/g);
+      if (!probe.style.color || !m || m.length < 3) return value;
+      return `#${m.slice(0, 3).map((c) => Math.round(Number(c)).toString(16).padStart(2, "0")).join("")}`;
+    };
+    const v = (name: string, fallback: string) => hex(s.getPropertyValue(name).trim() || fallback);
+    try {
+      return this.themeFrom(v);
+    } finally {
+      held.probe?.remove();
+    }
+  }
+
+  private themeFrom(v: (name: string, fallback: string) => string): Theme {
     const bg = v("--atl-bg", "#ffffff");
     return {
       bg,
@@ -1853,6 +1877,7 @@ export class TimelineView implements DetailView {
 
   private readonly themeWatch: MutationObserver;
   private readonly themeMedia: MediaQueryList | null;
+  private readonly forcedMedia: MediaQueryList | null;
   private readonly onThemeChange = (): void => {
     // after the host's styles apply
     requestAnimationFrame(() => this.refreshTheme());
@@ -1863,6 +1888,7 @@ export class TimelineView implements DetailView {
     this.resizeObserver.disconnect();
     this.themeWatch.disconnect();
     this.themeMedia?.removeEventListener?.("change", this.onThemeChange);
+    this.forcedMedia?.removeEventListener?.("change", this.onThemeChange);
     document.removeEventListener("fullscreenchange", this.onFullscreenChange);
     this.toolbar.destroy();
     this.tips.destroy();
