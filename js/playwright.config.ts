@@ -27,6 +27,9 @@ export default defineConfig({
   reporter: [["list"]],
   use: {
     baseURL: "http://127.0.0.1:4183",
+    // jumps cut, so that a test sees the view where it goes at once; motion's own tests
+    // ask for it (emulateMedia)
+    reducedMotion: "reduce",
     viewport: { width: 940, height: 640 },
     // what a failure on CI looked like (uploaded with the test results)
     screenshot: process.env.CI ? "only-on-failure" : "off",

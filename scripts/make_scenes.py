@@ -41,6 +41,7 @@ def write(name: str, plot: Timeline, **traits: object) -> None:
         "height": plot.height,
         "xscale": plot.xscale,
         "hover": plot.hover,
+        "animate": plot.animate,
         "legend": plot.legend,
         "toolbar": plot.toolbar,
         "selection_mode": plot.selection_mode,

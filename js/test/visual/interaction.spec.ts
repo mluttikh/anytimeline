@@ -1487,3 +1487,50 @@ test("forced colors (Windows high contrast): the plot takes the system's colors,
   await page.emulateMedia({ forcedColors: "none", colorScheme: "light" });
   await expect.poll(() => view(page).evaluate((root: any) => root.__view.theme.bg)).toBe("#ffffff");
 });
+
+test("motion: jumps glide to where they go; the wheel stops a glide; reduced motion and animate=False cut", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await open(page, "service_time");
+  const cam = () => view(page).evaluate((root: any) => ({ left: root.__view.camera.left, span: root.__view.camera.span, gliding: root.__view.isGliding }));
+  const home = await cam();
+  // a range: the view glides there, and is there in the end
+  const target = await view(page).evaluate((root: any) => {
+    const v = root.__view;
+    const a = v.camera.left + v.camera.span * 0.4;
+    const b = a + v.camera.span * 0.1;
+    v.zoomTo([a, b]);
+    return { a, b };
+  });
+  const first = await cam();
+  expect(first.gliding).toBe(true);
+  expect(first.span).toBeGreaterThan((target.b - target.a) * 1.5); // not there at once
+  await expect.poll(async () => (await cam()).gliding).toBe(false);
+  const end = await cam();
+  expect(end.left).toBeCloseTo(target.a, 3);
+  expect(end.span).toBeCloseTo(target.b - target.a, 3);
+  // Home glides back; the wheel takes over: the glide stops where it is
+  await page.locator('.atl-toolbar button[aria-label="Whole timeline"]').click();
+  expect((await cam()).gliding).toBe(true);
+  // (dispatched in the page: WebKit delivers Playwright's wheel after it returns)
+  await page.locator(".atl-stage").evaluate((el) => el.dispatchEvent(new WheelEvent("wheel", { deltaY: 0, bubbles: true, cancelable: true })));
+  const stopped = await cam();
+  expect(stopped.gliding).toBe(false);
+  expect(stopped.span).toBeLessThan(home.span * 0.999);
+  // animate=False: a cut
+  await page.evaluate(() => {
+    (window as any).__model.state.animate = false;
+    (window as any).__model.emit("change:animate");
+  });
+  await page.locator('.atl-toolbar button[aria-label="Whole timeline"]').click();
+  const cut = await cam();
+  expect(cut.gliding).toBe(false);
+  expect(cut.span).toBeCloseTo(home.span, 3);
+  // the reader's system asks for less motion: a cut, also with animate on
+  await page.evaluate(() => {
+    (window as any).__model.state.animate = true;
+    (window as any).__model.emit("change:animate");
+  });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.keyboard.press("+");
+  expect((await cam()).gliding).toBe(false);
+});
