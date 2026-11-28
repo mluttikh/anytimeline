@@ -38,6 +38,7 @@ import { AUTO_LANE, bands, type Box, canvas, div, type DragMode, findGaps, fontF
 import * as folding from "./folding";
 import * as rendering from "./rendering";
 import * as drawing from "./drawing";
+import * as overviewStrip from "./overview";
 import * as picking from "./picking";
 import * as input from "./input";
 
@@ -263,6 +264,8 @@ export class TimelineView implements DetailView {
   private firstFrameAt = 0;
   private status: string | null = null;
   lastTap = 0;
+  /** The last click on the overview strip (a second one soon after shows everything). */
+  lastStripTap = 0;
   /** The group of linked plots this view is in, and how it is in it. */
   private link: { spec: LinkSpec; peer: LinkPeer } | null = null;
   /** Following another view (its range or pointer): do not pass it on. */
@@ -619,6 +622,26 @@ export class TimelineView implements DetailView {
     return `${Math.max(6, this.fs + delta)}px ${fontFamily}`;
   }
 
+  /** The overview strip (Timeline.overview): always, never, or when zoomed in or in full
+   * screen; its height with the room above it (0: it does not show). */
+  overview: boolean | "auto" = "auto";
+  overviewH = 0;
+  /** Counts the specs shown (what is drawn from a spec is made again for another). */
+  specVersion = 0;
+  stripDrag: overviewStrip.StripDrag | null = null;
+
+  /** Where the overview strip is (CSS px in the stage), or null: it does not show. */
+  strip(): overviewStrip.Strip | null {
+    return overviewStrip.stripRect(this);
+  }
+
+  /** Show the overview strip: always, never, or "auto". */
+  setOverview(on: boolean | "auto"): void {
+    if (on === this.overview) return;
+    this.overview = on;
+    this.layout();
+  }
+
   /** The time axis' height: two rows of text. */
   get axisH(): number {
     return Math.round((44 * this.fs) / FONT_SIZES.default);
@@ -827,6 +850,7 @@ export class TimelineView implements DetailView {
 
   async setSpec(spec: SceneSpec, source: DataSource): Promise<void> {
     const token = ++this.loadToken;
+    this.specVersion++;
     const t0 = performance.now();
     const ids = specBufferIds(spec);
     // layers sent as levels: the coarsest level of the scale shown, for a first frame
@@ -1482,7 +1506,9 @@ export class TimelineView implements DetailView {
     // the header (title, counts, toolbar, subtitle), the caption and a legend's band take
     // from a set height
     const headerH = (this.header.offsetHeight || 30) + (this.captionEl.hidden ? 0 : this.captionEl.offsetHeight) + this.legendBand("top") + this.legendBand("bottom");
-    const bands = this.measureBands.head + this.measureBands.foot;
+    // the overview strip: a plot of its own height grows by it, a set height gives it room
+    this.overviewH = overviewStrip.wanted(this) ? overviewStrip.stripHeight(this.fs) + overviewStrip.STRIP_GAP : 0;
+    const bands = this.measureBands.head + this.measureBands.foot + this.overviewH;
     const auto = this.axisH + bands + PAD_BOTTOM + Math.min(560, Math.max(80, this.autoRows * AUTO_LANE));
     const full = this.isFullscreen();
     const stageH = full
@@ -1716,7 +1742,7 @@ export class TimelineView implements DetailView {
 
   plot(): { x: number; y: number; w: number; h: number } {
     const { head, foot } = this.measureBands;
-    return { x: this.gutter, y: this.axisH + head, w: Math.max(10, this.width - this.gutter - this.padRight), h: Math.max(10, this.height - this.axisH - head - foot - PAD_BOTTOM) };
+    return { x: this.gutter, y: this.axisH + head, w: Math.max(10, this.width - this.gutter - this.padRight), h: Math.max(10, this.height - this.axisH - head - foot - this.overviewH - PAD_BOTTOM) };
   }
 
   /** The measures laid out use bands this high (px): when they change, the lanes make room
@@ -1802,6 +1828,8 @@ export class TimelineView implements DetailView {
   }
 
   renderFrame(): void {
+    // "auto": the strip comes when the view leaves data out, and goes when it shows it all
+    if (overviewStrip.wanted(this) !== this.overviewH > 0) this.layout();
     return rendering.renderFrame(this);
   }
 

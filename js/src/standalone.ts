@@ -8,6 +8,7 @@ import type { LayerSummary } from "./core/summary";
 import type { DataSource, RendererPreference, SceneSpec, XScale } from "./core/types";
 import type { ToolbarShow } from "./core/toolbar";
 import { legendSetting } from "./core/legend";
+import { overviewSetting } from "./core/overview";
 import { type LegendPlace, type Tool, TimelineView } from "./core/view";
 
 /** The data of one plot, as Timeline writes it (Python: _standalone_data). */
@@ -27,6 +28,8 @@ interface Payload {
   legend: boolean | LegendPlace;
   /** Categories show their counts (Timeline.legend_counts). */
   legend_counts?: boolean;
+  /** The overview strip (Timeline.overview). */
+  overview?: boolean | "auto";
   /** Timeline.toolbar: shown, on hover, none, or some buttons. */
   toolbar?: ToolbarShow;
   hover: boolean;
@@ -100,6 +103,7 @@ async function show(host: HTMLElement, payload: Payload): Promise<TimelineView> 
   view.setHidden(payload.hidden ?? {});
   view.setShown(payload.shown ?? {});
   view.setLegendCounts(payload.legend_counts === true);
+  view.setOverview(overviewSetting(payload.overview));
   view.setLegend(legendSetting(payload.legend));
   view.setToolbar(payload.toolbar ?? true);
   view.setSelectionMode("none");

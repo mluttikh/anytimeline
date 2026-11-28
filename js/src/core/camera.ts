@@ -12,6 +12,11 @@ export class TimeCamera {
   private maxScale = 1e300;
   private extent: [number, number] = [0, 1];
 
+  /** The data's extent, as set (`setLimits`). */
+  get limits(): [number, number] {
+    return this.extent;
+  }
+
   get right(): number {
     return this.left + this.width / this.scale;
   }

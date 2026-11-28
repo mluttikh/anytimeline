@@ -96,6 +96,7 @@ class TimelineWidget(anywidget.AnyWidget):
     animate = traitlets.Bool(True).tag(sync=True)
     legend = traitlets.Any(True).tag(sync=True)
     legend_counts = traitlets.Bool(False).tag(sync=True)
+    overview = traitlets.Any("auto").tag(sync=True)
     toolbar = traitlets.Any(True).tag(sync=True)
     summary_panel = traitlets.Bool(True).tag(sync=True)
     selection_mode = traitlets.Unicode("multiple", allow_none=True).tag(sync=True)
