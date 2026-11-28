@@ -74,6 +74,8 @@ class Bins:
     lane_starts: np.ndarray  # per lane: its first bin (n_lanes + 1)
     dominant: np.ndarray | None  # the most frequent color category, or None
     cats: np.ndarray | None = None  # the categories it holds: bit c (c ≥ 31: bit 31), or None
+    vlo: np.ndarray | None = None  # the lowest and highest number of a continuous color in it
+    vhi: np.ndarray | None = None  # (NaN: none), or None
 
     def __len__(self) -> int:
         return len(self.lo)
@@ -89,14 +91,16 @@ def bin_marks(
     importance: np.ndarray | None = None,
     codes: np.ndarray | None = None,
     n_codes: int = 0,
+    numbers: np.ndarray | None = None,
 ) -> Bins:
     """The bins of level ``k`` of marks at ``x`` in ``lane`` (sorted by lane, then x)."""
     n = len(x)
     if n == 0:
         empty = np.zeros(0)
+        none = np.zeros(0, np.float32) if numbers is not None else None
         return Bins(k, empty, empty, empty.astype(np.int64), empty.astype(np.int64),
                     np.zeros(n_lanes + 1, dtype=np.int64), None,
-                    np.zeros(0, np.uint32) if codes is not None else None)  # fmt: skip
+                    np.zeros(0, np.uint32) if codes is not None else None, none, none)  # fmt: skip
     j = np.floor((x - grid.x0) / grid.width(k)).astype(np.int64)
     brk = np.empty(n, dtype=bool)
     brk[0] = True
@@ -122,8 +126,14 @@ def bin_marks(
         # a hidden category leaves a bin out when every category in it is hidden
         bits = np.left_shift(np.uint32(1), np.minimum(codes, 31).astype(np.uint32))
         cats = np.bitwise_or.reduceat(bits, starts).astype(np.uint32)
+    vlo = vhi = None
+    if numbers is not None:
+        # a range shown (Timeline.shown) leaves a bin out when none of its numbers is in it
+        with np.errstate(invalid="ignore"):
+            vlo = np.fmin.reduceat(numbers, starts).astype(np.float32)
+            vhi = np.fmax.reduceat(numbers, starts).astype(np.float32)
     lane_starts = np.searchsorted(lane[starts], np.arange(n_lanes + 1), side="left")
-    return Bins(k, x[starts], x[ends - 1], count, top, lane_starts, dominant, cats)
+    return Bins(k, x[starts], x[ends - 1], count, top, lane_starts, dominant, cats, vlo, vhi)
 
 
 def pyramid(
@@ -203,6 +213,7 @@ class Look:
     rgba: np.ndarray | None = None  # (n, 4) per mark
     palette: np.ndarray | None = None  # (categories, 4), with codes per mark
     codes: np.ndarray | None = None
+    numbers: np.ndarray | None = None  # per mark, of a continuous color
     symbol: np.ndarray | None = None
     size: np.ndarray | None = None
 
@@ -249,6 +260,8 @@ def encode_bins(
         "size": put(encode(look.size[top], "float32")) if look.size is not None else None,
         "range": list(window) if window is not None else None,
         "cats": put(encode(bins.cats, "uint32")) if bins.cats is not None else None,
+        "vlo": put(encode(bins.vlo, "float32")) if bins.vlo is not None else None,
+        "vhi": put(encode(bins.vhi, "float32")) if bins.vhi is not None else None,
     }
     return spec, buffers
 

@@ -17,7 +17,7 @@ from pathlib import Path
 
 import numpy as np
 
-from anytimeline import Route, Timeline, end, gantt, save_html, start, story
+from anytimeline import Route, Timeline, end, gantt, levels, save_html, start, story
 from anytimeline.synthetic import (
     incident,
     instants,
@@ -44,6 +44,7 @@ def write(name: str, plot: Timeline, **traits: object) -> None:
         "animate": plot.animate,
         "legend_counts": plot.legend_counts,
         "hidden": plot.hidden,
+        "shown": plot.shown,
         "legend": plot.legend,
         "toolbar": plot.toolbar,
         "selection_mode": plot.selection_mode,
@@ -534,6 +535,45 @@ def main() -> None:
             height=640,
         ),
     )
+
+    # colored by numbers: a drag across the legend's color bar shows a range of them
+    rng = np.random.default_rng(5)
+    write(
+        "colored_numbers",
+        Timeline(title="Request latency", height=360).events(
+            {
+                "time": np.datetime64("2026-10-12T08:00", "ns")
+                + (np.sort(rng.uniform(0, 3600, 400)) * 1e9).astype("timedelta64[ns]"),
+                "lane": rng.choice(["gateway", "auth", "api", "db"], 400),
+                "latency": np.round(rng.lognormal(5, 0.6, 400), 1),
+            },
+            time="time",
+            lane="lane",
+            color="latency",
+            tooltip=["latency"],
+        ),
+    )
+
+    # colored by numbers and sent as levels (each bin with its lowest and highest number)
+    many = 6000
+    was, levels.LEVELS_FROM = levels.LEVELS_FROM, 1000
+    try:
+        write(
+            "colored_levels",
+            Timeline(title="Latency, binned", height=360).events(
+                {
+                    "time": np.datetime64("2026-10-12T08:00", "ns")
+                    + (np.sort(rng.uniform(0, 3600, many)) * 1e9).astype("timedelta64[ns]"),
+                    "lane": rng.choice(["gateway", "auth", "api", "db"], many),
+                    "latency": np.round(rng.lognormal(5, 0.6, many), 1),
+                },
+                time="time",
+                lane="lane",
+                color="latency",
+            ),
+        )
+    finally:
+        levels.LEVELS_FROM = was
 
     # a legend of many categories: a search box finds them
     hosts = np.array([f"host-{i:02d}" for i in range(40)], dtype=object)

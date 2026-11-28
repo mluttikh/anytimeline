@@ -74,6 +74,9 @@ def describe(plot: Timeline) -> str:
     hidden = _hidden(plot)
     if hidden:
         sentences.append(hidden)
+    shown = _shown(plot)
+    if shown:
+        sentences.append(shown)
     most = _most(layers, groups, len(names))
     if most:
         sentences.append(most)
@@ -87,10 +90,28 @@ def _groups(plot: Timeline, name: str, lane_names: Sequence[str]) -> summaries.G
 
 def _positions(plot: Timeline, name: str) -> np.ndarray:
     """The positions (in the layer's rows) of the marks drawn: not those of hidden
-    categories."""
+    categories, nor outside a range shown."""
     perm = plot._layers[name].perm
     drawn = plot._drawn(name)
     return np.sort(perm if drawn is None else perm[drawn])
+
+
+def _shown(plot: Timeline) -> str:
+    """The ranges shown (``plot.shown``) of colors by numbers a layer has: "Shown: latency
+    from 100 to 500."."""
+    parts: list[str] = []
+    for layer in plot._spec["layers"]:
+        legend = layer.get("color", {}).get("legend") or {}
+        if legend.get("kind") != "continuous" or not legend.get("hideable"):
+            continue
+        title = legend["title"]
+        if title not in plot.shown:
+            continue
+        lo, hi = plot.shown[title]
+        part = f"{title} from {ax.fmt_number(lo, 3)} to {ax.fmt_number(hi, 3)}"
+        if part not in parts:
+            parts.append(part)
+    return f"Shown: {'; '.join(parts)}." if parts else ""
 
 
 def _hidden(plot: Timeline) -> str:

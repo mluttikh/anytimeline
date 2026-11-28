@@ -51,6 +51,9 @@ export interface BinsData {
   size: Float32Array;
   /** Each bin's categories (bits), or null; and what the layer hides (Timeline.hidden). */
   cats: Uint32Array | null;
+  /** Each bin's lowest and highest number of a continuous color (Timeline.shown), or null. */
+  vlo: Float32Array | null;
+  vhi: Float32Array | null;
   hide: Hide;
 }
 
@@ -89,6 +92,8 @@ export function decodeBins(spec: LevelSpec, scale: XScale, layer: EventsLayerSpe
     symbol,
     size,
     cats: spec.cats ? (bytes(spec.cats, source) as Uint32Array) : null,
+    vlo: spec.vlo ? (bytes(spec.vlo, source) as Float32Array) : null,
+    vhi: spec.vhi ? (bytes(spec.vhi, source) as Float32Array) : null,
     hide,
   };
 }
@@ -245,7 +250,7 @@ export class BinsLayer {
     const bf = this.bars.flags.data;
     // (and the bins of hidden categories only, not drawn; those without the category in
     // focus, dimmed)
-    const flag = (i: number) => (held[i] ? FLAG_SELECTED : 0) | (binHidden(d.hide, d.cats, i) ? FLAG_HIDDEN : 0) | (binDimmed(d.hide, d.cats, i) ? FLAG_DIM : 0);
+    const flag = (i: number) => (held[i] ? FLAG_SELECTED : 0) | (binHidden(d.hide, d.cats, i, d.vlo, d.vhi) ? FLAG_HIDDEN : 0) | (binDimmed(d.hide, d.cats, i) ? FLAG_DIM : 0);
     for (let j = 0; j < this.barBin.length; j++) bf[4 * j] = flag(this.barBin[j]);
     const sf = this.marks.sf.data;
     for (let j = 0; j < this.markBin.length; j++) sf[4 * j + 1] = flag(this.markBin[j]);
@@ -267,7 +272,7 @@ export class BinsLayer {
       const i0 = lowerBound(d.hi, a, starts[lane], starts[lane + 1]);
       const i1 = upperBound(d.lo, b, i0, starts[lane + 1]);
       for (let i = i0; i < i1; i++) {
-        if (binHidden(d.hide, d.cats, i)) continue;
+        if (binHidden(d.hide, d.cats, i, d.vlo, d.vhi)) continue;
         const k = this.instance[i];
         if (k >= 0) this.bars.visible[nb++] = k;
         else this.marks.visible[nm++] = -1 - k;
@@ -305,7 +310,7 @@ export class BinsLayer {
       const i0 = lowerBound(d.hi, x - slack, starts[l], starts[l + 1]);
       const i1 = upperBound(d.lo, x + slack, i0, starts[l + 1]);
       for (let i = i0; i < i1; i++) {
-        if (binHidden(d.hide, d.cats, i)) continue;
+        if (binHidden(d.hide, d.cats, i, d.vlo, d.vhi)) continue;
         const b = this.box(i, v);
         const dy = Math.max(0, Math.abs(py - b.cy) - b.h / 2);
         const dx = px < b.x0 ? b.x0 - px : px > b.x1 ? px - b.x1 : 0;

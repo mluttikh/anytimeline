@@ -28,6 +28,8 @@ function bins(scale: "time" | "order" = "time"): BinsData {
     symbol: new Uint8Array(4),
     size: new Float32Array(4).fill(8),
     cats: null,
+    vlo: null,
+    vhi: null,
     hide: noHide(),
   };
 }

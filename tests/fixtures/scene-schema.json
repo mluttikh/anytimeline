@@ -65,6 +65,16 @@
                 }
               ]
             },
+            "numbers": {
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/BufferRef"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "rgba": {
               "anyOf": [
                 {
@@ -447,6 +457,10 @@
           },
           "type": "array"
         },
+        "hideable": {
+          "description": "A range of it can be shown (Timeline.shown): its marks carry their numbers.",
+          "type": "boolean"
+        },
         "kind": {
           "const": "continuous",
           "type": "string"
@@ -502,6 +516,16 @@
                 },
                 {
                   "$ref": "#/definitions/ContinuousLegend"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "numbers": {
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/BufferRef"
                 },
                 {
                   "type": "null"
@@ -883,6 +907,16 @@
                 },
                 {
                   "$ref": "#/definitions/ContinuousLegend"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "numbers": {
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/BufferRef"
                 },
                 {
                   "type": "null"
@@ -1303,6 +1337,27 @@
         "top": {
           "$ref": "#/definitions/BufferRef",
           "description": "Each bin's representative event (the most important, else the first): its index."
+        },
+        "vhi": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/BufferRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "vlo": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/BufferRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The lowest and highest number of a continuous color in each bin (NaN: none)."
         },
         "width": {
           "type": "number"

@@ -79,6 +79,8 @@ export interface EventsData {
   dark: boolean;
   /** Each event's color category, or null; and what the layer hides (Timeline.hidden). */
   codes: Uint16Array | null;
+  /** Each event's number of a continuous color, or null (Timeline.shown). */
+  numbers: Float32Array | null;
   hide: Hide;
 }
 
@@ -121,6 +123,7 @@ export function decodeEvents(spec: EventsLayerSpec, source: DataSource, hide: Hi
     themeColor,
     dark: false,
     codes: spec.color.codes ? (view(spec.color.codes, source) as Uint16Array) : null,
+    numbers: spec.color.numbers ? (view(spec.color.numbers, source) as Float32Array) : null,
     hide,
   };
 }

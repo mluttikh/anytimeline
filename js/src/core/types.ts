@@ -48,6 +48,8 @@ export interface ContinuousLegend {
   title: string;
   colors: string[];
   clim: [number, number];
+  /** A range of it can be shown (Timeline.shown): its marks carry their numbers. */
+  hideable?: boolean;
 }
 
 export interface EventsLayerSpec {
@@ -73,7 +75,7 @@ export interface EventsLayerSpec {
   dropped: number;
   /** `codes`: each mark's color category (its legend item; 0xFFFF: none), by which the
    * browser hides categories (Timeline.hidden); null: not colored by categories. */
-  color: { rgba: BufferRef | null; solid: string | null; alpha: number; legend: CategoryLegend | ContinuousLegend | null; steps: ColorSteps | null; codes?: BufferRef | null };
+  color: { rgba: BufferRef | null; solid: string | null; alpha: number; legend: CategoryLegend | ContinuousLegend | null; steps: ColorSteps | null; codes?: BufferRef | null; numbers?: BufferRef | null };
   symbol: { values: BufferRef | null; value: string | null; names: string[]; legend: { title: string; items: { label: string; symbol: string }[] } | null };
   size: { values: BufferRef | null; value: number | null; legend: { title: string; items: { label: string; size: number }[] } | null };
   text: BufferRef | null;
@@ -133,6 +135,9 @@ export interface LevelSpec {
   range: [number, number] | null;
   /** Each bin's categories: bit c for category c (31: 31 and up); null: no categories. */
   cats?: BufferRef | null;
+  /** The lowest and highest number of a continuous color in each bin (NaN: none). */
+  vlo?: BufferRef | null;
+  vhi?: BufferRef | null;
 }
 
 /** Bars from a start to an end (Python: Timeline.intervals). Sorted by lane, start, end. */
@@ -158,7 +163,7 @@ export interface IntervalsLayerSpec {
   dropped: number;
   /** `codes`: each mark's color category (its legend item; 0xFFFF: none), by which the
    * browser hides categories (Timeline.hidden); null: not colored by categories. */
-  color: { rgba: BufferRef | null; solid: string | null; alpha: number; legend: CategoryLegend | ContinuousLegend | null; steps: ColorSteps | null; codes?: BufferRef | null };
+  color: { rgba: BufferRef | null; solid: string | null; alpha: number; legend: CategoryLegend | ContinuousLegend | null; steps: ColorSteps | null; codes?: BufferRef | null; numbers?: BufferRef | null };
   progress: BufferRef | null;
   text: BufferRef | null;
   tooltip: string[];

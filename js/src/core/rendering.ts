@@ -1,7 +1,7 @@
 // Building a frame: the events in view culled and dodged, routes as segments, and what
 // the renderer draws; then the front canvas.
 
-import { dimmedAt, flagMarks, hiddenAt } from "./hiding";
+import { dimmedAt, flagMarks, hiddenAt, hides } from "./hiding";
 import { drawNotes } from "./notes";
 import { dodge, rowsFor, spacing } from "./dodge";
 import type { FrameDraw, SegmentDraw } from "./renderers/renderer";
@@ -213,7 +213,7 @@ export function cull(view: TimelineView, l: Layer, l0: number, l1: number, width
   const { hide, codes } = l.data;
   if (l.hideSeen !== hide.stamp) {
     l.hideSeen = hide.stamp;
-    flagMarks(l.draw.sf.data, 1, l.data.count, (i) => hiddenAt(hide, codes, i), (i) => dimmedAt(hide, codes, i));
+    flagMarks(l.draw.sf.data, 1, l.data.count, (i) => hiddenAt(hide, codes, i, l.data.numbers), (i) => dimmedAt(hide, codes, i));
     l.draw.sf.version++;
   }
   let n = 0;
@@ -223,7 +223,7 @@ export function cull(view: TimelineView, l: Layer, l0: number, l1: number, width
     const i0 = lowerBound(src, a, starts[lane], starts[lane + 1]);
     const i1 = upperBound(src, b, i0, starts[lane + 1]);
     for (let i = i0; i < i1; i++) {
-      if (hiddenAt(l.data.hide, l.data.codes, i)) continue;
+      if (hiddenAt(l.data.hide, l.data.codes, i, l.data.numbers)) continue;
       vis[n++] = i;
       l.xs[i] = (src[i] - view.camera.left) * view.camera.scale;
     }
@@ -262,7 +262,7 @@ export function dodgeLayer(view: TimelineView, l: Layer, l0: number, l1: number)
   // the rows the events needed as far apart as the lanes allow (one spacing for all lanes,
   // so a column's height still compares between lanes)
   const rows = rowsFor(view.laneH, maxSize, spacing(view.laneH, maxSize, Infinity));
-  const skip = l.data.hide.codes ? (i: number) => hiddenAt(l.data.hide, l.data.codes, i) : undefined;
+  const skip = hides(l.data.hide) ? (i: number) => hiddenAt(l.data.hide, l.data.codes, i, l.data.numbers) : undefined;
   for (let k = 0; k < order.length; k += 2) dodge(l.xs, order[k], order[k + 1], maxSize * 0.85, rows, 1, dy, skip);
   let pairs = 0;
   for (let k = 0; k < order.length; k += 2) for (let i = order[k]; i < order[k + 1]; i++) pairs = Math.max(pairs, Math.abs(dy[i]));
@@ -289,7 +289,7 @@ export function segments(view: TimelineView, l: Layer, plot: { x: number; y: num
   for (let k = 0; k < route.count && n < ROUTE_BUDGET; k++) {
     const i = seg[2 * k];
     const j = seg[2 * k + 1];
-    if (hiddenAt(l.data.hide, l.data.codes, i) || hiddenAt(l.data.hide, l.data.codes, j)) continue;
+    if (hiddenAt(l.data.hide, l.data.codes, i, l.data.numbers) || hiddenAt(l.data.hide, l.data.codes, j, l.data.numbers)) continue;
     const xa = src[i];
     const xb = src[j];
     if ((xa < cam.left && xb < cam.left) || (xa > right && xb > right)) continue;

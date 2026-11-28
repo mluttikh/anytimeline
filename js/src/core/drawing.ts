@@ -356,7 +356,7 @@ export function drawStems(view: TimelineView, ctx: CanvasRenderingContext2D, plo
         const i1 = upperBound(src, b, i0, starts[lane + 1]);
         const items: StemItem[] = [];
         for (let i = i0; i < i1; i++) {
-          if (!text[i] || hiddenAt(l.data.hide, l.data.codes, i)) continue;
+          if (!text[i] || hiddenAt(l.data.hide, l.data.codes, i, l.data.numbers)) continue;
           // a first line of two or more is the box's head (e.g. the time); the rest is the
           // title, wrapped to at most two lines within the box's width
           const parts = text[i].split("\n");

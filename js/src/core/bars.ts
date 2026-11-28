@@ -13,6 +13,8 @@ export interface BarsData {
   count: number;
   /** Each bar's color category, or null; and what the layer hides (Timeline.hidden). */
   codes: Uint16Array | null;
+  /** Each bar's number of a continuous color, or null (Timeline.shown). */
+  numbers: Float32Array | null;
   hide: Hide;
   start: Float64Array;
   end: Float64Array;
@@ -96,6 +98,7 @@ export function decodeBars(spec: IntervalsLayerSpec, source: DataSource, hide: H
     spec,
     count: n,
     codes: spec.color.codes ? (view(spec.color.codes, source) as Uint16Array) : null,
+    numbers: spec.color.numbers ? (view(spec.color.numbers, source) as Float32Array) : null,
     hide,
     start,
     end,
@@ -287,7 +290,7 @@ export class BarLayer {
     if (this.hideSeen !== hide.stamp) {
       this.hideSeen = hide.stamp;
       const codes = this.data.codes;
-      flagMarks(this.draw.flags.data, 0, this.data.count, (i) => hiddenAt(hide, codes, i), (i) => dimmedAt(hide, codes, i));
+      flagMarks(this.draw.flags.data, 0, this.data.count, (i) => hiddenAt(hide, codes, i, this.data.numbers), (i) => dimmedAt(hide, codes, i));
       this.draw.flags.version++;
     }
     const [lo, hi] = this.ends(sequence);
@@ -301,7 +304,7 @@ export class BarLayer {
       const i0 = lowerBound(lo, a - maxDur[lane], starts[lane], starts[lane + 1]);
       const i1 = upperBound(lo, b, i0, starts[lane + 1]);
       const { codes, hide } = this.data;
-      for (let i = i0; i < i1; i++) if (hi[i] >= a && !hiddenAt(hide, codes, i)) vis[n++] = i;
+      for (let i = i0; i < i1; i++) if (hi[i] >= a && !hiddenAt(hide, codes, i, this.data.numbers)) vis[n++] = i;
     }
     this.draw.visibleCount = n;
   }
@@ -330,7 +333,7 @@ export class BarLayer {
       const i0 = lowerBound(lo, x - maxDur[l] - slack, starts[l], starts[l + 1]);
       const i1 = upperBound(lo, x + slack, i0, starts[l + 1]);
       for (let i = i0; i < i1; i++) {
-        if (hi[i] + slack < x || hiddenAt(this.data.hide, this.data.codes, i)) continue;
+        if (hi[i] + slack < x || hiddenAt(this.data.hide, this.data.codes, i, this.data.numbers)) continue;
         const b = this.box(i, v);
         const half = b.milestone ? b.h * 0.62 : b.h / 2;
         if (Math.abs(py - b.cy) > half + 2) continue;
@@ -441,7 +444,7 @@ export class BarLayer {
     ctx.beginPath();
     for (let k = 0; k < seg.length; k += 3) {
       const i = seg[k];
-      if (hiddenAt(this.data.hide, this.data.codes, i)) continue;
+      if (hiddenAt(this.data.hide, this.data.codes, i, this.data.numbers)) continue;
       const row = v.slot[this.data.lane[i]];
       if (row < r0 || row > r1) continue;
       const a = at(seg[k + 1]);
@@ -477,7 +480,7 @@ export class BarLayer {
     for (let k = 0; k < pairs.length / 2; k++) {
       const a = pairs[2 * k];
       const b = pairs[2 * k + 1];
-      if (hiddenAt(hide, codes, a) || hiddenAt(hide, codes, b)) continue;
+      if (hiddenAt(hide, codes, a, this.data.numbers) || hiddenAt(hide, codes, b, this.data.numbers)) continue;
       if ((dimmedAt(hide, codes, a) || dimmedAt(hide, codes, b)) !== faint) continue;
       const ra = slot[this.data.lane[a]];
       const rb = slot[this.data.lane[b]];

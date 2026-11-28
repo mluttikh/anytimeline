@@ -35,7 +35,7 @@ export function pick(view: TimelineView, px: number, py: number): Hit | null {
       const i0 = lowerBound(src, x - reach, starts[lane], starts[lane + 1]);
       const i1 = upperBound(src, x + reach, i0, starts[lane + 1]);
       for (let i = i0; i < i1; i++) {
-        if (hiddenAt(l.data.hide, l.data.codes, i)) continue;
+        if (hiddenAt(l.data.hide, l.data.codes, i, l.data.numbers)) continue;
         const ex = plot.x + (src[i] - view.camera.left) * view.camera.scale;
         const ey = laneTop + (r + 0.5) * view.laneH + l.draw.dy.data[i];
         const radius = l.data.size[i] / 2;

@@ -1071,8 +1071,23 @@ class _Picture:
         hide = np.array([it["label"] in off for it in legend["items"]], dtype=bool)
         return hide if hide.any() else None
 
-    def _hidden(self, name: str, codes: dict[str, Any] | None) -> np.ndarray | None:
-        """Per mark (``codes``: each one's category): whether it is hidden; None: none are."""
+    def _shown_range(self, name: str) -> tuple[float, float] | None:
+        """The range shown of layer ``name``'s colors by numbers (``plot.shown``), or None."""
+        layer = next((ly for ly in self.spec["layers"] if ly["name"] == name), None)
+        legend = (layer or {}).get("color", {}).get("legend")
+        if not legend or legend["kind"] != "continuous" or not legend.get("hideable"):
+            return None
+        return self.plot.shown.get(legend["title"])
+
+    def _hidden(
+        self, name: str, codes: dict[str, Any] | None, numbers: dict[str, Any] | None = None
+    ) -> np.ndarray | None:
+        """Per mark (``codes``: each one's category, ``numbers``: its number of a continuous
+        color): whether it is hidden; None: none are."""
+        shown = self._shown_range(name)
+        if shown is not None and numbers:
+            v = self.data.arr(numbers)
+            return ~((v >= shown[0]) & (v <= shown[1]))  # (NaN: no number, hidden)
         hide = self._hide_codes(name)
         if hide is None or not codes:
             return None
@@ -1082,8 +1097,14 @@ class _Picture:
         out[ok] = hide[c[ok]]
         return out
 
-    def _bins_hidden(self, name: str, cats: dict[str, Any] | None) -> np.ndarray | None:
-        """Per bin of a layer sent as levels: whether every category in it is hidden."""
+    def _bins_hidden(self, name: str, spec: dict[str, Any]) -> np.ndarray | None:
+        """Per bin of a layer sent as levels: whether every category in it is hidden, or none
+        of its numbers is in the range shown."""
+        shown = self._shown_range(name)
+        if shown is not None and spec.get("vlo") and spec.get("vhi"):
+            vlo, vhi = self.data.arr(spec["vlo"]), self.data.arr(spec["vhi"])
+            return ~((vhi >= shown[0]) & (vlo <= shown[1]))
+        cats = spec.get("cats")
         hide = self._hide_codes(name)
         if hide is None or not cats:
             return None
@@ -1122,7 +1143,9 @@ class _Picture:
             "text": d.strings(spec["text"]) if spec.get("text") else None,
             "importance": d.arr(spec["importance"]) if spec.get("importance") else None,
             "segments": d.arr(spec["route"]["segments"]) if spec.get("route") else None,
-            "hidden": self._hidden(spec["name"], spec["color"].get("codes")),
+            "hidden": self._hidden(
+                spec["name"], spec["color"].get("codes"), spec["color"].get("numbers")
+            ),
         }
 
     def _colors(self, color: dict[str, Any], d: _Buffers, n: int) -> np.ndarray:
@@ -1347,7 +1370,7 @@ class _Picture:
             i0 = s0 + int(np.searchsorted(hi[s0:s1], f.left, "left"))
             i1 = i0 + int(np.searchsorted(lo[i0:s1], f.right, "right"))
             vis.extend(range(i0, i1))
-        off = self._bins_hidden(layer["name"], spec.get("cats"))
+        off = self._bins_hidden(layer["name"], spec)
         if off is not None:  # bins of hidden categories only
             vis = [i for i in vis if not off[i]]
         self.in_view += int(counts[vis].sum()) if vis else 0
@@ -1758,7 +1781,9 @@ class _Picture:
             "start": d.arr(spec["start"]).astype(np.float64),
             "end": d.arr(spec["end"]).astype(np.float64),
             "index": index,
-            "hidden": self._hidden(spec["name"], spec["color"].get("codes")),
+            "hidden": self._hidden(
+                spec["name"], spec["color"].get("codes"), spec["color"].get("numbers")
+            ),
         }
 
     def _bar_cull(self, b: dict[str, Any], l0: int, l1: int) -> np.ndarray:
@@ -2834,8 +2859,16 @@ class _Picture:
             elif color and color["kind"] == "continuous":
                 block = [("title", color["title"])] if color["title"] else []
                 lo, hi = color["clim"]
+                # a range shown (plot.shown): the bar's part of it, and its numbers
+                part = None
+                shown = self.plot.shown.get(color["title"]) if color.get("hideable") else None
+                if shown is not None:
+                    span = hi - lo or 1.0
+                    a = min(1.0, max(0.0, (shown[0] - lo) / span))
+                    b = min(1.0, max(0.0, (shown[1] - lo) / span))
+                    part = (a, b, ax.fmt_number(shown[0], 3), ax.fmt_number(shown[1], 3))
                 block.append(
-                    ("ramp", (color["colors"], ax.fmt_number(lo, 3), ax.fmt_number(hi, 3)))
+                    ("ramp", (color["colors"], ax.fmt_number(lo, 3), ax.fmt_number(hi, 3), part))
                 )
                 blocks.append(block)
             if layer["type"] == "events":
@@ -2941,12 +2974,25 @@ class _Picture:
             if count:
                 s.text(count, x1 + text_width(label, fs) + 6, y + rh / 2, fs, t.muted, middle=True)
         elif kind == "ramp":
-            colors, lo, hi = value
+            colors, lo, hi, part = value
             stops = [(i / max(1, len(colors) - 1), c, 1.0) for i, c in enumerate(colors)]
             top = y + (rh - 8 - line) / 2
             s.rect(x, top, 120, 8, s.gradient(x, x + 120, stops), rx=2)
-            s.text(lo, x, top + 8 + line / 2, fs, t.muted, middle=True)
-            s.text(hi, x + 120, top + 8 + line / 2, fs, t.muted, anchor="end", middle=True)
+            ink = t.muted
+            if part is not None:  # its ends under the bar, in the text's color
+                lo, hi, ink = part[2], part[3], t.text
+            s.text(lo, x, top + 8 + line / 2, fs, ink, middle=True)
+            s.text(hi, x + 120, top + 8 + line / 2, fs, ink, anchor="end", middle=True)
+            if part is not None:  # the range shown framed, the rest faded (.atl-legend-window)
+                a, b = part[0], part[1]
+                if a > 0:
+                    s.rect(x, top, 120 * a, 8, t.bg, 0.7)
+                if b < 1:
+                    s.rect(x + 120 * b, top, 120 * (1 - b), 8, t.bg, 0.7)
+                s.rect(
+                    x + 120 * a + 0.75, top - 1.25, max(0.0, 120 * (b - a) - 1.5), 10.5, "none",
+                    stroke=t.text, **{"stroke-width": 1.5}, rx=2,
+                )  # fmt: skip
 
     def _item_width(self, value: Any, fs: float) -> float:
         """A category's entry: its icon, name and count (``.atl-legend-row``)."""

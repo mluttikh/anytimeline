@@ -14,8 +14,8 @@ import { BarLayer, decodeBars, fit } from "./bars";
 import { TimeCamera } from "./camera";
 import { GLIDE_MS, glidePath, type GlideState, MORPH_MARKS, MORPH_MS } from "./motion";
 import { buildHelp } from "./help";
-import { type Focus, type Hidden, type Hide, noHide, setDim, setHide } from "./hiding";
-import { buildLegend } from "./legend";
+import { type Focus, type Hidden, type Hide, noHide, setDim, setHide, type Shown } from "./hiding";
+import { buildLegend, syncLegend } from "./legend";
 import { type FindAsk, Finder, type Match, reveal, revealLane, type StepAsk, stepHeld } from "./find";
 import { buildSummary, type LayerSummary } from "./summary";
 import { type MarkRef, type MeasureChange, type MeasureLaid, type NewNote, type NoteEnd, type NoteMeasure, type Notes } from "./notes";
@@ -77,6 +77,8 @@ export interface ViewCallbacks {
   onDodge?: (on: boolean) => void;
   /** The categories hidden changed (a click in the legend): a color column → its labels. */
   onHidden?: (hidden: Record<string, string[]>) => void;
+  /** The ranges shown changed (a drag across a color bar): a color column → [low, high]. */
+  onShown?: (shown: Record<string, [number, number]>) => void;
   /** Search every mark (Python; without, the search box searches the marks held). */
   onFind?: FindAsk;
   /** The next or previous mark of a lane (Python; without, among the marks held). */
@@ -919,6 +921,7 @@ export class TimelineView implements DetailView {
     if (!spec) return "";
     const drawn = (l: LayerSpec, all: number) => {
       const legend = l.color.legend;
+      if (legend?.kind === "continuous") return this.inRange(l.name, legend.title) ?? all;
       const off = legend?.kind === "categories" && legend.hideable ? this.hidden[legend.title] : undefined;
       if (!off?.length || legend?.kind !== "categories" || legend.items.some((it) => it.count === undefined)) return all;
       return legend.items.reduce((n, it) => n + (off.includes(it.label) ? 0 : (it.count ?? 0)), 0);
@@ -935,8 +938,24 @@ export class TimelineView implements DetailView {
     return counts.join(" · ");
   }
 
+  /** How many marks of layer `name` have their number (a color column `title`) in the range
+   * shown; null: none is set, or the layer's numbers are not all here (levels). */
+  private inRange(name: string, title: string): number | null {
+    const range = this.shown[title];
+    if (!range) return null;
+    const data = this.layers.find((l) => l.data.spec.name === name && !l.detail)?.data ?? this.bars.find((b) => b.data.spec.name === name && !b.detail)?.data;
+    const nums = data?.numbers;
+    if (!nums) return null;
+    let n = 0;
+    for (let i = 0; i < nums.length; i++) if (nums[i] >= range[0] && nums[i] <= range[1]) n++;
+    return n;
+  }
+
   /** The categories hidden (Timeline.hidden): a color column → its labels. */
   hidden: Hidden = {};
+  /** The ranges shown of colors by numbers (Timeline.shown): a color column → [low, high]. */
+  shown: Shown = {};
+  private shownTimer: ReturnType<typeof setTimeout> | undefined;
   /** What each layer hides, by its name: shared with its levels and windows. */
   private readonly hides = new Map<string, Hide>();
   private hiddenTimer: ReturnType<typeof setTimeout> | undefined;
@@ -950,6 +969,31 @@ export class TimelineView implements DetailView {
     return h;
   }
 
+  /** Python's (or a page's) ranges shown. A change of the reader's on its way to Python wins
+   * (Python's answer to an earlier one would undo it). */
+  setShown(shown: Shown): void {
+    if (this.shownTimer !== undefined) return;
+    const next = Object.fromEntries(Object.entries(shown).map(([k, v]) => [k, [Number(v[0]), Number(v[1])] as [number, number]]));
+    if (JSON.stringify(next) === JSON.stringify(this.shown)) return;
+    this.shown = next;
+    this.applyHidden();
+  }
+
+  /** A drag across a legend's color bar: show only the numbers in `range` (null: all), at
+   * once; Python hears of it once the drag settles. */
+  showRange(title: string, range: [number, number] | null): void {
+    const next = { ...this.shown };
+    if (range) next[title] = range;
+    else delete next[title];
+    this.shown = next;
+    this.applyHidden();
+    clearTimeout(this.shownTimer);
+    this.shownTimer = setTimeout(() => {
+      this.shownTimer = undefined;
+      this.callbacks.onShown?.(this.shown);
+    }, HIDDEN_SEND_MS);
+  }
+
   /** Python's (or a page's) categories hidden. */
   setHidden(hidden: Hidden): void {
     if (JSON.stringify(hidden) === JSON.stringify(this.hidden)) return;
@@ -960,7 +1004,8 @@ export class TimelineView implements DetailView {
   /** Draw without the categories hidden: what each layer hides, its dodging, the legend's
    * entries (changed in place, so the focus stays) and the counts (`now`: and the frame). */
   private applyHidden(now = true): void {
-    for (const l of this.spec?.layers ?? []) setHide(this.hideFor(l.name), l.color.legend, this.hidden);
+    for (const l of this.spec?.layers ?? []) setHide(this.hideFor(l.name), l.color.legend, this.hidden, this.shown);
+    syncLegend(this.legendEl, this.shown);
     this.applyFocus();
     for (const l of this.layers) l.dodged = null;
     for (const row of this.legendEl?.querySelectorAll<HTMLElement>(".atl-legend-row[data-label]") ?? []) {
@@ -1030,6 +1075,8 @@ export class TimelineView implements DetailView {
     const opts = {
       act,
       hidden: () => this.hidden,
+      shown: () => this.shown,
+      brush: (title: string, range: [number, number] | null) => this.showRange(title, range),
       hover: (f: Focus | null) => this.focusCategory(f),
       counts: this.legendCounts,
       // a search changed its size: a column's width, or a band's height, is the plot's

@@ -2,7 +2,7 @@
 
 import { fmtNumber } from "./time";
 import { stepped, SYMBOLS, type Tint } from "./scene";
-import type { Focus, Hidden } from "./hiding";
+import type { Focus, Hidden, Shown } from "./hiding";
 import type { LayerSpec } from "./types";
 import { tracePath } from "./renderers/symbols";
 
@@ -152,9 +152,125 @@ export interface LegendOptions {
   hover?: LegendHover;
   /** What is hidden now (read when rows are made, as a search makes them later). */
   hidden?: () => Hidden;
+  /** The ranges shown now, and a drag across a color bar choosing one (null: all). */
+  shown?: () => Shown;
+  brush?: LegendBrush;
   counts?: boolean;
   /** A search changed the entries shown (the legend's size with them). */
   changed?: () => void;
+}
+
+/** A range of a color column of numbers chosen on its bar (null: all of them). */
+export type LegendBrush = (title: string, range: [number, number] | null) => void;
+
+/** A brushed number rounded to a thousandth of the bar's span (to 3 digits of it). */
+export function roundTo(v: number, lo: number, hi: number): number {
+  const span = hi - lo;
+  if (!(span > 0)) return v;
+  const step = 10 ** (Math.floor(Math.log10(span)) - 2);
+  return Math.round(v / step) * step;
+}
+
+const SYNC = new WeakMap<HTMLElement, (shown: Shown) => void>();
+
+/** Show each color bar's range in `shown` (the bar's brush and its numbers), in place. */
+export function syncLegend(root: HTMLElement | null, shown: Shown): void {
+  for (const ramp of root?.querySelectorAll<HTMLElement>(".atl-legend-ramp") ?? []) SYNC.get(ramp)?.(shown);
+}
+
+/** A color bar a drag across shows a range of (`brush`): live, while it moves; a click or
+ * double-click on the bar, or Escape, shows all of it again. From the keyboard: the arrows
+ * move the low end, Shift and the arrows the high end. */
+function brushable(ramp: HTMLElement, bar: HTMLElement, title: string, clim: [number, number], brush: LegendBrush): (shown: Shown) => void {
+  const [lo, hi] = clim;
+  const span = hi - lo || 1;
+  const window_ = el("div", "atl-legend-window");
+  const left = el("div", "atl-legend-shade");
+  const right = el("div", "atl-legend-shade");
+  bar.append(left, right, window_);
+  // under the bar: its ends, or the range's (in the text's color) while one is shown
+  const [first, last] = Array.from(ramp.querySelectorAll<HTMLElement>(".atl-legend-ends > span"));
+  const ends = [first?.textContent ?? "", last?.textContent ?? ""];
+  bar.tabIndex = 0;
+  bar.setAttribute("role", "slider");
+  bar.setAttribute("aria-label", `Show a range of ${title}: drag across the bar; arrows move the low end, Shift and the arrows the high end, Escape shows all`);
+  bar.setAttribute("aria-valuemin", String(lo));
+  bar.setAttribute("aria-valuemax", String(hi));
+  bar.title = "Drag to show a range; double-click to show all";
+  let now: [number, number] | null = null;
+  const sync = (shown: Shown) => {
+    now = shown[title] ?? null;
+    ramp.classList.toggle("atl-legend-brushed", now !== null);
+    if (!now) {
+      for (const e of [window_, left, right]) e.style.display = "none";
+      if (first && last) [first.textContent, last.textContent] = ends;
+      bar.removeAttribute("aria-valuetext");
+      bar.setAttribute("aria-valuenow", String(lo));
+      return;
+    }
+    const a = Math.max(0, Math.min(1, (now[0] - lo) / span));
+    const b = Math.max(0, Math.min(1, (now[1] - lo) / span));
+    for (const e of [window_, left, right]) e.style.display = "";
+    window_.style.left = left.style.width = `${a * 100}%`;
+    window_.style.width = `${Math.max(0, b - a) * 100}%`;
+    left.style.left = "0";
+    right.style.left = `${b * 100}%`;
+    right.style.right = "0";
+    if (first && last) [first.textContent, last.textContent] = [fmtNumber(now[0], 3), fmtNumber(now[1], 3)];
+    bar.setAttribute("aria-valuenow", String(now[0]));
+    bar.setAttribute("aria-valuetext", `${fmtNumber(now[0], 3)} to ${fmtNumber(now[1], 3)}`);
+  };
+  const at = (x: number) => {
+    const r = bar.getBoundingClientRect();
+    return roundTo(lo + Math.max(0, Math.min(1, (x - r.left) / (r.width || 1))) * span, lo, hi);
+  };
+  let from: number | null = null;
+  let x0 = 0;
+  let moved = false;
+  bar.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    e.stopPropagation(); // (focused as a click focuses it: no ring)
+    bar.setPointerCapture?.(e.pointerId);
+    from = at(e.clientX);
+    x0 = e.clientX;
+    moved = false;
+  });
+  bar.addEventListener("pointermove", (e) => {
+    if (from === null) return;
+    if (!moved && Math.abs(e.clientX - x0) < 3) return;
+    moved = true;
+    const to = at(e.clientX);
+    brush(title, [Math.min(from, to), Math.max(from, to)]);
+  });
+  const end = (e: PointerEvent) => {
+    if (from === null) return;
+    e.stopPropagation();
+    from = null;
+    if (!moved && now) brush(title, null); // a click: all again
+  };
+  bar.addEventListener("pointerup", end);
+  bar.addEventListener("pointercancel", () => (from = null));
+  bar.addEventListener("dblclick", (e) => {
+    e.stopPropagation();
+    brush(title, null);
+  });
+  bar.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && now) {
+      e.preventDefault();
+      e.stopPropagation();
+      brush(title, null);
+      return;
+    }
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    e.stopPropagation(); // not the plot's keys
+    const step = (e.key === "ArrowRight" ? 1 : -1) * span * 0.05;
+    let [a, b] = now ?? [lo, hi];
+    if (e.shiftKey) b = Math.max(a, Math.min(hi, roundTo(b + step, lo, hi)));
+    else a = Math.min(b, Math.max(lo, roundTo(a + step, lo, hi)));
+    brush(title, a <= lo && b >= hi ? null : [a, b]);
+  });
+  return sync;
 }
 
 /** Whether a label matches what was typed in a legend's search box (any part, any case). */
@@ -166,7 +282,7 @@ export function matches(label: string, query: string): boolean {
  * step of the default palette). As a column right of the plot or a band above or below it,
  * which the view sets with a class (`atl-legend-column`, `atl-legend-band`). */
 export function buildLegend(layers: LayerSpec[], tint: Tint, opts: LegendOptions = {}): HTMLElement | null {
-  const { act, hover, hidden = (): Hidden => ({}), counts = false, changed } = opts;
+  const { act, hover, hidden = (): Hidden => ({}), shown = (): Shown => ({}), brush, counts = false, changed } = opts;
   const root = el("div", "atl-legend");
   let any = false;
   for (const layer of layers) {
@@ -216,6 +332,11 @@ export function buildLegend(layers: LayerSpec[], tint: Tint, opts: LegendOptions
       const ends = el("div", "atl-legend-ends");
       ends.append(el("span", "", fmtNumber(color.clim[0], 3)), el("span", "", fmtNumber(color.clim[1], 3)));
       ramp.append(bar, ends);
+      if (brush && color.hideable) {
+        const sync = brushable(ramp, bar, color.title, color.clim, brush);
+        SYNC.set(ramp, sync);
+        sync(shown());
+      }
       block.append(ramp);
       blocks.push(block);
     }
