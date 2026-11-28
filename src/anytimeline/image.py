@@ -2212,7 +2212,7 @@ class _Picture:
             x = round(f.px(at)) + 0.5
             if x < px - 1 or x > px + pw + 1:
                 continue
-            color = n.get("color") or t.select
+            color = n.get("color") or t.over  # red, as a deadline or now is drawn
             self.svg.line(x, py, x, py + ph, color, 1.5, stroke_dasharray="5 3")
             if n.get("text"):
                 w = text_width(n["text"], size) + 8
