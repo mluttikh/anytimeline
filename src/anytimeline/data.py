@@ -97,6 +97,16 @@ def row(table: Any, position: int) -> dict[str, Any]:
     return dict(nw.from_native(table, eager_only=True)[[position]].rows(named=True)[0])
 
 
+def row_values(table: Any, position: int) -> dict[str, Any]:
+    """Row ``position`` of a table as NumPy values (times keep their nanoseconds): column
+    name → value, missing text as None."""
+    one = frame(table)
+    if not isinstance(one, Mapping):
+        one = one[[position]]
+        return {name: column(one, name)[0] for name in column_names(one)}
+    return {name: column(one, name)[position] for name in column_names(one)}
+
+
 def column_names(table: Any) -> list[str]:
     """The names of a table's columns (``table`` from ``frame``)."""
     if isinstance(table, Mapping):

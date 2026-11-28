@@ -533,6 +533,83 @@ body.vscode-high-contrast:not(.vscode-high-contrast-light) .atl-root,
   border-radius: 2px;
   margin-right: 5px;
 }
+/* the card a click leaves: a tooltip that stays, whose text can be selected */
+.atl-card {
+  font-variant-numeric: tabular-nums;
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 4;
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  column-gap: 10px;
+  row-gap: 1px;
+  align-items: baseline;
+  max-width: 440px;
+  max-height: 60%;
+  overflow: auto;
+  padding: 6px 8px 8px;
+  border-radius: 6px;
+  background: var(--atl-panel);
+  border: 1px solid var(--atl-border);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
+  user-select: text;
+  -webkit-user-select: text;
+  cursor: auto;
+}
+.atl-card[hidden] {
+  display: none;
+}
+.atl-card-rows {
+  display: contents;
+}
+.atl-card .atl-tip-value {
+  overflow-wrap: anywhere;
+}
+.atl-card-tools {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  justify-self: end;
+  display: flex;
+  gap: 2px;
+  margin: -2px -4px 0 0;
+  /* over the title, which shares the row */
+  position: relative;
+  z-index: 1;
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* the title shares the first row with the buttons */
+.atl-card .atl-tip-title {
+  grid-row: 1;
+  padding-right: 72px;
+}
+.atl-card-tools button {
+  font: inherit;
+  color: var(--atl-muted);
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  padding: 1px 5px;
+  cursor: pointer;
+}
+.atl-card-tools button:hover {
+  color: var(--atl-text);
+  background: var(--atl-hover, rgba(127, 127, 127, 0.14));
+}
+.atl-card-close {
+  font-size: 1.25em;
+  line-height: 1;
+}
+.atl-card-link {
+  grid-column: 1 / -1;
+  margin-top: 4px;
+  color: var(--atl-accent, #2563eb);
+  text-decoration: none;
+}
+.atl-card-link:hover {
+  text-decoration: underline;
+}
 /* a states tooltip: the hovered lane among the lanes, and the space under them */
 .atl-tip-here {
   font-weight: 600;

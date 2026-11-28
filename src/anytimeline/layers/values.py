@@ -71,6 +71,7 @@ class ValuesRecord:
     lane_groups: np.ndarray | None = None  # each row's group (group=), or None
     lane_group_declared: list[Any] | None = None
     tooltip_template: str | None = None  # tooltip= a template of the columns
+    href: str | None = None  # href= a column or template: the card's link
 
     @property
     def time_columns(self) -> list[Times]:

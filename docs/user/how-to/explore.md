@@ -25,6 +25,24 @@ up; durations are written in the units measures use ("1.25 s").
 The first tooltip comes after the pointer rests on a mark for a moment (0.2 s), so moving
 across the plot raises none; from one mark to the next it follows at once.
 
+## The card a click leaves
+
+Click a mark and its card stays: every column of its row, its times to the last digit, as
+text you can select, with **Copy** for all of it (a name and a value per line, a tab
+between). Give the layer `href=` and the card links to the mark's page elsewhere, a trace
+in your tracing tool, a run in your CI, a ticket:
+
+```python
+plot.spans(spans, color="service", href="https://tracing.example/trace/{trace_id}")
+plot.events(log, time="time", lane="service", href="url")  # a column of links
+```
+
+The card stays beside its mark while you pan and zoom. Escape, its × or a click on empty
+space closes it. A click still selects as before; `Timeline(card=False)` leaves no card. In
+a saved page there is no Python to read the row, so the card has the tooltip's columns
+(and the links, saved with the page). Links open in a new tab; only http, https and mailto
+links are shown.
+
 ## The selection in numbers
 
 While something is selected, a panel at the bottom right of the plot counts it: in total,

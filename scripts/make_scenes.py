@@ -41,6 +41,7 @@ def write(name: str, plot: Timeline, **traits: object) -> None:
         "height": plot.height,
         "xscale": plot.xscale,
         "hover": plot.hover,
+        "card": plot.card,
         "animate": plot.animate,
         "legend_counts": plot.legend_counts,
         "overview": plot.overview,
@@ -606,7 +607,14 @@ def main() -> None:
         log, time="time", lane="service", color="level", tooltip="{request} · {bytes:,} B\n{user}"
     )
     columns = Timeline(title="A tooltip of columns", height=240)
-    columns.events(log, time="time", lane="service", color="level", tooltip=["request", "bytes"])
+    columns.events(
+        log,
+        time="time",
+        lane="service",
+        color="level",
+        tooltip=["request", "bytes"],
+        href="https://example.com/requests/{request}",
+    )
     save_html(OUT / "saved_template.html", template, columns)
 
     big = instants(100_000, lanes=30)
