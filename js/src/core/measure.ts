@@ -160,11 +160,45 @@ export function stepHeld(view: TimelineView, lane: number, v: number, forward: b
   return best?.edge ?? null;
 }
 
+/** Whether the plot's data has an order and no times: a note's end is then always a mark
+ * (Python places notes at times only when there are times). */
+export function orderOnly(view: TimelineView): boolean {
+  return view.spec?.time.kind === "order";
+}
+
+/** Data with an order only: the nearest mark's edge in sight, in the lane at `p` if it has
+ * one, else in any lane in sight. */
+function nearestMark(view: TimelineView, p: { x: number; y: number }, v: number): NoteEnd | null {
+  const plot = view.plot();
+  const within = plot.w / view.camera.scale;
+  const here = laneAtY(view, p.y);
+  if (here !== null) {
+    const edge = nearestHeld(view, here, v, within);
+    if (edge) return edge;
+  }
+  const at = (e: NoteEnd) => (view.xscale === "order" ? (e.r ?? e.x) : e.x);
+  let best: NoteEnd | null = null;
+  let bestD = within;
+  const r0 = Math.max(0, Math.floor(view.scrollY / view.laneH));
+  const r1 = Math.min(view.laneAt.length - 1, Math.floor((view.scrollY + plot.h) / view.laneH));
+  for (let r = r0; r <= r1; r++) {
+    const lane = view.laneAt[r];
+    if (lane === undefined || lane < 0 || lane === here) continue;
+    const edge = nearestHeld(view, lane, v, bestD);
+    if (edge && Math.abs(at(edge) - v) < bestD) {
+      bestD = Math.abs(at(edge) - v);
+      best = edge;
+    }
+  }
+  return best;
+}
+
 /** The end at a point (CSS px): the nearest edge in the lane there, else (or with `free`)
- * the time there. */
+ * the time there. Data with an order only has no times: the nearest mark in sight. */
 export function endAt(view: TimelineView, p: { x: number; y: number }, free: boolean): NoteEnd {
   const plot = view.plot();
   const v = view.camera.fromPx(Math.max(0, Math.min(plot.w, p.x - plot.x)));
+  if (orderOnly(view)) return nearestMark(view, p, v) ?? freeEnd(view, v);
   if (!free) {
     const lane = laneAtY(view, p.y);
     if (lane !== null) {

@@ -54,6 +54,9 @@ function stateFor(model: AnyModel): ModelState {
     else if (msg?.type === "answer") {
       state.pending.get(msg.request)?.(msg);
       state.pending.delete(msg.request);
+    } else if (msg?.type === "notice") {
+      // Python could not take a note made in the plot: the plot says why
+      state.views.forEach((v) => v.flashNotice(String(msg.text ?? ""), 4000));
     } else if (msg?.type === "benchmark") {
       // Python's plot.dev.benchmark(): frames drawn in the first view, as perf
       const view = [...state.views][0];

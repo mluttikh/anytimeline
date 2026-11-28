@@ -72,6 +72,11 @@ All notable changes to anytimeline. The format follows
 
 ### Fixed
 
+- **A measure made in the plot of data with an order only** (`time=None, order=...`) was
+  dropped. It is kept now; there each end is the nearest mark (there are no times to measure
+  to), and the label counts the events between. The key `a` says annotations need times.
+- **A note the plot cannot keep** (an end that is no mark, a place that is none) is no
+  longer dropped without a word, or raised in the kernel's log: the plot shows why.
 - **Exported PNGs had no axis, lane names or text** on a screen of normal pixel density: the
   picture is drawn at twice the screen's resolution, and setting the plot back to the
   screen's cleared those before they were copied (retina screens were not affected).

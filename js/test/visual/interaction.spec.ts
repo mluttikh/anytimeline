@@ -1269,3 +1269,38 @@ test("a subtitle under the title and a caption under the plot; a set height stay
   await expect(page.locator(".atl-caption")).toBeHidden();
   expect(await height()).toBeCloseTo(420, 0);
 });
+
+test("data with an order only: a measure goes from mark to mark; annotations say why not", async ({ page }) => {
+  await open(page, "order_only");
+  await page.locator('.atl-toolbar button[aria-label="Measure"]').click();
+  // from the first event to a place with no mark near (another lane, far right): each end
+  // is a mark, the nearest in sight
+  const a = await eventAt(page, 0, 0);
+  const stage = await stageBox(page);
+  await page.mouse.move(a.x + 2, a.y);
+  await page.mouse.down();
+  await page.mouse.move(stage.x + stage.width - 30, a.y + 40, { steps: 6 });
+  await page.mouse.up();
+  const sent = await page.evaluate(() => (window as any).__log.filter((m: any) => m.type === "measure"));
+  expect(sent).toHaveLength(1);
+  expect(sent[0].a).toEqual(expect.objectContaining({ layer: "events", index: 0 }));
+  expect(sent[0].b).toEqual(expect.objectContaining({ layer: "events" }));
+  expect(sent[0].b.index).toBeGreaterThan(0);
+  expect(sent[0].b.x).toBeUndefined();
+  // Shift asks for a free end elsewhere: here there is none to give, so still a mark
+  await page.keyboard.down("Shift");
+  await page.mouse.move(a.x + 2, a.y);
+  await page.mouse.down();
+  await page.mouse.move(stage.x + stage.width - 30, a.y + 40, { steps: 6 });
+  await page.mouse.up();
+  await page.keyboard.up("Shift");
+  const again = await page.evaluate(() => (window as any).__log.filter((m: any) => m.type === "measure").at(-1));
+  expect(again.b.layer).toBe("events");
+  // a: Python places annotations at times, which this data has not
+  await page.keyboard.press("a");
+  await expect(page.locator(".atl-notice")).toContainText("order only");
+  expect(await page.evaluate(() => (window as any).__log.some((m: any) => m.type === "annotate"))).toBe(false);
+  // a note Python could not keep: the plot says why
+  await page.evaluate(() => (window as any).__model.message({ type: "notice", text: "Not kept: a reason" }));
+  await expect(page.locator(".atl-notice")).toContainText("Not kept: a reason");
+});

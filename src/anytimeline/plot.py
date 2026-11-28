@@ -2055,13 +2055,14 @@ class Timeline:
         """A note's end from the browser: an edge (a mark), or a time in ticks."""
         if end.get("layer") is not None:
             return self._edge_from(end, side)
-        assert self._base is not None
+        if self._base is None:
+            raise ValueError("this data has an order only: a note goes from mark to mark")
         return self._base.to_value(float(end["x"]))
 
     def _annotate_from(self, content: Mapping[str, Any]) -> None:
         """An annotation made in the plot (``{"type": "annotate"}``): ticks, a lane index."""
         if self._base is None:
-            return
+            raise ValueError("annotations need times: this data has an order only")
         x0 = float(content["x0"])
         x1 = content.get("x1")
         lane = content.get("lane")
@@ -2078,9 +2079,8 @@ class Timeline:
 
     def _measure_from(self, content: Mapping[str, Any]) -> None:
         """A measure made in the plot (``{"type": "measure"}``): each end a mark's edge
-        (layer, index, side) or a time (ticks)."""
-        if self._base is None:
-            return
+        (layer, index, side) or a time (ticks); without times (data with an order only), each
+        end must be a mark."""
         a = self._end_from(content["a"], "start")
         b = self._end_from(content["b"], "start")
         text = content.get("text")

@@ -587,6 +587,11 @@ export function key(view: TimelineView, e: KeyboardEvent): void {
         view.flashNotice("Annotations are made in Python here");
         break;
       }
+      if (measure.orderOnly(view)) {
+        // Python places annotations at times; this data has an order only
+        view.flashNotice("Annotations need times: this data has an order only (connect marks with c, or measure with m)");
+        break;
+      }
       view.connectFrom = null;
       view.annotating = !view.annotating;
       view.setMode(view.annotating ? "Annotate: drag over a time range, or click a time · Esc cancels" : null);

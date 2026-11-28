@@ -271,10 +271,12 @@ def test_measures_made_moved_and_removed_in_the_plot() -> None:
     assert p._notes["measures"][0]["b"]["x"] == ticks(p, 8)
     w._on_msg(w, {"type": "note_remove", "id": 1}, [])
     assert len(p.notes) == 1
-    # an end that is no mark's is left as it was
+    # an end that is no mark's is left as it was, and the plot says why
+    sent: list[dict] = []
+    w.send = lambda content, buffers=None: sent.append(content)  # ty: ignore[invalid-assignment]
     gone = {"type": "note_end", "id": 0, "end": "a", "to": {"layer": "x", "index": 0}}
-    with pytest.raises(NotFoundError):
-        w._on_msg(w, gone, [])
+    w._on_msg(w, gone, [])
+    assert sent[-1]["type"] == "notice"
     assert p.notes[0] == Measure(Edge(0, "end", "intervals"), Edge(2, "end", "intervals"))
 
 
@@ -300,8 +302,10 @@ def test_measures_moved_and_edited_in_the_plot() -> None:
     assert q.notes[0] == Measure(atl.start(0, "cpu"), atl.end(3, "cpu"), at=atl.value(55.5, "cpu"))
     # no note there: nothing changes; a place that is none is refused
     w._on_msg(w, {"type": "note_change", "id": 1, "at": "top"}, [])
-    with pytest.raises(ValueError, match="at must be one of"):
-        w._on_msg(w, {"type": "note_change", "id": 0, "at": "left"}, [])
+    sent: list[dict] = []
+    w.send = lambda content, buffers=None: sent.append(content)  # ty: ignore[invalid-assignment]
+    w._on_msg(w, {"type": "note_change", "id": 0, "at": "left"}, [])
+    assert "at must be one of" in sent[-1]["text"]
     assert q.notes[0] == Measure(atl.start(0, "cpu"), atl.end(3, "cpu"), at=atl.value(55.5, "cpu"))
     w = p.widget
     w._on_msg(w, {"type": "note_change", "id": 1, "at": "top"}, [])  # an annotation
@@ -833,3 +837,33 @@ def test_a_change_keeps_its_kind_in_the_plot() -> None:
         atl.start(1, "cpu"), atl.start(3, "cpu"), "{change}", label="above", kind="value"
     )
     assert copy.deepcopy(p).notes == p.notes
+
+
+def test_measures_in_the_plot_of_data_with_an_order_only() -> None:
+    steps = {
+        "step": [1, 2, 3, 4, 5, 6],
+        "actor": ["client", "server", "db", "server", "client", "server"],
+        "what": ["request", "parse", "query", "render", "receive", "log"],
+    }
+    p = Timeline().events(steps, time=None, order="step", lane="actor", text="what")
+    w = p.widget
+    sent: list[dict] = []
+    w.send = lambda content, buffers=None: sent.append(content)  # ty: ignore[invalid-assignment]
+    # between two marks: kept, as a measure made in Python is (it was dropped)
+    a = {"layer": "events", "index": 0, "side": "start"}
+    b = {"layer": "events", "index": 2, "side": "start"}
+    w._on_msg(w, {"type": "measure", "a": a, "b": b, "lane": None}, [])
+    assert p.notes == [Measure(Edge(0, "start", "events"), Edge(2, "start", "events"))]
+    assert p.measured["time"].tolist() == [2.0]  # two events on
+    assert sent == []
+    # an end that is no mark, and an annotation: there are no times; the plot says so
+    w._on_msg(w, {"type": "measure", "a": a, "b": {"x": 3.5}, "lane": None}, [])
+    w._on_msg(w, {"type": "annotate", "x0": 2.0, "x1": None, "lane": None, "text": ""}, [])
+    assert len(p.notes) == 1
+    assert [m["type"] for m in sent] == ["notice", "notice"]
+    assert "mark to mark" in sent[0]["text"]
+    assert "annotations need times" in sent[1]["text"]
+    # moving an end to no mark: the same notice, not an AssertionError
+    w._on_msg(w, {"type": "note_end", "id": 0, "end": "b", "to": {"x": 4.0}}, [])
+    assert sent[-1]["type"] == "notice"
+    assert p.notes == [Measure(Edge(0, "start", "events"), Edge(2, "start", "events"))]

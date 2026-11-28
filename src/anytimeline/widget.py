@@ -63,6 +63,17 @@ FILES_KEPT = 64
 _STATIC = Path(__file__).parent / "static"
 
 
+NOTE_MESSAGES = {
+    "annotate": "_annotate_from",
+    "connect": "_connect_from",
+    "measure": "_measure_from",
+    "note_end": "_note_end_from",
+    "note_change": "_note_change_from",
+    "note_remove": "_note_remove_from",
+}
+"""Messages from the plot that make or change a note, and the plot's method for each."""
+
+
 class TimelineWidget(anywidget.AnyWidget):
     """The widget that shows a plot: [`plot.widget`][anytimeline.Timeline.widget]. Its
     traits are the plot's settings; set them on the plot."""
@@ -168,18 +179,13 @@ class TimelineWidget(anywidget.AnyWidget):
             plot.undo_selection()
         elif kind == "redo":
             plot.redo_selection()
-        elif kind == "annotate":
-            plot._annotate_from(content)
-        elif kind == "connect":
-            plot._connect_from(content)
-        elif kind == "measure":
-            plot._measure_from(content)
-        elif kind == "note_end":
-            plot._note_end_from(content)
-        elif kind == "note_change":
-            plot._note_change_from(content)
-        elif kind == "note_remove":
-            plot._note_remove_from(content)
+        elif kind in NOTE_MESSAGES:
+            try:
+                getattr(plot, NOTE_MESSAGES[kind])(content)
+            except (ValueError, TypeError, KeyError) as err:
+                # a note made in the plot that the plot cannot keep: the plot says why
+                # (before, it was dropped without a word, or raised in the kernel's log)
+                self.send({"type": "notice", "text": f"Not kept: {err}"})
         elif kind == "view":
             plot._shown(content)
         elif kind == "image":
