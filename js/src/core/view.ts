@@ -980,23 +980,6 @@ export class TimelineView implements DetailView {
 
   // ------------------------------------------------------------------ layout
 
-  /** The header in one row: words on the tool buttons when they fit beside the title and
-   * the whole counts, else icons (the counts then shorten first, and a second row comes only
-   * when the title and icons do not fit). */
-  private fitHeader(width: number): void {
-    if (width === this.headerWidth && this.info.textContent === this.headerInfo) return;
-    this.headerWidth = width;
-    this.headerInfo = this.info.textContent;
-    this.toolbar.words = true;
-    const bar = this.toolbar.element.getBoundingClientRect();
-    const first = (this.titleEl.textContent ? this.titleEl : this.info).getBoundingClientRect();
-    const oneRow = bar.height < 30 && (bar.top < first.bottom || !first.height);
-    const countsWhole = this.info.scrollWidth <= this.info.clientWidth + 1;
-    if (!oneRow || !countsWhole) this.toolbar.words = false;
-  }
-
-  private headerWidth = 0;
-  private headerInfo: string | null = null;
   /** Whether the hint has shown on the first focus. */
   private hintShown = false;
 
@@ -1004,7 +987,6 @@ export class TimelineView implements DetailView {
   layout(dpr = window.devicePixelRatio || 1): void {
     const width = Math.max(120, Math.round(this.root.clientWidth || this.host.clientWidth || 600));
     const lanes = this.laneAt.length || 1;
-    this.fitHeader(width);
     const headerH = this.header.offsetHeight || 30;
     const bands = this.measureBands.head + this.measureBands.foot;
     const auto = this.axisH + bands + PAD_BOTTOM + Math.min(560, Math.max(80, this.autoRows * AUTO_LANE));

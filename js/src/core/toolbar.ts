@@ -1,5 +1,5 @@
-// The header: title, counts, and the toolbar: the tools and Time/Order (words when they fit
-// on one row, icons when not), the whole timeline, clearing the selection, full screen, and a
+// The header: title, counts, and the toolbar of icon buttons: the tools and Time/Order, the
+// whole timeline, clearing the selection, full screen, and a
 // menu (⋯) with the rest (previous view, legend, display, export, mouse and keys), each
 // with its key. The hint for the active tool shows when the tool changes and when the plot
 // first gets the focus, then fades: the pressed button and the cursor say the rest.
@@ -82,17 +82,6 @@ export const HINTS: Record<Tool, string> = {
   select: "Drag: select a box · Shift: add · Alt: remove",
   measure: "Drag: measure between edges · Shift: a free time · double-click: a bar's length",
 };
-
-/** A tool's or scale's button: its icon, and its name, shown when the toolbar has words. */
-function wordButton(icon: string, word: string, tip: string, onClick: () => void): HTMLButtonElement {
-  const b = button(icon, word, tip, onClick);
-  b.classList.add("atl-word-button");
-  const w = document.createElement("span");
-  w.className = "atl-word";
-  w.textContent = word;
-  b.append(w);
-  return b;
-}
 
 /** An entry of the ⋯ menu: its name and its key. */
 function menuItem(text: string, label: string, key: string, onClick: () => void, role = "menuitem"): HTMLButtonElement {
@@ -260,15 +249,6 @@ export class Toolbar {
     this.hintTimer = setTimeout(() => this.hint.classList.remove("atl-shown"), HINT_MS);
   }
 
-  /** Words on the tool and scale buttons, or icons only. */
-  set words(on: boolean) {
-    this.element.classList.toggle("atl-words", on);
-  }
-
-  get words(): boolean {
-    return this.element.classList.contains("atl-words");
-  }
-
   destroy(): void {
     clearTimeout(this.hintTimer);
     document.removeEventListener("pointerdown", this.closePopover, true);
@@ -287,18 +267,18 @@ export class Toolbar {
     this.toolGroup = document.createElement("div");
     this.toolGroup.className = "atl-group";
     this.toolButtons = {
-      pan: wordButton(ICONS.pan, "Pan", TOOL_TIPS.pan, () => actions.tool("pan")),
-      zoom: wordButton(ICONS.zoom, "Zoom", TOOL_TIPS.zoom, () => actions.tool("zoom")),
-      select: wordButton(ICONS.select, "Select", TOOL_TIPS.select, () => actions.tool("select")),
-      measure: wordButton(ICONS.measure, "Measure", TOOL_TIPS.measure, () => actions.tool("measure")),
+      pan: button(ICONS.pan, "Pan", TOOL_TIPS.pan, () => actions.tool("pan")),
+      zoom: button(ICONS.zoom, "Zoom", TOOL_TIPS.zoom, () => actions.tool("zoom")),
+      select: button(ICONS.select, "Select", TOOL_TIPS.select, () => actions.tool("select")),
+      measure: button(ICONS.measure, "Measure", TOOL_TIPS.measure, () => actions.tool("measure")),
     };
     this.toolGroup.append(...TOOLS.map((t) => this.toolButtons[t]));
 
     const scale = document.createElement("div");
     scale.className = "atl-group";
     this.scaleButtons = {
-      time: wordButton(ICONS.time, "Time", "Time: events at their time · key t", () => actions.xscale("time")),
-      order: wordButton(ICONS.order, "Order", "Order: events in the order they happened, evenly spaced · key t", () => actions.xscale("order")),
+      time: button(ICONS.time, "Time", "Time: events at their time · key t", () => actions.xscale("time")),
+      order: button(ICONS.order, "Order", "Order: events in the order they happened, evenly spaced · key t", () => actions.xscale("order")),
     };
     scale.append(this.scaleButtons.time, this.scaleButtons.order);
 

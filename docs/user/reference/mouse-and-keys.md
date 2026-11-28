@@ -85,8 +85,8 @@ two pinch to zoom, until you tap outside the plot.
 ## The toolbar
 
 From left to right: Pan, Zoom, Select, Measure · Time, Order · the whole timeline · Clear
-the selection (while there is one) · Full screen (f) · ⋯. The tools and Time/Order show their names when the
-plot is wide enough for them in one row with the title and counts, and icons when it is not.
+the selection (while there is one) · Full screen (f) · ⋯. When the plot is narrow, the counts beside the title shorten
+before the toolbar wraps to a second row.
 
 The ⋯ menu holds the rest, each with its key: Previous view (Backspace) · Legend (l) ·
 Display (text size, mark size, spreading, measures shown) · Export image (e: copy, download

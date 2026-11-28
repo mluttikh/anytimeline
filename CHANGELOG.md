@@ -42,8 +42,7 @@ All notable changes to anytimeline. The format follows
   (`#2775d4`, `#3987e5` on dark), and the selection's rings are in the text color instead of
   orange, so they show around marks of any color. The colors of a trace comparison come from
   the palette too: added green, removed red, slower yellow, faster blue.
-- **A quieter header.** The tools and Time/Order show their names when the plot is wide
-  enough for them in one row with the title and counts (icons when not). Previous view,
+- **A quieter header.** Previous view,
   Legend, Display, Export image and Mouse and keys move into a ⋯ menu, each with
   its key; the keys are unchanged. The counts no longer end with the renderer's name (the
   Mouse and keys panel and `plot.dev.perf` have it), and shorten before the toolbar wraps.

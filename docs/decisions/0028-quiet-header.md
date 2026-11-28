@@ -2,11 +2,10 @@
 
 - Status: **implemented**, 28 November 2026 (branch `quiet-header`). R2 of the report "What
   would make anytimeline the best timeline library" (15 November 2026), stage 1, without
-  `toolbar=`, `subtitle=` and `caption=` (a later change). Words on the tools when wide:
-  chosen by the user on 28 November 2026.
-- Changes: `toolbar.ts` (`wordButton`, `menuItem`, the ⋯ menu, `flashHint`, `HINT_MS`,
-  `words`, `menuOpen`, `closeMenus`), `icons.ts` (`more`), `view.ts` (`fitHeader`, the hint on
-  a tool change and the first focus, `toolbarMenuOpen`), `input.ts` (Esc closes the menus),
+  `toolbar=`, `subtitle=` and `caption=` (a later change). Icons only: chosen by the user on
+  28 November 2026, after words when wide were tried.
+- Changes: `toolbar.ts` (`menuItem`, the ⋯ menu, `flashHint`, `HINT_MS`, `menuOpen`,
+  `closeMenus`), `icons.ts` (`more`), `view.ts` (the hint on a tool change and the first focus, `toolbarMenuOpen`), `input.ts` (Esc closes the menus),
   `rendering.ts` (the counts without the renderer), `help.ts` (`Drawn with …`), `widget.css`;
   tests in `interaction.spec.ts`, `tips.spec.ts` and the specs that open Export or Display
   (`menu.ts`: `choose`).
@@ -18,11 +17,13 @@
   visible at the user's wish, 28 November 2026). The rest goes into ⋯: Previous
   view, Legend (a check when shown), Display…, Export image…, Mouse and keys,
   each with its key. Display and Export open under ⋯, in its place. Every key still works.
-- **Words when they fit, icons when not.** No icon for an order scale is conventional, and
-  "Measure" reads faster than a dimension line. The header measures itself (`fitHeader`, on
-  a change of width or counts): words are kept while the toolbar fits in the title's row and
-  the counts show whole; else icons. Rejected: a fixed width (a long title or many counts
-  wrap anyway); words always (they do not fit beside a title under about 700 px).
+- **Icons only, as before.** Words when the plot is wide were built and rejected: the same
+  plot then looks different in a wide window and a narrow notebook column (a reader who
+  learned "Measure" meets an icon they have not seen), filled words are the loudest thing in
+  a header meant to be quiet, and they fit beside a title only from about 720 px. Plotting
+  toolbars (Plotly, Bokeh) use icons, and the tips and the Mouse and keys panel name each.
+  Also considered: icons with "Time · Order" as words, as no icon for an order scale is
+  conventional.
 - **The counts give way first.** They take the room between title and toolbar and shorten
   with "…" before the toolbar wraps to a second row, as the hint did before.
 - **No renderer in the header.** "webgl2" is a developer's fact. It is at the foot of the

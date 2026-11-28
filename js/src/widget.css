@@ -161,21 +161,6 @@ body.vscode-high-contrast:not(.vscode-high-contrast-light) .atl-root,
 .atl-button[hidden] {
   display: none;
 }
-/* the tools and Time/Order: icons, or words when the toolbar has room (atl-words) */
-.atl-word {
-  display: none;
-}
-.atl-words .atl-word-button {
-  width: auto;
-  padding: 0 9px;
-  line-height: normal;
-}
-.atl-words .atl-word-button .atl-icon {
-  display: none;
-}
-.atl-words .atl-word-button .atl-word {
-  display: inline;
-}
 .atl-button:hover:not(:disabled) {
   border-color: var(--atl-muted);
 }

@@ -1158,23 +1158,18 @@ test.describe("touch", () => {
   });
 });
 
-test("the header: counts without the renderer, words when wide, icons when narrow", async ({ page }) => {
+test("the header: counts without the renderer, one row also when narrow", async ({ page }) => {
   await open(page, "service_time");
   const info = page.locator(".atl-info");
   await expect(info).not.toContainText("webgl2");
-  const toolbar = page.locator(".atl-toolbar");
-  await expect(toolbar).toHaveClass(/atl-words/);
-  await expect(page.locator('.atl-toolbar button[aria-label="Pan"] .atl-word')).toBeVisible();
+  await expect(page.locator('.atl-toolbar button[aria-label="Pan"] .atl-icon')).toBeVisible();
   // the header stays one row
   const header = page.locator(".atl-header");
   expect((await header.boundingBox())!.height).toBeLessThan(36);
   const width = (w: number) => page.evaluate((px) => (document.getElementById("plot")!.style.width = `${px}px`), w);
-  await width(560);
-  await expect(toolbar).not.toHaveClass(/atl-words/);
-  await expect(page.locator('.atl-toolbar button[aria-label="Pan"] .atl-icon')).toBeVisible();
-  expect((await header.boundingBox())!.height).toBeLessThan(36);
-  await width(900);
-  await expect(toolbar).toHaveClass(/atl-words/);
+  await width(560); // the counts shorten before the toolbar wraps
+  await expect.poll(async () => (await header.boundingBox())!.height).toBeLessThan(36);
+  expect(await info.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
 });
 
 test("the hint shows when the tool changes, then fades", async ({ page }) => {
