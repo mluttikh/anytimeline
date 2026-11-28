@@ -12,7 +12,7 @@
 
 import { BarLayer, decodeBars, fit } from "./bars";
 import { TimeCamera } from "./camera";
-import { GLIDE_MS, glidePath, type GlideState } from "./motion";
+import { GLIDE_MS, glidePath, type GlideState, MORPH_MARKS, MORPH_MS } from "./motion";
 import { buildHelp } from "./help";
 import { buildLegend } from "./legend";
 import { type FindAsk, Finder, type Match, reveal, revealLane, type StepAsk, stepHeld } from "./find";
@@ -487,6 +487,7 @@ export class TimelineView implements DetailView {
   /** Stop a glide: where it is (`stay`: the reader took over, with the wheel or a drag), or
    * at its end. */
   finishGlide(stay = false): void {
+    this.finishMorph();
     const g = this.gliding;
     if (!g) return;
     cancelAnimationFrame(g.frame);
@@ -496,6 +497,11 @@ export class TimelineView implements DetailView {
       this.scrollY = g.to.scrollY;
     }
     this.afterMove();
+  }
+
+  /** Whether the marks are moving between Time and Order (tests). */
+  get isMorphing(): boolean {
+    return this.morphing !== null;
   }
 
   /** Whether a glide is under way (tests). */
@@ -991,7 +997,87 @@ export class TimelineView implements DetailView {
 
   /** x positions of a layer's events on the current scale. */
   xsrc(l: Layer): Float64Array {
-    return this.xscale === "order" ? l.data.rank : l.data.time;
+    return this.morphX.get(l) ?? (this.xscale === "order" ? l.data.rank : l.data.time);
+  }
+
+  /** Between Time and Order: each event's x in this frame, in the new scale's ticks. */
+  private readonly morphX = new Map<Layer, Float64Array>();
+  private morphing: { frame: number; done: () => void } | null = null;
+
+  /** Where the events and bars are on screen now (px from the plot's left), per layer. */
+  private screenXs(): { events: Float32Array[]; bars: [Float32Array, Float32Array][] } {
+    const { left, scale } = this.camera;
+    const px = (src: Float64Array) => Float32Array.from(src, (x) => (x - left) * scale);
+    return {
+      events: this.layers.map((l) => px(this.xsrc(l))),
+      bars: this.bars.map((b) => {
+        const [s, e] = b.ends(this.xscale === "order");
+        return [px(s), px(e)];
+      }),
+    };
+  }
+
+  /** The Time / Order switch, shown: each event and bar moves from where it was on screen to
+   * where it goes, for MORPH_MS (the camera is already the new scale's). Layers sent as
+   * levels, values, notes and the axis change at once. */
+  private morphFrom(before: { events: Float32Array[]; bars: [Float32Array, Float32Array][] }): void {
+    this.finishMorph();
+    const after = this.screenXs();
+    const { left, scale } = this.camera;
+    const xs = this.layers.map((l) => new Float64Array(l.data.time.length));
+    const bs = this.bars.map((b) => ({ start: new Float64Array(b.data.count), end: new Float64Array(b.data.count), maxDur: new Float64Array(b.data.maxDur.length) }));
+    const at = (e: number) => {
+      this.layers.forEach((l, k) => {
+        const p0 = before.events[k];
+        const p1 = after.events[k];
+        const x = xs[k];
+        if (!p0 || p0.length !== x.length) return;
+        for (let i = 0; i < x.length; i++) x[i] = left + (p0[i] + (p1[i] - p0[i]) * e) / scale;
+        this.morphX.set(l, x);
+        l.dodged = null;
+      });
+      this.bars.forEach((b, k) => {
+        const m = bs[k];
+        const [s0, e0] = before.bars[k] ?? [];
+        const [s1, e1] = after.bars[k];
+        if (!s0 || s0.length !== m.start.length) return;
+        m.maxDur.fill(0);
+        for (let i = 0; i < m.start.length; i++) {
+          m.start[i] = left + (s0[i] + (s1[i] - s0[i]) * e) / scale;
+          m.end[i] = left + (e0[i] + (e1[i] - e0[i]) * e) / scale;
+          const lane = b.data.lane[i];
+          m.maxDur[lane] = Math.max(m.maxDur[lane], m.end[i] - m.start[i]);
+        }
+        b.morph = m;
+      });
+      this.rebase(true);
+      this.requestRender();
+    };
+    const done = () => {
+      this.morphX.clear();
+      for (const b of this.bars) b.morph = null;
+      for (const l of this.layers) l.dodged = null;
+      this.morphing = null;
+      this.rebase(true);
+      this.requestRender();
+    };
+    const start = performance.now();
+    const step = (now: number) => {
+      if (!this.morphing) return;
+      const t = Math.min(1, (now - start) / MORPH_MS);
+      if (t >= 1) return done();
+      at(t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2); // ease in and out: a move of its own
+      this.morphing.frame = requestAnimationFrame(step);
+    };
+    at(0);
+    this.morphing = { frame: requestAnimationFrame(step), done };
+  }
+
+  private finishMorph(): void {
+    const m = this.morphing;
+    if (!m) return;
+    cancelAnimationFrame(m.frame);
+    m.done();
   }
 
   private setLimits(): void {
@@ -1028,6 +1114,11 @@ export class TimelineView implements DetailView {
       return;
     }
     if (xscale === this.xscale) return;
+    this.finishGlide();
+    this.finishMorph();
+    // the marks move from where they are (unless jumps cut, or there are too many to move)
+    const marks = this.layers.reduce((n, l) => n + l.data.time.length, 0) + this.bars.reduce((n, b) => n + b.data.count, 0);
+    const before = this.moves() && marks <= MORPH_MARKS ? this.screenXs() : null;
     const [a, b] = [this.camera.left, this.camera.right];
     const seq = this.seq;
     this.xscale = xscale;
@@ -1046,6 +1137,7 @@ export class TimelineView implements DetailView {
     }
     for (const l of this.layers) l.dodged = null;
     this.rebase(true);
+    if (before) this.morphFrom(before);
     this.updateToolbar();
     if (fromUser) this.callbacks.onXScale?.(xscale);
     this.requestRender();

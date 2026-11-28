@@ -4,6 +4,11 @@
 /** How long a glide takes, in ms (with an ease-out). */
 export const GLIDE_MS = 200;
 
+/** How long the marks take to move between Time and Order (the switch shows what it does);
+ * and the most marks that move (more: the switch cuts, as moving them would stutter). */
+export const MORPH_MS = 450;
+export const MORPH_MARKS = 200_000;
+
 /** A view: its time range (left and span, in ticks) and how far the lanes are scrolled. */
 export interface GlideState {
   left: number;

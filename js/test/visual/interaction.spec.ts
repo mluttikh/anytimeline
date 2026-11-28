@@ -1551,3 +1551,42 @@ test("motion: jumps glide to where they go; the wheel stops a glide; reduced mot
   await page.keyboard.press("+");
   expect((await cam()).gliding).toBe(false);
 });
+
+test("motion: between Time and Order the marks move from where they were to where they go", async ({ page }) => {
+  for (const scene of ["service_time", "gantt_plan"]) {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await open(page, scene);
+    // each mark's place on screen before the switch and right after it, in one call in the
+    // page (a slow machine's round trips would let frames pass), and at the end
+    await view(page).evaluate((root: any) => {
+      root.__places = () => {
+        const v = root.__view;
+        const px = (x: number) => (x - v.camera.left) * v.camera.scale;
+        const ev = v.layers.flatMap((l: any) => Array.from(v.xsrc(l) as Float64Array, px));
+        const bars = v.bars.flatMap((b: any) => Array.from(b.ends(v.xscale === "order")[0] as Float64Array, px));
+        return [...ev, ...bars] as number[];
+      };
+    });
+    const { before, first, start } = await view(page).evaluate((root: any) => {
+      const before = root.__places();
+      root.__view.setXScale("order", true);
+      return { before, first: root.__places(), start: root.__view.isMorphing };
+    });
+    expect(start).toBe(true);
+    for (let i = 0; i < before.length; i++) expect(first[i]).toBeCloseTo(before[i], 1); // nothing jumps
+    await expect.poll(() => view(page).evaluate((root: any) => root.__view.isMorphing)).toBe(false);
+    const after: number[] = await view(page).evaluate((root: any) => root.__places());
+    expect(after.some((x, i) => Math.abs(x - before[i]) > 5)).toBe(true);
+    // a step back finishes a move under way first; with reduced motion the switch cuts
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const cut = await view(page).evaluate((root: any) => {
+      const v = root.__view;
+      v.setXScale("time", true);
+      // the marks are at their times again: nothing of a move is left
+      const events = v.layers.every((l: any) => v.xsrc(l) === l.data.time);
+      const bars = v.bars.every((b: any) => b.ends(false)[0] === b.data.start);
+      return { morphing: v.isMorphing, events, bars };
+    });
+    expect(cut).toEqual({ morphing: false, events: true, bars: true });
+  }
+});
