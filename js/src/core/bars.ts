@@ -3,7 +3,7 @@
 // plot shows which lane, with folded lanes hidden); it passes them in a BarView.
 
 import { BAR_MILESTONE, BAR_OPEN, barBox, type BarLayerDraw, FLAG_SELECTED } from "./renderers/renderer";
-import { decodeStrings, fillSolid, lowerBound, upperBound, view } from "./scene";
+import { decodeStrings, fillSolid, lowerBound, type Tint, toStep, upperBound, view } from "./scene";
 import type { BarDetail } from "./levels";
 import type { DataSource, IntervalsLayerSpec } from "./types";
 
@@ -21,6 +21,8 @@ export interface BarsData {
   kind: Uint8Array;
   color: Uint8Array;
   themeColor: boolean;
+  /** Whether `color` holds the dark steps of the default palette (see `toStep`). */
+  dark: boolean;
   progress: Float32Array | null;
   text: string[] | null;
   /** States layers: each bar's state. */
@@ -100,6 +102,7 @@ export function decodeBars(spec: IntervalsLayerSpec, source: DataSource): BarsDa
     kind: view(spec.kind, source) as Uint8Array,
     color,
     themeColor,
+    dark: false,
     progress: spec.progress ? (view(spec.progress, source) as Float32Array) : null,
     text: spec.text ? decodeStrings(spec.text, source) : null,
     states: spec.states ? decodeStrings(spec.states.values, source) : null,
@@ -129,10 +132,11 @@ export class BarLayer {
 
   constructor(
     readonly data: BarsData,
-    accent: string,
+    tint: Tint,
   ) {
     const n = data.count;
-    if (data.themeColor) fillSolid(data.color, accent, data.spec.color.alpha);
+    if (data.themeColor) fillSolid(data.color, tint.accent, data.spec.color.alpha);
+    else toStep(data, data.color, data.spec.color.steps, tint.dark);
     applyAlpha(data);
     const geom = new Float32Array(n * 4);
     const flags = new Uint8Array(n * 4);
@@ -247,9 +251,14 @@ export class BarLayer {
     return this.real;
   }
 
-  recolor(accent: string): void {
-    if (!this.data.themeColor) return;
-    fillSolid(this.data.color, accent, this.data.spec.color.alpha);
+  /** Colors for the theme: its accent (a layer in the theme's color), else the palette's
+   * step for its background. */
+  recolor(tint: Tint): void {
+    if (!this.data.themeColor) {
+      if (toStep(this.data, this.data.color, this.data.spec.color.steps, tint.dark)) this.draw.color.version++;
+      return;
+    }
+    fillSolid(this.data.color, tint.accent, this.data.spec.color.alpha);
     applyAlpha(this.data);
     this.draw.color.version++;
   }

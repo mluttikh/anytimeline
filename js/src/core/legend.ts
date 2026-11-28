@@ -1,7 +1,7 @@
 // The legend: colors, symbols and sizes of each layer, as HTML from the spec alone.
 
 import { fmtNumber } from "./time";
-import { SYMBOLS } from "./scene";
+import { stepped, SYMBOLS, type Tint } from "./scene";
 import type { LayerSpec } from "./types";
 import { tracePath } from "./renderers/symbols";
 
@@ -76,7 +76,9 @@ class PathRecorder {
   }
 }
 
-export function buildLegend(layers: LayerSpec[], themeColor: string): HTMLElement | null {
+/** The legend of the layers, in the theme's colors (`tint`: its accent, and its background's
+ * step of the default palette). */
+export function buildLegend(layers: LayerSpec[], tint: Tint): HTMLElement | null {
   const root = el("div", "atl-legend");
   let any = false;
   for (const layer of layers) {
@@ -88,7 +90,8 @@ export function buildLegend(layers: LayerSpec[], themeColor: string): HTMLElemen
       const symbol = layer.type === "events" ? (layer.symbol.values ? "circle" : (layer.symbol.value ?? "circle")) : null;
       for (const item of color.items.slice(0, MAX_ITEMS)) {
         const row = el("div", "atl-legend-row");
-        const icon = symbol ? symbolIcon(symbol, item.color) : layer.type === "values" ? lineIcon(item.color) : barIcon(item.color);
+        const c = stepped(item.color, layer.color.steps, tint.dark);
+        const icon = symbol ? symbolIcon(symbol, c) : layer.type === "values" ? lineIcon(c) : barIcon(c);
         row.append(icon, el("span", "", item.label));
         block.append(row);
       }
@@ -115,7 +118,7 @@ export function buildLegend(layers: LayerSpec[], themeColor: string): HTMLElemen
     if (sym) {
       const block = el("div", "atl-legend-block");
       if (sym.title) block.append(el("div", "atl-legend-title", sym.title));
-      const ink = layer.color.rgba ? "var(--atl-muted)" : layer.color.solid && layer.color.solid !== "theme" ? layer.color.solid : themeColor;
+      const ink = layer.color.rgba ? "var(--atl-muted)" : layer.color.solid && layer.color.solid !== "theme" ? layer.color.solid : tint.accent;
       for (const item of sym.items.slice(0, MAX_ITEMS)) {
         const row = el("div", "atl-legend-row");
         row.append(symbolIcon(item.symbol, ink), el("span", "", item.label));
