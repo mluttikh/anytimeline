@@ -171,6 +171,8 @@ class Timeline:
     Args:
         height: Height in pixels; 0 sizes the plot to its lanes (at most 640 px).
         title: Shown above the plot.
+        subtitle: A line under the title: what the plot shows, for whom, from when.
+        caption: A line under the plot: its source, a note, how to read it.
         xscale: ``"time"`` (events at their time) or ``"order"`` (events by the order in
             which they happened, evenly spaced).
         timezone: Time zone to show datetimes in (an IANA name such as
@@ -215,6 +217,10 @@ class Timeline:
     """Height in pixels; 0 sizes the plot to its lanes."""
     title: str = setting("", text)
     """Shown above the plot."""
+    subtitle: str = setting("", text)
+    """A line under the title (in images too)."""
+    caption: str = setting("", text)
+    """A line under the plot: its source, a note (in images too)."""
     xscale: XScale = setting("time", one_of(XSCALES))
     """``"time"`` or ``"order"``; also the Time / Order switch in the plot."""
     renderer: Renderer = setting("auto", one_of(RENDERERS))
@@ -309,6 +315,8 @@ class Timeline:
         *,
         height: int = 0,
         title: str = "",
+        subtitle: str = "",
+        caption: str = "",
         xscale: XScale = "time",
         timezone: str | None = None,
         time_unit: str | None = None,
@@ -333,6 +341,8 @@ class Timeline:
         given = {
             "height": height,
             "title": title,
+            "subtitle": subtitle,
+            "caption": caption,
             "xscale": xscale,
             "timezone": timezone,
             "lane_order": lane_order,

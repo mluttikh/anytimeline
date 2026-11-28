@@ -392,3 +392,14 @@ def test_toolbar_shown_on_hover_none_or_some_buttons(tmp_path):
     # a default for every plot
     with defaults(plot={"toolbar": False}):
         assert Timeline().toolbar is False
+
+
+def test_subtitle_and_caption_reach_the_widget_and_pages(tmp_path):
+    _, plot = plot_of_log()
+    plot.subtitle = "Requests on 12 October"
+    plot.caption = "Source: gateway logs"
+    assert (plot.widget.subtitle, plot.widget.caption) == (plot.subtitle, plot.caption)
+    payload = payload_of(plot.save_html(tmp_path / "plot.html").read_text())
+    assert (payload["subtitle"], payload["caption"]) == (plot.subtitle, plot.caption)
+    with pytest.raises(TypeError, match="caption"):
+        plot.caption = 3

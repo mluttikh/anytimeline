@@ -520,7 +520,7 @@ export function progressTint(rgb: readonly number[], bg: readonly number[]): num
 
 /** `text`, cut with … to fit `width` px; "" when it does not fit and fewer than `MIN_CUT`
  * letters and … would. */
-function fit(ctx: CanvasRenderingContext2D, text: string, width: number): string {
+export function fit(ctx: CanvasRenderingContext2D, text: string, width: number): string {
   if (ctx.measureText(text).width <= width) return text;
   let lo = 0;
   let hi = text.length;
