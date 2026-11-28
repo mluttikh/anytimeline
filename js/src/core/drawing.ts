@@ -7,7 +7,7 @@ import { clusterHidden, levelOffset, levelsFor, placeStems, type StemItem, type 
 import type { ValueView } from "./values";
 import { lowerBound, parseHex, upperBound } from "./scene";
 import { fmtNumber, TimeAxis } from "./time";
-import { type Box, ellipsize, fontFamily, GAP_PX, isStems, LABEL_BUDGET, lowerBoundBy, MIN_BOX } from "./common";
+import { type Box, ellipsize, fillTabular, fontFamily, tabularWidth, GAP_PX, isStems, LABEL_BUDGET, lowerBoundBy, MIN_BOX } from "./common";
 import * as folding from "./folding";
 import type { TimelineView } from "./view";
 
@@ -39,23 +39,27 @@ export function drawAxis(view: TimelineView, ctx: CanvasRenderingContext2D, plot
   ctx.beginPath();
   ctx.rect(plot.x, 0, plot.w, view.axisH);
   ctx.clip();
-  ctx.font = view.font(-1);
-  ctx.fillStyle = view.theme.text;
   ctx.textBaseline = "alphabetic";
   ctx.textAlign = "center";
   ctx.beginPath();
   let lastEnd = -Infinity;
+  // a tick at a larger unit's start (midnight, the 1st, January) stands out: in the text
+  // color and medium weight; the others are muted
+  const larger = new Set(ticks.context.map((c) => c.x));
   for (const t of ticks.minor) {
     const x = plot.x + view.camera.toPx(t.x);
     ctx.moveTo(Math.round(x) + 0.5, view.axisH - 5);
     ctx.lineTo(Math.round(x) + 0.5, view.axisH);
-    const w = ctx.measureText(t.label).width;
+    const major = larger.has(t.x);
+    ctx.font = major ? `500 ${Math.max(6, view.fs - 1)}px ${fontFamily}` : view.font(-1);
+    const w = tabularWidth(ctx, t.label);
     // a label is shown whole: at the edges it moves inward, as long as it still covers its
     // tick; a tick off the plot gets no label
     if (x < plot.x || x > plot.x + plot.w) continue;
     const cx = Math.min(plot.x + plot.w - w / 2, Math.max(plot.x + w / 2, x));
     if (cx - w / 2 > lastEnd + 6) {
-      ctx.fillText(t.label, cx, view.axisH - Math.round(view.fs * 0.75));
+      ctx.fillStyle = major ? view.theme.text : view.theme.muted;
+      fillTabular(ctx, t.label, cx, view.axisH - Math.round(view.fs * 0.75));
       lastEnd = cx + w / 2;
     }
   }
@@ -66,15 +70,15 @@ export function drawAxis(view: TimelineView, ctx: CanvasRenderingContext2D, plot
   ctx.fillStyle = view.theme.muted;
   ctx.textAlign = "left";
   const y = Math.round(view.fs * 1.25);
-  let pinnedEnd = plot.x + 4 + ctx.measureText(ticks.pinned).width;
+  let pinnedEnd = plot.x + 4 + tabularWidth(ctx, ticks.pinned);
   const firstBoundary = ticks.context.length ? plot.x + view.camera.toPx(ticks.context[0].x) : Infinity;
-  if (ticks.pinned && firstBoundary > pinnedEnd + 8) ctx.fillText(ticks.pinned, plot.x + 4, y);
+  if (ticks.pinned && firstBoundary > pinnedEnd + 8) fillTabular(ctx, ticks.pinned, plot.x + 4, y);
   else pinnedEnd = -Infinity;
   for (const c of ticks.context) {
     const x = plot.x + view.camera.toPx(c.x);
     ctx.fillRect(Math.round(x), 4, 1, Math.round(view.fs * 1.17));
     // whole or not at all: "Nove" at the right edge reads as a word of its own
-    if (x + 4 + ctx.measureText(c.label).width <= plot.x + plot.w) ctx.fillText(c.label, x + 4, y);
+    if (x + 4 + tabularWidth(ctx, c.label) <= plot.x + plot.w) fillTabular(ctx, c.label, x + 4, y);
   }
   ctx.restore();
 }

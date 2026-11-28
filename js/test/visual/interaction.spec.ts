@@ -1384,3 +1384,33 @@ test("the plot is a figure named by its title and described by what it shows", a
   });
   await expect(page.locator(".atl-description")).toHaveText("Nine tasks from September to November.");
 });
+
+test("finish: a keyboard focus ring in the accent color; tabular digits in tooltips and counts", async ({ page, browserName }) => {
+  await open(page, "service_time");
+  const root = page.locator(".atl-root");
+  // a click focuses the plot quietly (its 1 px border); the keyboard shows the accent ring
+  await page.locator(".atl-stage").click({ position: { x: 300, y: 120 } });
+  const shadow = () => root.evaluate((el) => getComputedStyle(el).boxShadow);
+  const accent = await root.evaluate((el) => {
+    const probe = document.createElement("span");
+    probe.style.color = getComputedStyle(el).getPropertyValue("--atl-accent");
+    el.append(probe);
+    const c = getComputedStyle(probe).color;
+    probe.remove();
+    return c;
+  });
+  expect(await shadow()).not.toContain(accent);
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  // Tab in Chromium; elsewhere focus and a key (WebKit's Tab skips all but links and fields
+  // on macOS; Firefox's goes on from where the focus was, inside the plot)
+  if (browserName !== "chromium") {
+    await root.focus();
+    await page.keyboard.press("Shift");
+  } else await page.keyboard.press("Tab");
+  await expect(root).toBeFocused();
+  expect(await shadow()).toContain(accent);
+  expect(await shadow()).toContain("2px");
+  for (const sel of [".atl-tooltip", ".atl-info"]) {
+    expect(await page.locator(sel).evaluate((el) => getComputedStyle(el).fontVariantNumeric)).toBe("tabular-nums");
+  }
+});
