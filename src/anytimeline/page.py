@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from anytimeline import tooltips
+from anytimeline.layers import common
 
 if TYPE_CHECKING:
     from anytimeline.plot import Timeline
@@ -171,6 +172,7 @@ def data(plot: Timeline) -> str:
         "overview": plot.overview,
         "toolbar": plot.toolbar,
         "hover": plot.hover,
+        "card": plot.card,
         "animate": plot.animate,
         "hidden": plot.hidden,
         "shown": plot.shown,
@@ -198,14 +200,21 @@ def tooltip_tables(plot: Timeline) -> dict[str, dict[str, Any]]:
     TOOLTIP_CELLS."""
     out: dict[str, dict[str, Any]] = {}
     for name, rec in plot._layers.items():
-        if not rec.tooltip or len(rec.perm) * len(rec.tooltip) > TOOLTIP_CELLS:
+        if len(rec.perm) * max(1, len(rec.tooltip)) > TOOLTIP_CELLS:
+            continue
+        if not rec.tooltip and not getattr(rec, "href", None):
             continue
         template = getattr(rec, "tooltip_template", None)
+        href = getattr(rec, "href", None)
+        links = None
+        if href and len(rec.perm) <= TOOLTIP_CELLS:
+            links = common.texts(plot._tables[name], href, rec.rows[rec.perm])
         if template is not None:
             out[name] = {
                 "columns": [""],
                 "values": [[tooltips.rows(rec.tooltip, template, int(p))[0][1] for p in rec.perm]],
                 "numbers": [False],
+                **({"href": links} if links is not None else {}),
             }
             continue
         cells = [[tooltips.cell(v) for v in values[rec.perm]] for values in rec.tooltip.values()]
@@ -213,6 +222,7 @@ def tooltip_tables(plot: Timeline) -> dict[str, dict[str, Any]]:
             "columns": list(rec.tooltip),
             "values": [[text for text, _ in column] for column in cells],
             "numbers": [bool(column) and all(n or t == "–" for t, n in column) for column in cells],
+            **({"href": links} if links is not None else {}),
         }
     return out
 

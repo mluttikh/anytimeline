@@ -6,6 +6,7 @@ import * as drawing from "./drawing";
 import * as picking from "./picking";
 import * as measure from "./measure";
 import * as overviewStrip from "./overview";
+import { closeCard, openCard } from "./card";
 import { askText, markOf, type MeasureLabel, type MeasurePlace, type NoteMeasure } from "./notes";
 import type { MenuItem, TimelineView } from "./view";
 
@@ -481,7 +482,12 @@ export function click(view: TimelineView, p: { x: number; y: number }, e: MouseE
   }
   const selecting = view.selectionMode !== "none";
   const hit = picking.pick(view, p.x, p.y);
-  if (view.tool !== "zoom") view.reportPoint("click", hit, e, p); // Timeline.on_click
+  if (view.tool !== "zoom") {
+    view.reportPoint("click", hit, e, p); // Timeline.on_click
+    // the mark's card; a click on empty space closes it
+    if (hit) openCard(view, hit, p);
+    else closeCard(view);
+  }
   // a bin of a layer sent as levels: a bin of one event is that event; selecting another
   // selects the events in it
   const bins = hit?.bin ? view.layers[hit.layer]?.detail?.shown : null;
@@ -709,6 +715,7 @@ export function key(view: TimelineView, e: KeyboardEvent): void {
         view.closeMenus();
         view.root.focus({ preventScroll: true });
       } else if (view.helpEl) view.toggleHelp();
+      else if (view.card) closeCard(view);
       else if (view.drag) cancelDrag(view);
       else if (view.annotating || view.connectFrom || view.measureDraft) {
         view.annotating = false;

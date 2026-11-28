@@ -39,6 +39,7 @@ import * as folding from "./folding";
 import * as rendering from "./rendering";
 import * as drawing from "./drawing";
 import * as overviewStrip from "./overview";
+import { closeCard, type CardAnswer, type CardState } from "./card";
 import * as picking from "./picking";
 import * as input from "./input";
 
@@ -73,6 +74,8 @@ export interface ViewCallbacks {
   onXScale?: (xscale: XScale) => void;
   /** Tooltip columns of one event: [name, value] rows. */
   onTooltip?: (layer: string, index: number) => Promise<string[][]>;
+  /** Every column of a mark's row and its link, for its card. */
+  onCard?: (layer: string, index: number) => Promise<CardAnswer>;
   /** What a bin of a layer sent as levels holds (rows of category and count). */
   onBinTooltip?: (layer: string, scale: XScale, lane: number, range: [number, number]) => Promise<string[][]>;
   /** A window of a layer sent as levels (Python serves them; without, the levels are all). */
@@ -241,6 +244,9 @@ export class TimelineView implements DetailView {
   bars: BarLayer[] = [];
   values: ValueLayer[] = [];
   hoverEnabled = true;
+  /** The card a click left open (card.ts), and whether clicks leave one. */
+  card: CardState | null = null;
+  cardOn = true;
   selectionMode = "multiple";
   private showLegend = true;
   /** Where the legend goes (Timeline.legend): "auto" is right of the plot when it leaves the
@@ -463,6 +469,12 @@ export class TimelineView implements DetailView {
   setHover(on: boolean): void {
     this.hoverEnabled = on;
     if (!on) picking.setHovered(this, null);
+  }
+
+  /** A click on a mark leaves its card (Timeline.card). */
+  setCard(on: boolean): void {
+    this.cardOn = on;
+    if (!on) closeCard(this);
   }
 
   // ------------------------------------------------------------------ motion
@@ -853,6 +865,7 @@ export class TimelineView implements DetailView {
 
   async setSpec(spec: SceneSpec, source: DataSource): Promise<void> {
     const token = ++this.loadToken;
+    closeCard(this); // its mark may be gone
     this.specVersion++;
     const t0 = performance.now();
     const ids = specBufferIds(spec);

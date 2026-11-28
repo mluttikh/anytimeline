@@ -16,7 +16,9 @@ it (``Timeline._set(..., shown=True)``).
   asks again with ``{"type": "need", "ids", "files": false}``, and the buffers come as
   messages from then on.
 * ``{"type": "tooltip", "request", "layer", "index"}`` asks for the tooltip columns of one
-  event; Python answers ``{"type": "answer", "request", "rows"}``.
+  event; Python answers ``{"type": "answer", "request", "rows"}``. ``{"type": "card", ...}``
+  asks for every column of its row and its link: ``{"type": "answer", "request", "rows",
+  "href"}``.
 * ``{"type": "window", "request", "layer", "scale", "range", "k"}`` asks for a window of a
   layer sent as levels: its marks in a range (``k`` null), or its bins of level ``k`` there;
   Python answers ``{"type": "answer", "request", "spec", "range", ...}``, whose buffers the
@@ -93,6 +95,7 @@ class TimelineWidget(anywidget.AnyWidget):
     _description = traitlets.Unicode("").tag(sync=True)
     xscale = traitlets.Unicode("time").tag(sync=True)
     hover = traitlets.Bool(True).tag(sync=True)
+    card = traitlets.Bool(True).tag(sync=True)
     animate = traitlets.Bool(True).tag(sync=True)
     legend = traitlets.Any(True).tag(sync=True)
     legend_counts = traitlets.Bool(False).tag(sync=True)
@@ -149,6 +152,13 @@ class TimelineWidget(anywidget.AnyWidget):
                 self._send_buffer(str(buffer_id))
         elif kind == "fetched":
             self._drop_file(str(content.get("file")))
+        elif kind == "card":
+            answer = {"type": "answer", "request": content.get("request")}
+            try:
+                answer.update(plot._card(str(content.get("layer")), int(content["index"])))
+            except Exception as err:  # the card shows what the browser has
+                answer["error"] = str(err)
+            self.send(answer)
         elif kind == "tooltip":
             answer: dict[str, Any] = {"type": "answer", "request": content.get("request")}
             try:

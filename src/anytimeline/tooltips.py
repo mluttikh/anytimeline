@@ -62,7 +62,15 @@ def cell(value: Any) -> tuple[str, bool]:
     if isinstance(value, dt.timedelta):
         return ax.format_duration(value.total_seconds() * 1e9, 0), True
     if isinstance(value, np.datetime64):
-        return ("–", False) if np.isnat(value) else (str(value).replace("T", " "), False)
+        if np.isnat(value):
+            return "–", False
+        text = str(value).replace("T", " ")
+        if "." in text:  # the fraction to the last group of three that is not zeros
+            whole, frac = text.split(".", 1)
+            while frac.endswith("000"):
+                frac = frac[:-3]
+            text = f"{whole}.{frac}" if frac else whole
+        return text, False
     if isinstance(value, int | np.integer):
         return ax.fmt_number(float(value)), True
     if isinstance(value, float | np.floating):

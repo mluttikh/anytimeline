@@ -2072,3 +2072,64 @@ test("tooltips: the first waits a moment, the next mark's comes at once", async 
   // the time is as precise as the view tells apart: whole seconds over an hour
   await expect(tip.locator(".atl-tip-row", { hasText: "time" })).toHaveText(/\d\d:\d\d:\d\d UTC$/);
 });
+
+test("card: a click leaves a mark's details, which follow it, copy, link, and close", async ({ page, browserName }) => {
+  await open(page, "service_time");
+  const card = page.locator(".atl-card");
+  const a = await eventAt(page, 0, 3);
+  await page.mouse.click(a.x, a.y);
+  await expect(card).toBeVisible();
+  // what the browser has, with every digit, then Python's columns and the link
+  await expect(card.locator(".atl-tip-title")).toHaveText("gateway");
+  await expect(card.locator(".atl-tip-row", { hasText: "time" })).toHaveText(/:\d\d\.\d{3}\s\d{3} UTC$/);
+  await expect(card.locator(".atl-tip-row.atl-tip-num", { hasText: "bytes" })).toHaveText(/1 234 567/);
+  await expect(card.locator(".atl-card-link")).toHaveAttribute("href", /^https:\/\/example\.com\/row\/\d+$/);
+  await expect(card.locator(".atl-card-link")).toHaveAttribute("rel", "noopener noreferrer");
+  expect(await card.evaluate((e) => getComputedStyle(e).userSelect)).toBe("text");
+  // no tooltip over the card's own mark
+  await page.mouse.move(a.x + 1, a.y);
+  await page.waitForTimeout(300);
+  await expect(page.locator(".atl-tooltip.atl-show")).toHaveCount(0);
+  await page.locator(".atl-root").screenshot({ path: "test-results/shots/card.png" });
+  // the view pans: the card goes with its mark
+  const before = (await card.boundingBox())!;
+  await view(page).evaluate((root: any) => {
+    const v = root.__view;
+    v.camera.pan(40); // the marks move 40 px right
+    v.afterMove();
+  });
+  await expect.poll(async () => (await card.boundingBox())!.x).toBeCloseTo(before.x + 40, -1);
+  // Copy: name and value per row, a tab between
+  if (browserName === "chromium") {
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    await card.locator(".atl-card-copy").click();
+    await expect(card.locator(".atl-card-copy")).toHaveText("Copied");
+    const text = await page.evaluate(() => navigator.clipboard.readText());
+    expect(text.split("\n")[0]).toBe("gateway");
+    expect(text).toContain("bytes\t1 234 567");
+  }
+  // Escape closes it
+  await view(page).focus();
+  await page.keyboard.press("Escape");
+  await expect(card).toHaveCount(0);
+  // its ×, and a click on empty space
+  const b = await eventAt(page, 0, 40);
+  await page.mouse.click(b.x, b.y);
+  await expect(card).toBeVisible();
+  await card.locator(".atl-card-close").click();
+  await expect(card).toHaveCount(0);
+  await page.mouse.click(b.x, b.y);
+  await expect(card).toBeVisible();
+  const box = await stageBox(page);
+  const plot = await view(page).evaluate((root: any) => root.__view.plot());
+  await page.mouse.click(box.x + plot.x + plot.w - 3, box.y + plot.y + plot.h - 3);
+  await expect(card).toHaveCount(0);
+  // card=False: clicks leave none
+  await page.evaluate(() => {
+    (window as any).__model.state.card = false;
+    (window as any).__model.emit("change:card");
+  });
+  await page.mouse.click(b.x, b.y);
+  await page.waitForTimeout(100);
+  await expect(card).toHaveCount(0);
+});
