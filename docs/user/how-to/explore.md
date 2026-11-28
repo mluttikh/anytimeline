@@ -132,6 +132,12 @@ one end and <kbd>m</kbd> again at the other measures too, <kbd>M</kbd> measures 
 the pointer, and <kbd>&gt;</kbd> <kbd>&lt;</kbd> move the newest measure's second end to the
 next or previous edge in its lane.
 
+Data with an order and no times (`time=None, order=...`) has no time between marks, only
+steps: there a measure goes from mark to mark (each end the nearest mark in sight, also with
+<kbd>Shift</kbd>) and counts the events between ("2 events"). Annotations need times, so
+<kbd>a</kbd> says so; <kbd>c</kbd> connects two marks. A note the plot cannot keep is not
+dropped silently: the plot says why.
+
 Hover a measure's time for both ends' times and the time between, exactly. Click it to select
 it: drag its ends to other edges, press <kbd>Delete</kbd> to remove it, or use its menu.
 
