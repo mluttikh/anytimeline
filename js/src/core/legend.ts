@@ -82,6 +82,26 @@ class PathRecorder {
   }
 }
 
+/** A search box for a legend of many categories: what is typed lists the entries that match
+ * (`list`); Escape empties it. Its keys are not the plot's. */
+function searchBox(title: string, n: number, list: (query: string) => void): HTMLInputElement {
+  const input = el("input", "atl-legend-search");
+  input.type = "search";
+  input.placeholder = `Find among ${fmtNumber(n)}`;
+  input.setAttribute("aria-label", `Find a category of ${title}`);
+  input.spellcheck = false;
+  input.addEventListener("input", () => list(input.value));
+  input.addEventListener("pointerdown", (e) => e.stopPropagation());
+  input.addEventListener("keydown", (e) => {
+    e.stopPropagation(); // typing is not the plot's keys
+    if (e.key === "Escape" && input.value) {
+      input.value = "";
+      list("");
+    }
+  });
+  return input;
+}
+
 /** What a click on a category does: hide or show it (`toggle`), or show only it (`only`). */
 export type LegendAct = (title: string, label: string, how: "toggle" | "only") => void;
 
@@ -130,15 +150,23 @@ function hideable(row: HTMLElement, title: string, label: string, hidden: boolea
 export interface LegendOptions {
   act?: LegendAct;
   hover?: LegendHover;
-  hidden?: Hidden;
+  /** What is hidden now (read when rows are made, as a search makes them later). */
+  hidden?: () => Hidden;
   counts?: boolean;
+  /** A search changed the entries shown (the legend's size with them). */
+  changed?: () => void;
+}
+
+/** Whether a label matches what was typed in a legend's search box (any part, any case). */
+export function matches(label: string, query: string): boolean {
+  return label.toLowerCase().includes(query.trim().toLowerCase());
 }
 
 /** The legend of the layers, in the theme's colors (`tint`: its accent, and its background's
  * step of the default palette). As a column right of the plot or a band above or below it,
  * which the view sets with a class (`atl-legend-column`, `atl-legend-band`). */
 export function buildLegend(layers: LayerSpec[], tint: Tint, opts: LegendOptions = {}): HTMLElement | null {
-  const { act, hover, hidden = {}, counts = false } = opts;
+  const { act, hover, hidden = (): Hidden => ({}), counts = false, changed } = opts;
   const root = el("div", "atl-legend");
   let any = false;
   for (const layer of layers) {
@@ -148,17 +176,35 @@ export function buildLegend(layers: LayerSpec[], tint: Tint, opts: LegendOptions
       const block = el("div", "atl-legend-block");
       if (color.title) block.append(el("div", "atl-legend-title", color.title));
       const symbol = layer.type === "events" ? (layer.symbol.values ? "circle" : (layer.symbol.value ?? "circle")) : null;
-      const off = new Set(color.hideable ? (hidden[color.title] ?? []) : []);
-      for (const item of color.items.slice(0, MAX_ITEMS)) {
-        const row = el("div", off.has(item.label) ? "atl-legend-row atl-legend-off" : "atl-legend-row");
+      const row = (item: (typeof color.items)[number], off: Set<string>): HTMLElement => {
+        const r = el("div", off.has(item.label) ? "atl-legend-row atl-legend-off" : "atl-legend-row");
         const c = stepped(item.color, layer.color.steps, tint.dark);
         const icon = symbol ? symbolIcon(symbol, c) : layer.type === "values" ? lineIcon(c) : barIcon(c);
-        row.append(icon, el("span", "", item.label));
-        if (counts && item.count !== undefined) row.append(el("span", "atl-legend-count", fmtNumber(item.count)));
-        if (act && color.hideable) hideable(row, color.title, item.label, off.has(item.label), act, hover);
-        block.append(row);
-      }
-      if (color.items.length > MAX_ITEMS) block.append(el("div", "atl-legend-more", `+${color.items.length - MAX_ITEMS} more`));
+        r.append(icon, el("span", "", item.label));
+        if (counts && item.count !== undefined) r.append(el("span", "atl-legend-count", fmtNumber(item.count)));
+        if (act && color.hideable) hideable(r, color.title, item.label, off.has(item.label), act, hover);
+        return r;
+      };
+      // the first MAX_ITEMS entries matching the search (all: none typed), then how many more
+      let shown: HTMLElement[] = [];
+      const list = (query: string) => {
+        for (const e of shown) e.remove();
+        const off = new Set(color.hideable ? (hidden()[color.title] ?? []) : []);
+        const found = query ? color.items.filter((it) => matches(it.label, query)) : color.items;
+        shown = found.slice(0, MAX_ITEMS).map((it) => row(it, off));
+        if (found.length > MAX_ITEMS) shown.push(el("div", "atl-legend-more", `+${found.length - MAX_ITEMS} more`));
+        else if (!found.length) shown.push(el("div", "atl-legend-more", "No match"));
+        block.append(...shown);
+      };
+      // many categories: a search box finds the others
+      if (color.items.length > MAX_ITEMS)
+        block.append(
+          searchBox(color.title || layer.name, color.items.length, (q) => {
+            list(q);
+            changed?.();
+          }),
+        );
+      list("");
       blocks.push(block);
     } else if (color?.kind === "continuous") {
       const block = el("div", "atl-legend-block");

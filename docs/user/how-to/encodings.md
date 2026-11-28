@@ -115,6 +115,10 @@ A band does not take the plot's height: the plot grows by it, as it does for a c
 (within `height=`, the lanes give it the room). The key `l` and the ⋯ menu hide the legend
 and show it again in its place.
 
+A color of more than 16 categories lists the first 16 and how many more there are, with a
+search box under its title: type part of a name to list the categories that match, and
+click one to hide it as any other. Escape empties the box. Pictures list the first 16.
+
 `legend_counts=True` writes each category's count beside its entry:
 
 ```python
