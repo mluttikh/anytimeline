@@ -1237,3 +1237,35 @@ test("toolbar=: some buttons, none (the keys still work), or shown on hover", as
   await set(true);
   expect(await visible()).toContain("More");
 });
+
+test("a subtitle under the title and a caption under the plot; a set height stays the whole plot's", async ({ page }) => {
+  await open(page, "service_time");
+  const set = (name: string, value: unknown) =>
+    page.evaluate(([n, v]) => {
+      (window as any).__model.state[n as string] = v;
+      (window as any).__model.emit(`change:${n}`);
+    }, [name, value] as const);
+  await set("height", 420);
+  const root = view(page);
+  const height = async () => (await root.boundingBox())!.height;
+  expect(await height()).toBeCloseTo(420, 0);
+  await expect(page.locator(".atl-subtitle")).toBeHidden();
+  await set("subtitle", "Requests on 12 October");
+  await set("caption", "Source: gateway logs");
+  const sub = (await page.locator(".atl-subtitle").boundingBox())!;
+  const title = (await page.locator(".atl-title").boundingBox())!;
+  expect(sub.y).toBeGreaterThanOrEqual(title.y + title.height - 4); // its own row
+  const stage = (await page.locator(".atl-stage").boundingBox())!;
+  const caption = (await page.locator(".atl-caption").boundingBox())!;
+  expect(caption.y).toBeGreaterThanOrEqual(stage.y + stage.height - 1);
+  await expect(page.locator(".atl-caption")).toHaveText("Source: gateway logs");
+  expect(await height()).toBeCloseTo(420, 0);
+  const ids = await root.getAttribute("aria-describedby");
+  expect(ids?.split(" ")).toHaveLength(2);
+  // Python's SVG is asked for the picture's whole height: the stage and the three bands
+  const asked = await root.evaluate((r: any) => ({ req: r.__view.figureRequest(), h: r.__view.height, fs: r.__view.fs }));
+  expect(asked.req.height).toBe(asked.h + Math.round(asked.fs * 2.4) + Math.round(asked.fs * 1.7) + Math.round(asked.fs * 2.2));
+  await set("caption", "");
+  await expect(page.locator(".atl-caption")).toBeHidden();
+  expect(await height()).toBeCloseTo(420, 0);
+});

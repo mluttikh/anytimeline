@@ -76,6 +76,22 @@ body.vscode-high-contrast:not(.vscode-high-contrast-light) .atl-root,
   text-overflow: ellipsis;
 }
 /* the counts give way first: they shorten (with an ellipsis) before the toolbar wraps */
+/* subtitle=: its own row under the title (flex-basis 100%); caption=: a line under the plot */
+.atl-subtitle {
+  flex: 0 0 100%;
+  order: 1;
+  margin-top: -4px;
+  color: var(--atl-muted);
+}
+.atl-caption {
+  padding: 2px 10px 6px;
+  color: var(--atl-muted);
+  font-size: 0.92em;
+}
+.atl-subtitle[hidden],
+.atl-caption[hidden] {
+  display: none;
+}
 .atl-info {
   color: var(--atl-muted);
   white-space: nowrap;

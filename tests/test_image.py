@@ -227,3 +227,40 @@ def test_a_milestone_at_the_right_edge_keeps_its_name_on_its_left() -> None:
     middle = float(top.group(1))
     end = float(label.get("x", "0")) + image.text_width("Release", 11)
     assert end <= middle  # left of the diamond: right of it there is no room
+
+
+def test_subtitle_and_caption_in_pictures() -> None:
+    plan = {
+        "task": ["Build", "Test"],
+        "start": np.array(["2026-09-01", "2026-09-20"], dtype="datetime64[D]"),
+        "end": np.array(["2026-09-25", "2026-09-30"], dtype="datetime64[D]"),
+    }
+    plain = gantt(plan, title="Plan", height=300).to_svg(width=600)
+    chart = gantt(
+        plan, title="Plan", subtitle="Release 2.0", caption="Source: the tracker", height=300
+    )
+    svg = chart.to_svg(width=600)
+    root = parse(svg)
+    words = texts(root)
+    assert "Release 2.0" in words
+    assert "Source: the tracker" in words
+    assert "<desc>Release 2.0 Source: the tracker</desc>" in svg
+    # height= is the whole picture's: the plot gives the subtitle and caption their room
+    assert root.get("height") == parse(plain).get("height") == "300"
+    _, sub_h, cap_h = image.bands(12, "Plan", "Release 2.0", "Source: the tracker")
+    shift = re.search(r'<g transform="translate\(0 (\d+)\)">', svg)
+    assert shift is not None
+    assert int(shift.group(1)) == image.bands(12, "Plan", "", "")[0] + sub_h
+    caption = next(e for e in root.iter(f"{SVG}text") if e.text == "Source: the tracker")
+    assert 300 - cap_h < float(caption.get("y", "0")) < 300
+    # sized to its lanes (height 0): taller by the two bands
+    auto = gantt(plan, title="Plan", subtitle="Release 2.0", caption="Source: the tracker")
+    plain_auto = gantt(plan, title="Plan")
+    grow = int(parse(auto.to_svg(width=600)).get("height", "0")) - int(
+        parse(plain_auto.to_svg(width=600)).get("height", "0")
+    )
+    assert grow == sub_h + cap_h
+    # a caption too long for one line is cut with …
+    chart.caption = "word " * 200
+    cut = [w for w in texts(parse(chart.to_svg(width=600))) if w.startswith("word")]
+    assert cut[0].endswith("…")

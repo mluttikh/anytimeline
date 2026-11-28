@@ -144,6 +144,16 @@ INK_DARK, INK_LIGHT = "#1b2430", "#ffffff"
 """Text on bars: dark, or white (``INK_DARK``, ``INK_LIGHT``)."""
 
 
+def bands(fs: float, title: str, subtitle: str, caption: str) -> tuple[int, int, int]:
+    """The heights of the title's, the subtitle's and the caption's bands, each 0 without its
+    text (the browser's ``bands``)."""
+    return (
+        ax.js_round(fs * 2.4) if title else 0,
+        ax.js_round(fs * 1.7) if subtitle else 0,
+        ax.js_round(fs * 2.2) if caption else 0,
+    )
+
+
 def _fit(text: str, width: float, size: float) -> str:
     """As ``_ellipsize``, but "" when fewer than ``MIN_CUT`` letters would be left (bars'
     ``fit``)."""
@@ -610,7 +620,13 @@ class _Picture:
             self.order = False  # its time is the order already
         fs = plot.font_size
         self.title = plot.title
-        self.title_h = ax.js_round(fs * 2.4) if self.title else 0
+        self.subtitle = plot.subtitle
+        self.caption = plot.caption
+        # the bands above and below the stage (the browser's `bands`)
+        self.title_h, self.subtitle_h, self.caption_h = bands(
+            fs, self.title, self.subtitle, self.caption
+        )
+        self.top_h = self.title_h + self.subtitle_h
         names = [str(n) for n in spec["lanes"]["names"]]
         self.names = names
         tree = spec["lanes"].get("tree")
@@ -651,7 +667,7 @@ class _Picture:
 
         def frame(head_h: int, foot_h: int) -> _Frame:
             if height:
-                stage_h = max(120, height - self.title_h)
+                stage_h = max(120, height - self.top_h - self.caption_h)
             else:
                 plot_h = max(min(560, max(80, rows * AUTO_LANE)), rows * min_lane)
                 stage_h = axis_h + head_h + foot_h + PAD_BOTTOM + plot_h
@@ -734,11 +750,14 @@ class _Picture:
         f = self.f
         t = self.theme
         s = self.svg
-        width, total_h = f.width, f.height + self.title_h
+        width, total_h = f.width, f.height + self.top_h + self.caption_h
         s.rect(0, 0, width, total_h, t.bg)
         if self.title:
             s.text(self.title, 10, self.title_h / 2 + 2, f.fs + 2, t.text, middle=True, bold=True)
-        s.add(f'<g transform="translate(0 {self.title_h})">' if self.title_h else "<g>")
+        if self.subtitle:
+            y = self.title_h + self.subtitle_h / 2 + (0 if self.title else 2)
+            s.text(_fit(self.subtitle, width - 20, f.fs), 10, y, f.fs, t.muted, middle=True)
+        s.add(f'<g transform="translate(0 {self.top_h})">' if self.top_h else "<g>")
         l0, l1 = f.rows()
         ticks = self._axis_ticks()
         gaps = self._visible_gaps(ticks.pinned) if f.order else []
@@ -776,12 +795,19 @@ class _Picture:
             self._gap_marks(gaps)
         self._draw_legend()
         s.add("</g>")
+        if self.caption:
+            y = self.top_h + f.height + self.caption_h / 2
+            size = max(6, f.fs - 1)
+            s.text(_fit(self.caption, width - 20, size), 10, y, size, t.muted, middle=True)
         defs = f"<defs>{''.join(s.defs)}</defs>" if s.defs else ""
         head = (
             f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{total_h}" '
             f'viewBox="0 0 {width} {total_h}" font-family="{FONT}">'
         )
         title = f"<title>{escape(self.title)}</title>" if self.title else ""
+        about = " ".join(x for x in (self.subtitle, self.caption) if x)
+        if about:
+            title += f"<desc>{escape(about)}</desc>"
         return head + title + defs + "".join(s.parts) + "</svg>\n"
 
     def _layers(self, kind: str) -> list[dict[str, Any]]:

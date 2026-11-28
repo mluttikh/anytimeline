@@ -22,7 +22,7 @@ or a notebook on your own computer at `localhost`); Copy as vector also needs Ch
 or VS Code. Saving next to the notebook works also where copying and downloading are
 blocked (VS Code).
 
-The PNG is the plot as it is on screen: the title, the lanes and marks in view, folded as
+The PNG is the plot as it is on screen: the title, subtitle and caption, the lanes and marks in view, folded as
 you folded them, and the legend, at twice the screen's resolution and in the plot's light
 or dark theme. Zoom and fold first to show what matters.
 
@@ -107,4 +107,18 @@ for hour in range(24):
 deck.save("day.pptx")
 ```
 
-Give the plot a `title` so that every image says what it shows.
+Give the plot a `title` so that every image says what it shows, a `subtitle` for when and
+for whom, and a `caption` for the source:
+
+```python
+plot = Timeline(
+    title="Checkout requests",
+    subtitle="12 October, 14:00 to 16:00, all regions",
+    caption="Source: gateway logs. Red line: the deploy.",
+)
+```
+
+The subtitle is a line under the title, the caption a line under the plot; in the plot
+they wrap, in images each is one line (cut with … when too long). `height=` stays the whole
+plot's: they take their room from the lanes. An SVG has them in its `<desc>` too, which
+screen readers read, as they read them with the plot in a notebook.

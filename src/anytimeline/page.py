@@ -163,6 +163,8 @@ def data(plot: Timeline) -> str:
         "height": plot.height,
         "renderer": plot.renderer,
         "title": plot.title,
+        "subtitle": plot.subtitle,
+        "caption": plot.caption,
         "xscale": plot.xscale,
         "tool": plot.tool,
         "legend": plot.legend,
