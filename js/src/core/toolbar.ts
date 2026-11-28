@@ -11,6 +11,11 @@ import type { XScale } from "./types";
 export type Tool = "pan" | "zoom" | "select" | "measure";
 export const TOOLS: Tool[] = ["pan", "zoom", "select", "measure"];
 
+/** A button of the toolbar, as `Timeline(toolbar=[...])` names it. */
+export type ToolbarButton = Tool | "scale" | "home" | "clear" | "fullscreen" | "menu";
+/** The toolbar: shown, shown on hover (or with the focus), none, or some buttons. */
+export type ToolbarShow = boolean | "hover" | ToolbarButton[];
+
 export interface ToolbarActions {
   tool(tool: Tool): void;
   xscale(xscale: XScale): void;
@@ -159,7 +164,11 @@ export class Toolbar {
   private readonly moreMenu: HTMLDivElement;
   private readonly popover: HTMLDivElement;
   private readonly exportMenu: HTMLDivElement;
+  private readonly scaleGroup: HTMLDivElement;
   private hintTimer: ReturnType<typeof setTimeout> | undefined;
+  /** The buttons `Timeline(toolbar=[...])` shows; null: all. */
+  private allowed: Set<string> | null = null;
+  private last: ToolbarState | null = null;
   private readonly actions: ToolbarActions;
   private readonly sizeLabel: HTMLSpanElement;
   private readonly markLabel: HTMLSpanElement;
@@ -276,6 +285,7 @@ export class Toolbar {
 
     const scale = document.createElement("div");
     scale.className = "atl-group";
+    this.scaleGroup = scale;
     this.scaleButtons = {
       time: button(ICONS.time, "Time", "Time: events at their time · key t", () => actions.xscale("time")),
       order: button(ICONS.order, "Order", "Order: events in the order they happened, evenly spaced · key t", () => actions.xscale("order")),
@@ -373,8 +383,23 @@ export class Toolbar {
     this.element.append(this.toolGroup, scale, this.home, this.clear, this.full, more);
   }
 
+  /** Which toolbar to show (`Timeline(toolbar=)`): all of it, on hover, none, or some
+   * buttons. The keys work in every case. */
+  configure(show: ToolbarShow): void {
+    // none: the buttons go, the menus the keys open (e) stay
+    this.element.classList.toggle("atl-toolbar-none", show === false);
+    this.element.classList.toggle("atl-toolbar-hover", show === "hover");
+    this.allowed = Array.isArray(show) ? new Set(show) : null;
+    if (this.last) this.update(this.last);
+  }
+
+  private has(button: ToolbarButton): boolean {
+    return !this.allowed || this.allowed.has(button);
+  }
+
   update(s: ToolbarState): void {
-    const shown = TOOLS.filter((t) => s.tools.includes(t));
+    this.last = s;
+    const shown = TOOLS.filter((t) => s.tools.includes(t) && this.has(t));
     for (const t of TOOLS) {
       const b = this.toolButtons[t];
       b.hidden = !shown.includes(t);
@@ -394,11 +419,14 @@ export class Toolbar {
     this.back.disabled = !s.canGoBack;
     this.home.disabled = !s.zoomed;
     this.home.dataset.tip = s.zoomed ? "The whole timeline · key 0, or double-click with Pan" : "The whole timeline · key 0 (shown already)";
-    this.clear.hidden = s.selected === 0;
+    this.scaleGroup.hidden = !this.has("scale");
+    this.home.hidden = !this.has("home");
+    this.moreButton.hidden = !this.has("menu"); // its key's menus (e) still open in its place
+    this.clear.hidden = s.selected === 0 || !this.has("clear");
     this.clear.dataset.tip = `Clear the selection (${s.selected} selected) · Esc`;
     this.legend.hidden = !s.hasLegend;
     this.legend.setAttribute("aria-checked", String(s.legend));
-    this.full.hidden = !s.fullscreenAvailable;
+    this.full.hidden = !s.fullscreenAvailable || !this.has("fullscreen");
     this.full.innerHTML = s.fullscreen ? ICONS.collapse : ICONS.expand;
     this.full.setAttribute("aria-label", s.fullscreen ? "Leave full screen" : "Full screen");
     this.full.dataset.tip = s.fullscreen ? "Leave full screen · key f or Esc" : "Full screen · key f, Esc to leave";

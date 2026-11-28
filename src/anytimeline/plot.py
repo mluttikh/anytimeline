@@ -83,6 +83,7 @@ from anytimeline.types import (
     SpanLayout,
     StemShape,
     Tool,
+    ToolbarButton,
     ValuesKind,
     ValuesScale,
     XScale,
@@ -93,6 +94,7 @@ if TYPE_CHECKING:
     from anytimeline.widget import TimelineWidget
 
 RENDERERS = get_args(Renderer)
+TOOLBAR_BUTTONS = get_args(ToolbarButton)
 SELECTION_MODES = (*get_args(SelectionMode), None)
 XSCALES = get_args(XScale)
 TOOLS = get_args(Tool)
@@ -112,6 +114,25 @@ _LAYOUT = ("timezone", "lane_order", "sort", "group_order", "align", "lane_names
 """Settings that change how the layers are laid out: the plot is laid out again."""
 _NOT_COPIED = ("_widget", "_watchers", "_select_handlers", "_snapshot_paths")
 """What a pickled or copied plot leaves out (``__getstate__``)."""
+
+
+def _toolbar(value: Any, name: str) -> bool | str | list[str]:
+    """True, False, "hover", or a list of the buttons to show."""
+    if isinstance(value, bool | np.bool_):
+        return bool(value)
+    if isinstance(value, str):
+        if value != "hover":
+            raise ValueError(
+                f'{name} must be True, False, "hover" or a list of buttons, got {value!r}'
+            )
+        return value
+    if not isinstance(value, Sequence):
+        raise TypeError(f'{name} must be True, False, "hover" or a list of buttons, got {value!r}')
+    for b in value:
+        if b not in TOOLBAR_BUTTONS:
+            listed = ", ".join(repr(o) for o in TOOLBAR_BUTTONS)
+            raise ValueError(f"{name}'s buttons must be among {listed}, got {b!r}")
+    return list(value)
 
 
 def _notes(value: Any, name: str) -> list[Note]:
@@ -176,6 +197,10 @@ class Timeline:
             them on the lane's line.
         hover: Show a tooltip for the mark under the pointer.
         legend: Show the legend.
+        toolbar: The toolbar: ``True`` (shown), ``"hover"`` (shown while the pointer is over
+            the plot or it has the focus), ``False`` (none: a plot in a report or a page), or
+            a list of the buttons to show (``["pan", "zoom", "home"]``; see
+            [`ToolbarButton`][anytimeline.types.ToolbarButton]). Keys work in every case.
         summary_panel: Show the selection in numbers (count, and for bars total and mean
             duration, by color category and lane) in a panel while something is selected;
             [`summary`][anytimeline.Timeline.summary] gives them as a table.
@@ -215,6 +240,9 @@ class Timeline:
     """Show a tooltip for the mark under the pointer."""
     legend: bool = setting(True, flag)
     """Show the legend."""
+    toolbar: bool | Literal["hover"] | list[ToolbarButton] = setting(True, _toolbar)
+    """The toolbar: ``True``, ``"hover"`` (shown while the pointer is over the plot or it has
+    the focus), ``False`` (none), or a list of the buttons to show. Keys work in every case."""
     summary_panel: bool = setting(True, flag)
     """Show the selection in numbers in a panel while something is selected; see
     [`summary`][anytimeline.Timeline.summary]."""
@@ -296,6 +324,7 @@ class Timeline:
         dodge: bool = True,
         hover: bool = True,
         legend: bool = True,
+        toolbar: bool | Literal["hover"] | Sequence[ToolbarButton] = True,
         summary_panel: bool = True,
         selection_mode: SelectionMode | None = "multiple",
         display: Display = "widget",
@@ -318,6 +347,7 @@ class Timeline:
             "dodge": dodge,
             "hover": hover,
             "legend": legend,
+            "toolbar": toolbar,
             "summary_panel": summary_panel,
             "selection_mode": selection_mode,
             "display": display,

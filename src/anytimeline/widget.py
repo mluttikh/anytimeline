@@ -77,6 +77,7 @@ class TimelineWidget(anywidget.AnyWidget):
     xscale = traitlets.Unicode("time").tag(sync=True)
     hover = traitlets.Bool(True).tag(sync=True)
     legend = traitlets.Bool(True).tag(sync=True)
+    toolbar = traitlets.Any(True).tag(sync=True)
     summary_panel = traitlets.Bool(True).tag(sync=True)
     selection_mode = traitlets.Unicode("multiple", allow_none=True).tag(sync=True)
     font_size = traitlets.Int(12).tag(sync=True)

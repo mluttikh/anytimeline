@@ -52,6 +52,10 @@ body = "".join(p.to_html(full_html=False, script=False) for p in plots)  # data 
 page = f"<!doctype html><html><head>{head}</head><body>{body}</body></html>"
 ```
 
+A plot in a report often reads better without its toolbar: `Timeline(toolbar=False)`, or
+`toolbar="hover"` to show it only while the pointer is over the plot. Set it for every plot
+of a report with `anytimeline.set_defaults(plot={"toolbar": False})`.
+
 A plot your app puts in the page later, after it was read, draws after
 `window.anytimelineEmbed.add()` in the page's JavaScript.
 

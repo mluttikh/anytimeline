@@ -6,7 +6,7 @@ import re
 import numpy as np
 import pytest
 
-from anytimeline import Timeline, View
+from anytimeline import Timeline, View, defaults
 from anytimeline.synthetic import service_log
 from anytimeline.widget import CHUNK_BYTES, TimelineWidget
 
@@ -368,3 +368,27 @@ def test_a_tooltip_of_one_column(monkeypatch):
     )
     rec = plot._layers["events"]
     assert sent[0][0]["rows"] == [["request", log["request"][int(rec.rows[rec.perm[0]])]]]
+
+
+def test_toolbar_shown_on_hover_none_or_some_buttons(tmp_path):
+    _, plot = plot_of_log()
+    assert plot.toolbar is True
+    plot.toolbar = ("pan", "zoom", "home")
+    assert plot.toolbar == ["pan", "zoom", "home"]  # a list of its own
+    assert plot.widget.toolbar == ["pan", "zoom", "home"]
+    plot.toolbar = "hover"
+    assert plot.widget.toolbar == "hover"
+    plot.toolbar = False
+    assert plot.widget.toolbar is False
+    # in a page too
+    assert payload_of(plot.save_html(tmp_path / "plot.html").read_text())["toolbar"] is False
+    # checked
+    with pytest.raises(ValueError, match="toolbar"):
+        plot.toolbar = "always"
+    with pytest.raises(ValueError, match="'lasso'"):
+        Timeline(toolbar=["pan", "lasso"])  # ty: ignore[invalid-argument-type]
+    with pytest.raises(TypeError, match="toolbar"):
+        Timeline(toolbar=1)  # ty: ignore[invalid-argument-type]
+    # a default for every plot
+    with defaults(plot={"toolbar": False}):
+        assert Timeline().toolbar is False

@@ -30,7 +30,7 @@ import { decodeEvents, type EventsData, fillSolid, lowerBound, specBufferIds, st
 import { Sequence } from "./sequence";
 import { Tips } from "./tips";
 import { fmtNumber, TimeAxis, UNIT_NS } from "./time";
-import { FONT_SIZES, type Tool, Toolbar, TOOLS } from "./toolbar";
+import { FONT_SIZES, type Tool, Toolbar, type ToolbarShow, TOOLS } from "./toolbar";
 import type { DataSource, EventsLayerSpec, IntervalsLayerSpec, RendererKind, RendererPreference, SceneSpec, ValuesLayerSpec, XScale } from "./types";
 import { AUTO_LANE, type Box, canvas, div, type DragMode, findGaps, fontFamily, gapsOf, type Gesture, HISTORY, type Hit, isStems, type Layer, MIN_LANE, PAD_BOTTOM, PAD_RIGHT, rowsOf, type Theme, THEME_ATTRIBUTES } from "./common";
 import * as folding from "./folding";
@@ -1426,6 +1426,12 @@ export class TimelineView implements DetailView {
     this.helpEl = buildHelp(this.offeredTools(), this.isFullscreen(), () => this.toggleHelp(), !!this.spec?.lanes.tree, this.renderer?.description);
     this.root.append(this.helpEl);
     this.helpEl.focus({ preventScroll: true });
+  }
+
+  /** The toolbar: shown, on hover, none, or some buttons (`Timeline(toolbar=)`). */
+  setToolbar(show: ToolbarShow): void {
+    this.toolbar.configure(show);
+    this.layout(); // the header's height may change
   }
 
   toggleLegend(): void {

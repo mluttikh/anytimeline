@@ -3,6 +3,7 @@
 import type { Found, Match } from "./core/find";
 import type { NoteEnd, Notes } from "./core/notes";
 import type { LayerSummary } from "./core/summary";
+import type { ToolbarShow } from "./core/toolbar";
 import { BufferStore, type PutMessage } from "./core/transport";
 import type { RendererPreference, SceneSpec, WindowAnswer, XScale } from "./core/types";
 import { type Gesture, type Tool, TimelineView } from "./core/view";
@@ -236,6 +237,7 @@ function render({ model, el }: { model: AnyModel; el: HTMLElement }): () => void
   const onSummary = () => view.setSummary((model.get("_summary") ?? []) as LayerSummary[]);
   const onHover = () => view.setHover(Boolean(model.get("hover")));
   const onLegend = () => view.setLegend(Boolean(model.get("legend")));
+  const onToolbar = () => view.setToolbar((model.get("toolbar") ?? true) as ToolbarShow);
   const onMode = () => view.setSelectionMode(String(model.get("selection_mode") ?? "none"));
   const onTool = () => view.setTool((model.get("tool") ?? "pan") as Tool);
   const onFontSize = () => view.setFontSize(Number(model.get("font_size") ?? 12));
@@ -267,6 +269,7 @@ function render({ model, el }: { model: AnyModel; el: HTMLElement }): () => void
     ["change:_notes", onNotes],
     ["change:hover", onHover],
     ["change:legend", onLegend],
+    ["change:toolbar", onToolbar],
     ["change:selection_mode", onMode],
     ["change:tool", onTool],
     ["change:font_size", onFontSize],
@@ -280,6 +283,7 @@ function render({ model, el }: { model: AnyModel; el: HTMLElement }): () => void
   onHeight();
   onHover();
   onLegend();
+  onToolbar();
   onMode();
   onTool();
   onFontSize();
