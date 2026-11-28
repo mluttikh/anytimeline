@@ -336,6 +336,10 @@ Jumps of the view glide for a fifth of a second: zooming to a range (a box, the 
 it stays at its place on screen while the rest zooms around it. The wheel, a drag and the
 arrow keys stay direct, and a wheel or a click during a glide stops it where it is.
 
+Switching between **Time** and **Order** moves each mark and bar from its place on one scale
+to its place on the other, in under half a second, so you can follow an event across the
+switch. Plots with more than 200,000 marks switch at once.
+
 `Timeline(animate=False)` cuts instead, and so does a plot whose reader asked their system
 for less motion (`prefers-reduced-motion`), whatever `animate` says.
 

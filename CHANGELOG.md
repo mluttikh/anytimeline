@@ -12,6 +12,9 @@ All notable changes to anytimeline. The format follows
   and step, + and −) glide for 200 ms with an ease-out, keeping in place the point that
   stays in sight; the wheel and drags stay direct and stop a glide. `Timeline(animate=False)`
   cuts, as does a reader's `prefers-reduced-motion`.
+- **Time ↔ Order moves the marks**: each event and bar moves from its place on one scale to
+  its place on the other (450 ms, ease in and out); plots with more than 200,000 marks, and
+  `animate=False` or reduced motion, switch at once.
 - **An empty view says so**: "No events between 08:00 and 09:00 on Oct 12, 2026", with
   **Show all** when zoomed in; the marks are called as in the header (tasks, samples).
   **Loading…** shows while levels or windows of a large layer are on their way. Both wait a

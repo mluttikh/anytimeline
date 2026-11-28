@@ -202,7 +202,8 @@ class Timeline:
             them on the lane's line.
         hover: Show a tooltip for the mark under the pointer.
         animate: Jumps of the view (zoom to a range, Home, Back, a lane, find) glide for
-            200 ms, so the eye keeps its place; ``False``: they cut. Readers who ask their
+            200 ms, and between Time and Order the marks move to their new places, so the
+            eye keeps its place; ``False``: they cut. Readers who ask their
             system for less motion get cuts either way; wheel and drags are always direct.
         legend: Show the legend.
         toolbar: The toolbar: ``True`` (shown), ``"hover"`` (shown while the pointer is over
@@ -255,8 +256,8 @@ class Timeline:
     hover: bool = setting(True, flag)
     """Show a tooltip for the mark under the pointer."""
     animate: bool = setting(True, flag)
-    """Jumps of the view glide for 200 ms (unless the reader's system asks for less motion);
-    ``False``: they cut."""
+    """Jumps of the view glide for 200 ms and the marks move between Time and Order (unless
+    the reader's system asks for less motion); ``False``: they cut."""
     legend: bool = setting(True, flag)
     """Show the legend."""
     toolbar: bool | Literal["hover"] | list[ToolbarButton] = setting(True, _toolbar)

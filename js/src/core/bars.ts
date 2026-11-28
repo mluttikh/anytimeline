@@ -174,8 +174,17 @@ export class BarLayer {
   }
 
   /** Start and end on the current scale. */
+  /** Between Time and Order (the switch's morph): each bar's start and end where it is drawn
+   * in this frame, in the new scale's ticks, and each lane's longest bar there. */
+  morph: { start: Float64Array; end: Float64Array; maxDur: Float64Array } | null = null;
+
   ends(sequence: boolean): [Float64Array, Float64Array] {
+    if (this.morph) return [this.morph.start, this.morph.end];
     return sequence ? [this.data.rankStart, this.data.rankEnd] : [this.data.start, this.data.end];
+  }
+
+  private longest(sequence: boolean): Float64Array {
+    return this.morph ? this.morph.maxDur : sequence ? this.data.maxDurRank : this.data.maxDur;
   }
 
   /** The bar of `lane` that `x` (on the current scale) is in, or -1: the last that starts
@@ -267,7 +276,7 @@ export class BarLayer {
    * [a, b] (on the current scale). */
   cull(laneAt: Int32Array, r0: number, r1: number, a: number, b: number, sequence: boolean): void {
     const [lo, hi] = this.ends(sequence);
-    const maxDur = sequence ? this.data.maxDurRank : this.data.maxDur;
+    const maxDur = this.longest(sequence);
     const starts = this.data.laneStarts;
     const vis = this.draw.visible;
     let n = 0;
@@ -293,7 +302,7 @@ export class BarLayer {
   /** The bar under a point (the lanes of rows near `row`), or -1. */
   pick(px: number, py: number, row: number, laneAt: Int32Array, v: BarView): number {
     const [lo, hi] = this.ends(v.sequence);
-    const maxDur = v.sequence ? this.data.maxDurRank : this.data.maxDur;
+    const maxDur = this.longest(v.sequence);
     const starts = this.data.laneStarts;
     const x = v.left + (px - v.plot.x) / v.scale;
     const slack = 4 / v.scale;
