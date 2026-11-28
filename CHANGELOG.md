@@ -8,6 +8,10 @@ All notable changes to anytimeline. The format follows
 
 ### Added
 
+- **An empty view says so**: "No events between 08:00 and 09:00 on Oct 12, 2026", with
+  **Show all** when zoomed in; the marks are called as in the header (tasks, samples).
+  **Loading…** shows while levels or windows of a large layer are on their way. Both wait a
+  moment before they show, so panning through a gap or a quick answer does not flicker.
 - **`plot.describe()`**: the plot describes itself from all its data, in a few sentences
   ("Event chart. 2,256 events on 5 lanes (…) from 08:00 to 09:00 on October 12, 2026.
   Colored by level: info 2,233, error 10, and warning 13. Most events: gateway (793).").

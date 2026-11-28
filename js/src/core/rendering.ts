@@ -82,6 +82,7 @@ export function renderFrame(view: TimelineView): void {
     for (let r = l0; r <= l1; r++) backCtx.fillRect(plot.x, Math.round(laneTop + (r + 0.5) * view.laneH) - 1, plot.w, 2);
     backCtx.globalAlpha = 1;
   }
+  let valuesInView = 0;
   if (view.values.length) {
     const vv = drawing.valueView(view, plot);
     // layers sent as levels: the samples of the level (or window) the view wants
@@ -89,7 +90,7 @@ export function renderFrame(view: TimelineView): void {
       const got = v.detail?.frame(view);
       if (got && v.show(got.data, got.index) && view.hovered?.val && view.hovered.layer === k) picking.setHovered(view, null);
     });
-    for (const v of view.values) v.draw(backCtx, vv, l0, l1);
+    for (const v of view.values) valuesInView += v.draw(backCtx, vv, l0, l1);
   }
   backCtx.restore();
 
@@ -180,6 +181,9 @@ export function renderFrame(view: TimelineView): void {
   drawing.drawFocus(view, frontCtx, plot, laneTop);
   drawing.drawHover(view, frontCtx, plot, laneTop);
   if (view.box) drawing.drawBox(view, frontCtx, plot, view.box);
+  // nothing in view, or levels and windows still on their way: the plot says so
+  const waiting = view.layers.some((l) => l.detail?.waiting) || view.bars.some((b) => b.detail?.waiting) || view.values.some((v) => v.detail?.waiting);
+  view.showStatus(inView + valuesInView === 0 && !waiting, waiting, plot);
   view.callbacks.onPerf?.({ frame_ms: Math.round((performance.now() - t0) * 100) / 100, in_view: inView });
 }
 

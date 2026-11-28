@@ -1414,3 +1414,48 @@ test("finish: a keyboard focus ring in the accent color; tabular digits in toolt
     expect(await page.locator(sel).evaluate((el) => getComputedStyle(el).fontVariantNumeric)).toBe("tabular-nums");
   }
 });
+
+test("an empty view says so, with the time it shows and Show all", async ({ page }) => {
+  await open(page, "story_wrapped");
+  const empty = page.locator(".atl-empty");
+  await expect(empty).toBeHidden();
+  // an hour in the gap between the first two events
+  await view(page).evaluate((root: any) => {
+    const v = root.__view;
+    const t = v.layers[0].data.time;
+    const mid = (t[0] + t[1]) / 2;
+    const hour = 3600 / ({ s: 1, ms: 1e-3, us: 1e-6, ns: 1e-9, "": 1e-9 } as any)[v.spec.time.unit];
+    v.zoomTo([mid, mid + hour]);
+  });
+  await expect(empty).toBeVisible();
+  await expect(empty).toContainText(/^No events between \d\d:\d\d and \d\d:\d\d on [A-Z][a-z]{2} \d+, 2026/);
+  // in the plot, not over the lane names or the axis
+  const box = (await empty.boundingBox())!;
+  const stage = await stageBox(page);
+  const plot = await view(page).evaluate((root: any) => root.__view.plot());
+  expect(box.x).toBeCloseTo(stage.x + plot.x, 0);
+  expect(box.y).toBeCloseTo(stage.y + plot.y, 0);
+  await empty.getByRole("button", { name: "Show all" }).click();
+  await expect(empty).toBeHidden();
+  await expect(page.locator('.atl-toolbar button[aria-label="Whole timeline"]')).toBeDisabled();
+});
+
+test("Loading… shows while levels or windows are on their way, not for a moment", async ({ page }) => {
+  await open(page, "service_time");
+  const loading = page.locator(".atl-loading");
+  // a layer sent as levels whose window has not come: it draws its events meanwhile
+  const waiting = (on: boolean) =>
+    view(page).evaluate((root: any, on: boolean) => {
+      const v = root.__view;
+      v.layers[0].detail = { waiting: on, changed: false, frame: () => "raw" };
+      v.requestRender();
+    }, on);
+  await waiting(true);
+  await page.waitForTimeout(100);
+  await expect(loading).toHaveCount(0); // not yet: a quick answer shows nothing
+  await expect(loading).toBeVisible();
+  await expect(loading).toHaveText("Loading…");
+  await expect(page.locator(".atl-empty")).toHaveCount(0); // waiting is not empty
+  await waiting(false);
+  await expect(loading).toBeHidden();
+});
