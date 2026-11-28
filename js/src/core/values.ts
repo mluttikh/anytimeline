@@ -145,7 +145,10 @@ export class ValueLayer {
   }
 
   /** Draw the lines of the lanes on rows r0..r1 (the back canvas, clipped to the plot). */
-  draw(ctx: CanvasRenderingContext2D, v: ValueView, r0: number, r1: number): void {
+  /** Draws the lines in lanes r0..r1; returns how many samples are in view (lines that only
+   * cross it count 1). */
+  draw(ctx: CanvasRenderingContext2D, v: ValueView, r0: number, r1: number): number {
+    let shown = 0;
     const d = this.data;
     toStep(d, d.runColor, d.spec.color.steps, this.tint.dark);
     const xs = this.xs(v);
@@ -164,6 +167,7 @@ export class ValueLayer {
       const i0 = Math.max(a, lowerBound(xs, v.left, a, b) - 1);
       const i1 = Math.min(b, upperBound(xs, right, i0, b) + 1);
       if (i1 <= i0) continue;
+      if (i1 - i0 >= 2) shown += Math.max(1, i1 - i0 - 2);
       const y = this.yOf(lane, row, v);
       const pts = this.points(xs, i0, i1, v, y, kind === "step");
       if (!pts.length) continue;
@@ -193,6 +197,7 @@ export class ValueLayer {
       ctx.stroke();
     }
     ctx.restore();
+    return shown;
   }
 
   /**
