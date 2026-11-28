@@ -171,6 +171,7 @@ def data(plot: Timeline) -> str:
         "legend": plot.legend,
         "toolbar": plot.toolbar,
         "hover": plot.hover,
+        "animate": plot.animate,
         "font_size": plot.font_size,
         "mark_scale": plot.mark_scale,
         "dodge": plot.dodge,

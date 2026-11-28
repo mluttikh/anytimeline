@@ -27,6 +27,8 @@ interface Payload {
   /** Timeline.toolbar: shown, on hover, none, or some buttons. */
   toolbar?: ToolbarShow;
   hover: boolean;
+  /** Jumps glide (Timeline's animate). */
+  animate?: boolean;
   font_size: number;
   mark_scale?: number;
   dodge?: boolean;
@@ -87,6 +89,7 @@ async function show(host: HTMLElement, payload: Payload): Promise<TimelineView> 
   view.setMarkScale(payload.mark_scale ?? 1);
   view.setDodge(payload.dodge !== false);
   view.setHover(payload.hover !== false);
+  view.setAnimate(payload.animate !== false);
   view.setLegend(payload.legend !== false);
   view.setToolbar(payload.toolbar ?? true);
   view.setSelectionMode("none");

@@ -570,8 +570,7 @@ export function zoomToBadge(view: TimelineView, h: { a: number; b: number; n: nu
   const spanPx = (h.b - h.a) * view.camera.scale;
   const span = spanPx > 1 ? ((h.b - h.a) * plot.w) / want : now / 4;
   view.pushHistory();
-  view.camera.fit(center - span / 2, center + span / 2, 0);
-  view.afterMove();
+  view.glide(() => view.camera.fit(center - span / 2, center + span / 2, 0));
 }
 
 /** What the values layers need of the frame. */

@@ -328,6 +328,17 @@ drag over more lanes a note across all. <kbd>c</kbd> with the pointer on a mark,
 <kbd>c</kbd> on another, draws an arrow between them. Both come to Python, into
 `plot.notes`; in a page without Python, make them in Python.
 
+## Motion
+
+Jumps of the view glide for a fifth of a second: zooming to a range (a box, the time axis,
+`plot.zoom_to`), **Whole timeline**, **Previous view**, a lane's name, find and step, and
+<kbd>+</kbd> <kbd>−</kbd>. The eye keeps its place: when a part of the view stays in sight,
+it stays at its place on screen while the rest zooms around it. The wheel, a drag and the
+arrow keys stay direct, and a wheel or a click during a glide stops it where it is.
+
+`Timeline(animate=False)` cuts instead, and so does a plot whose reader asked their system
+for less motion (`prefers-reduced-motion`), whatever `animate` says.
+
 ## On a phone or tablet
 
 A plot waits for a tap before it takes your fingers, so a finger on it scrolls the page.
