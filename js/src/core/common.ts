@@ -72,6 +72,8 @@ export interface Theme {
   accent: string;
   /** A measure over its limit. */
   over: string;
+  /** A dark background: colors of the default palette take their dark step. */
+  dark: boolean;
 }
 
 // ---------------------------------------------------------------------- helpers

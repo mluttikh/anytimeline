@@ -5,8 +5,8 @@
   --atl-grid: #e6e9ed;
   --atl-band: #f7f8fa;
   --atl-panel: rgba(255, 255, 255, 0.9);
-  --atl-select: #e8590c;
-  --atl-accent: #1f77b4;
+  --atl-select: #1b2430;
+  --atl-accent: #2775d4;
   --atl-over: #e03131;
   --atl-border: #dde1e6;
   position: relative;
@@ -38,8 +38,8 @@ body.vscode-high-contrast:not(.vscode-high-contrast-light) .atl-root,
   --atl-grid: #252d37;
   --atl-band: #161c23;
   --atl-panel: rgba(18, 23, 29, 0.9);
-  --atl-select: #ff922b;
-  --atl-accent: #4dabf7;
+  --atl-select: #e5e9ed;
+  --atl-accent: #3987e5;
   --atl-over: #ff6b6b;
   --atl-border: #2b3440;
 }
@@ -51,8 +51,8 @@ body.vscode-high-contrast:not(.vscode-high-contrast-light) .atl-root,
     --atl-grid: #252d37;
     --atl-band: #161c23;
     --atl-panel: rgba(18, 23, 29, 0.9);
-    --atl-select: #ff922b;
-    --atl-accent: #4dabf7;
+    --atl-select: #e5e9ed;
+    --atl-accent: #3987e5;
     --atl-over: #ff6b6b;
     --atl-border: #2b3440;
   }

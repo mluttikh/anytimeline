@@ -26,7 +26,7 @@ import { canCopyImages, canCopySvg, copyPng, copySvg, download, type ExportHow, 
 import type { StemPlaced } from "./stems";
 import { decodeValues, ValueLayer, type ValueView } from "./values";
 import { BarDetail, Detail, type DetailView, ValueDetail, type WindowAsk } from "./levels";
-import { decodeEvents, type EventsData, fillSolid, lowerBound, specBufferIds, view as bufferView } from "./scene";
+import { decodeEvents, type EventsData, fillSolid, lowerBound, specBufferIds, stepped, toStep, view as bufferView } from "./scene";
 import { Sequence } from "./sequence";
 import { Tips } from "./tips";
 import { fmtNumber, TimeAxis, UNIT_NS } from "./time";
@@ -123,6 +123,8 @@ export class TimelineView implements DetailView {
   legendEl: HTMLElement | null = null;
   /** The selection in numbers (Python's), over the plot while something is selected. */
   summaryEl: HTMLElement | null = null;
+  /** What the summary panel shows (made again when the theme turns dark or light). */
+  private summaryLayers: LayerSummary[] = [];
   /** The search box (`/`, Ctrl/Cmd+F). */
   readonly finder: Finder;
   /** The mark found or stepped to (a ring, and its text), or null. */
@@ -449,10 +451,16 @@ export class TimelineView implements DetailView {
    * the next selection. */
   setSummary(layers: LayerSummary[]): void {
     this.summaryEl?.remove();
-    this.summaryEl = buildSummary(layers, () => {
-      this.summaryEl?.remove();
-      this.summaryEl = null;
-    });
+    this.summaryLayers = layers;
+    const steps = (layer: string) => this.spec?.layers.find((l) => l.name === layer)?.color.steps;
+    this.summaryEl = buildSummary(
+      layers,
+      () => {
+        this.summaryEl?.remove();
+        this.summaryEl = null;
+      },
+      (layer, hex) => stepped(hex, steps(layer), this.theme.dark),
+    );
     if (!this.summaryEl) return;
     this.stage.append(this.summaryEl);
     this.placeSummary();
@@ -629,7 +637,7 @@ export class TimelineView implements DetailView {
     for (const d of valueDetails) ids.push(...d.firstIds());
     const barDetails = spec.layers
       .filter((ls): ls is IntervalsLayerSpec => ls.type === "intervals" && !!ls.levels)
-      .map((ls) => new BarDetail(ls, source, this.callbacks.onWindow ?? null, () => this.theme.accent));
+      .map((ls) => new BarDetail(ls, source, this.callbacks.onWindow ?? null, () => this.theme));
     for (const d of barDetails) ids.push(...d.firstIds(scale));
     if (ids.some((id) => !source.has(id))) this.setStatus("Loading…");
     await source.ensure(ids);
@@ -658,7 +666,7 @@ export class TimelineView implements DetailView {
     this.bars = spec.layers
       .filter((ls): ls is IntervalsLayerSpec => ls.type === "intervals")
       .map((ls) => {
-        const b = new BarLayer(decodeBars(ls, source), this.theme.accent);
+        const b = new BarLayer(decodeBars(ls, source), this.theme);
         const detail = barDetails.find((d) => d.spec === ls);
         if (detail) {
           detail.preload(scale);
@@ -670,7 +678,7 @@ export class TimelineView implements DetailView {
     this.values = spec.layers
       .filter((ls): ls is ValuesLayerSpec => ls.type === "values")
       .map((ls) => {
-        const v = new ValueLayer(decodeValues(ls, source), this.theme.accent);
+        const v = new ValueLayer(decodeValues(ls, source), this.theme);
         const detail = valueDetails.find((d) => d.spec === ls);
         if (detail) {
           detail.preload();
@@ -697,12 +705,7 @@ export class TimelineView implements DetailView {
     const orderOnly = spec.time.kind === "order";
     if (orderOnly && this.xscale === "time") this.xscale = "order";
     this.focus = null;
-    this.legendEl?.remove();
-    this.legendEl = buildLegend(spec.layers, this.theme.accent);
-    if (this.legendEl) {
-      this.legendEl.style.display = this.showLegend ? "" : "none";
-      this.stage.append(this.legendEl);
-    }
+    this.rebuildLegend();
     const counts: string[] = [];
     const events = spec.layers.reduce((n, l) => n + (l.type === "events" ? (l.levels?.total ?? l.count) : 0), 0);
     if (events || (!this.bars.length && !this.values.length)) counts.push(`${fmtNumber(events)} event${events === 1 ? "" : "s"}`);
@@ -732,9 +735,24 @@ export class TimelineView implements DetailView {
 
   infoText = "";
 
+  /** The legend of the spec in the theme's colors (made again when the theme turns dark or
+   * light: its swatches take the palette's step). */
+  private rebuildLegend(): void {
+    const old = this.legendEl;
+    this.legendEl = this.spec ? buildLegend(this.spec.layers, this.theme) : null;
+    if (!this.legendEl) {
+      old?.remove();
+      return;
+    }
+    this.legendEl.style.display = this.showLegend ? "" : "none";
+    if (old?.parentNode) old.replaceWith(this.legendEl);
+    else this.stage.append(this.legendEl);
+  }
+
   private makeLayer(data: EventsData, index: Uint32Array | null = null): Layer {
     const n = data.count;
     if (data.themeColor) fillSolid(data.color, this.theme.accent, data.spec.color.alpha);
+    else toStep(data, data.color, data.spec.color.steps, this.theme.dark);
     const sf = new Uint8Array(n * 4);
     for (let i = 0; i < n; i++) sf[4 * i] = data.symbol[i];
     const key = data.spec.time.id + data.spec.name;
@@ -799,7 +817,7 @@ export class TimelineView implements DetailView {
     this.bars[at] = bars;
     bars.rebase(this.base, this.xscale === "order", this.baseVersion * 1000 + 1);
     bars.setSlots(this.slot);
-    bars.recolor(this.theme.accent);
+    bars.recolor(this.theme);
     bars.applyMarks(this.marks[bars.data.spec.name]);
     if (this.hovered?.bar && this.hovered.layer === at) picking.setHovered(this, null);
     this.retainDraws();
@@ -1192,30 +1210,37 @@ export class TimelineView implements DetailView {
   private readTheme(): Theme {
     const s = getComputedStyle(this.root);
     const v = (name: string, fallback: string) => s.getPropertyValue(name).trim() || fallback;
+    const bg = v("--atl-bg", "#ffffff");
     return {
-      bg: v("--atl-bg", "#ffffff"),
+      bg,
       text: v("--atl-text", "#1b2430"),
       muted: v("--atl-muted", "#5e6875"),
       grid: v("--atl-grid", "#e6e9ed"),
       band: v("--atl-band", "#f6f7f9"),
-      select: v("--atl-select", "#e8590c"),
-      accent: v("--atl-accent", "#1f77b4"),
+      select: v("--atl-select", "#1b2430"),
+      accent: v("--atl-accent", "#2775d4"),
       over: v("--atl-over", "#e03131"),
+      dark: isDark(bg),
     };
   }
 
   refreshTheme(): void {
-    const old = this.theme.accent;
+    const old = this.theme;
     this.theme = this.readTheme();
-    if (this.theme.accent !== old) {
+    const t = this.theme;
+    if (t.accent !== old.accent || t.dark !== old.dark) {
       for (const l of this.layers) {
         if (l.data.themeColor) {
-          fillSolid(l.data.color, this.theme.accent, l.data.spec.color.alpha);
+          fillSolid(l.data.color, t.accent, l.data.spec.color.alpha);
           l.draw.color.version++;
-        }
+        } else if (toStep(l.data, l.data.color, l.data.spec.color.steps, t.dark)) l.draw.color.version++;
       }
-      for (const b of this.bars) b.recolor(this.theme.accent);
-      for (const v of this.values) v.recolor(this.theme.accent);
+      for (const b of this.bars) b.recolor(t);
+      for (const v of this.values) v.recolor(t);
+    }
+    if (t.dark !== old.dark && this.spec) {
+      this.rebuildLegend();
+      if (this.summaryEl) this.setSummary(this.summaryLayers);
     }
     this.requestRender();
   }

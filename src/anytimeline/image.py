@@ -78,16 +78,18 @@ class Theme:
     border: str
     over: str
     """A measure over its limit."""
+    dark: bool = False
+    """A dark background: the default palette's colors take their dark steps."""
 
 
 THEMES = {
     "light": Theme(
-        "#ffffff", "#1b2430", "#5e6875", "#e6e9ed", "#f7f8fa", "#e8590c", "#1f77b4",
+        "#ffffff", "#1b2430", "#5e6875", "#e6e9ed", "#f7f8fa", "#1b2430", "#2775d4",
         ("#ffffff", 0.9), "#dde1e6", "#e03131",
     ),
     "dark": Theme(
-        "#12171d", "#e5e9ed", "#98a3af", "#252d37", "#161c23", "#ff922b", "#4dabf7",
-        ("#12171d", 0.9), "#2b3440", "#ff6b6b",
+        "#12171d", "#e5e9ed", "#98a3af", "#252d37", "#161c23", "#e5e9ed", "#3987e5",
+        ("#12171d", 0.9), "#2b3440", "#ff6b6b", dark=True,
     ),
 }  # fmt: skip
 
@@ -987,12 +989,24 @@ class _Picture:
     def _colors(self, color: dict[str, Any], d: _Buffers, n: int) -> np.ndarray:
         """RGBA bytes per mark: its own, the layer's color, or the theme's accent."""
         if color.get("rgba"):
-            return d.arr(color["rgba"]).reshape(-1, 4).astype(np.int64)
+            rgba = d.arr(color["rgba"]).reshape(-1, 4).astype(np.int64)
+            return self._stepped(rgba, color.get("steps"))
         solid = color.get("solid")
         hex_color = self.theme.accent if not solid or solid == "theme" else solid
         out = np.empty((n, 4), dtype=np.int64)
         out[:, :3] = _rgb(hex_color)
         out[:, 3] = color.get("alpha", 255)
+        return out
+
+    def _stepped(self, rgba: np.ndarray, steps: list[list[str]] | None) -> np.ndarray:
+        """RGBA bytes in the step of the background: on a dark one, each light step of the
+        default palette in ``steps`` (pairs ``[light, dark]``) becomes its dark step."""
+        if not self.theme.dark or not steps:
+            return rgba
+        out = rgba.copy()
+        for light, dark in steps:
+            hit = (rgba[:, :3] == _rgb(light)).all(axis=1)
+            out[hit, :3] = _rgb(dark)
         return out
 
     def _selected(self, name: str, n: int, index: np.ndarray | None) -> np.ndarray:
@@ -1850,7 +1864,9 @@ class _Picture:
         runs = got["runs"]
         run_starts = d.arr(runs["starts"]).astype(np.int64)
         run_lane = d.arr(runs["lane"]).astype(np.int64)
-        run_color = d.arr(runs["color"]).reshape(-1, 4).astype(np.int64)
+        run_color = self._stepped(
+            d.arr(runs["color"]).reshape(-1, 4).astype(np.int64), spec["color"].get("steps")
+        )
         ylim = d.arr(got["ylim"]).astype(np.float64)
         self.values_ylim[spec["name"]] = ylim
         color = spec["color"]
@@ -2630,11 +2646,13 @@ class _Picture:
                         if layer["symbol"]["values"]
                         else (layer["symbol"]["value"] or "circle")
                     )
+                dark = dict(layer["color"].get("steps") or []) if self.theme.dark else {}
                 for item in color["items"][:LEGEND_ITEMS]:
+                    c = dark.get(item["color"], item["color"])
                     icon = (
-                        ("symbol", symbol, item["color"], 10)
+                        ("symbol", symbol, c, 10)
                         if symbol
-                        else ("line" if layer["type"] == "values" else "bar", item["color"])
+                        else ("line" if layer["type"] == "values" else "bar", c)
                     )
                     block.append(("item", (icon, item["label"])))
                 if len(color["items"]) > LEGEND_ITEMS:

@@ -132,7 +132,7 @@ export function renderFrame(view: TimelineView): void {
       if (what !== "raw") {
         l.draw.visibleCount = 0;
         if (what) {
-          what.update(view.base, view.slot, view.markScale, view.theme.accent);
+          what.update(view.base, view.slot, view.markScale, view.theme);
           what.select(view.marked[l.data.spec.name]);
           for (const d of [what.bars, what.marks]) {
             d.offset = view.camera.left - view.base;
