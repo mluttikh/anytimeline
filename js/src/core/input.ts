@@ -5,6 +5,7 @@ import * as folding from "./folding";
 import * as drawing from "./drawing";
 import * as picking from "./picking";
 import * as measure from "./measure";
+import * as overviewStrip from "./overview";
 import { askText, markOf, type MeasureLabel, type MeasurePlace, type NoteMeasure } from "./notes";
 import type { MenuItem, TimelineView } from "./view";
 
@@ -54,7 +55,9 @@ export function bindInput(view: TimelineView): void {
       view.scrollY += (e.deltaY || e.deltaX) * unit;
       folding.clampScroll(view);
     } else {
-      if (e.deltaY) view.camera.zoomAt(Math.max(0, Math.min(plot.w, p.x - plot.x)), Math.exp(-e.deltaY * unit * 0.0022));
+      // over the overview strip: around the view's middle (the strip is not the view's axis)
+      const around = overviewStrip.partAt(view, p) ? plot.w / 2 : Math.max(0, Math.min(plot.w, p.x - plot.x));
+      if (e.deltaY) view.camera.zoomAt(around, Math.exp(-e.deltaY * unit * 0.0022));
       if (e.deltaX) view.camera.pan(-e.deltaX * unit);
     }
     view.afterMove();
@@ -101,6 +104,14 @@ export function bindInput(view: TimelineView): void {
     view.root.focus({ preventScroll: true });
     const p = local(e);
     const plot = view.plot();
+    // the overview strip: drag its window, an edge of it, or a new one
+    const part = overviewStrip.partAt(view, p);
+    if (part) {
+      stage.setPointerCapture(e.pointerId);
+      view.stripDrag = overviewStrip.startDrag(view, part, p.x);
+      view.drag = { x: p.x, y: p.y, left: view.camera.left, scrollY: view.scrollY, mode: "overview", moved: false };
+      return;
+    }
     // a press on a measure's label selects it; a drag from there (or from the selected one's
     // line) moves it to another level, place, lane or band, and a click (no drag) opens its
     // menu. An end of the selected one drags to another edge.
@@ -156,10 +167,8 @@ export function bindInput(view: TimelineView): void {
       const dy = p.y - d.y;
       if (!d.moved && Math.abs(dx) + Math.abs(dy) > 4) {
         d.moved = true;
-        if (d.mode === "pan") {
-          view.pushHistory();
-          stage.classList.add("atl-panning");
-        }
+        if (d.mode === "pan" || d.mode === "overview") view.pushHistory();
+        if (d.mode === "pan" || (d.mode === "overview" && view.stripDrag?.part === "window")) stage.classList.add("atl-panning");
         // a measure's menu does not stay over the plot while it is dragged
         if ((d.mode === "line" || d.mode === "handle") && view.menuOpen) view.selectMeasure(view.selectedMeasure);
         picking.setHovered(view, null);
@@ -174,6 +183,9 @@ export function bindInput(view: TimelineView): void {
         if (d.mode === "handle" && view.handleDrag) view.handleDrag.to = at;
         view.snapEdge = at.side ? at : null;
         view.requestRender();
+      } else if (d.mode === "overview") {
+        if (view.stripDrag) overviewStrip.dragTo(view, view.stripDrag, p.x);
+        view.afterMove();
       } else if (d.mode === "pan") {
         view.camera.left = d.left;
         view.camera.pan(dx);
@@ -206,6 +218,13 @@ export function bindInput(view: TimelineView): void {
       view.tooltip.classList.remove("atl-show");
       view.requestRender();
     }
+    const onStrip = overviewStrip.partAt(view, p);
+    view.stage.style.cursor = overviewStrip.cursorFor(onStrip);
+    if (onStrip) {
+      picking.setHovered(view, null);
+      view.shareCursor(null);
+      return;
+    }
     if (view.hoverEnabled) picking.setHovered(view, picking.pick(view, p.x, p.y));
     const plotNow = view.plot();
     view.shareCursor(p.x >= plotNow.x && p.x <= plotNow.x + plotNow.w ? p.x : null);
@@ -237,6 +256,23 @@ export function bindInput(view: TimelineView): void {
     stage.classList.remove("atl-panning");
     if (!d) return;
     const p = local(e);
+    if (d.mode === "overview") {
+      const strip = view.stripDrag;
+      view.stripDrag = null;
+      if (!d.moved && strip) {
+        // a click centers the view there; a second one soon after shows everything
+        const now = performance.now();
+        if (now - view.lastStripTap < DOUBLE_CLICK_MS) {
+          view.lastStripTap = 0;
+          view.resetView();
+        } else {
+          view.lastStripTap = now;
+          if (strip.part === "strip") overviewStrip.centerAt(view, p.x);
+        }
+      }
+      view.requestRender();
+      return;
+    }
     const wide = box && Math.abs(box.x1 - box.x0) >= MIN_BOX;
     if (d.mode === "note") {
       note(view, p, d.moved && box && wide ? box : null);

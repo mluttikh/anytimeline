@@ -143,10 +143,11 @@ test("full screen: the plot fills the screen, lanes fill its height, the time ra
   expect(stage.height).toBeGreaterThan(viewport.height - 80);
   const inside = await view(page).evaluate((root: any) => {
     const v = root.__view;
-    return { laneH: v.laneH, lanes: v.spec.lanes.names.length, plotH: v.plot().h, span: v.camera.span, left: v.camera.left };
+    return { laneH: v.laneH, lanes: v.spec.lanes.names.length, plotH: v.plot().h, span: v.camera.span, left: v.camera.left, strip: v.overviewH };
   });
   expect(inside.laneH * inside.lanes).toBeCloseTo(inside.plotH, 0); // lanes fill the height
-  expect(inside.laneH).toBeGreaterThan(before.laneH * 2);
+  expect(inside.laneH).toBeGreaterThan(before.laneH * 1.8);
+  expect(inside.strip).toBeGreaterThan(0); // the overview strip ("auto": in full screen)
   expect(inside.span).toBeCloseTo(before.span, -2); // the same time range
   await page.locator(".atl-root").screenshot({ path: "test-results/shots/service_time-fullscreen.png" });
   await page.locator('.atl-toolbar button[aria-label="Leave full screen"]').click();
@@ -1947,4 +1948,111 @@ test("callbacks: clicks and the mark under the pointer reach Python only while i
   await page.keyboard.press("z");
   await page.mouse.click(p.x, p.y);
   expect((await points("click")).length).toBe(n);
+});
+
+test("overview: it comes once zoomed in; its window pans, an edge zooms, a drag draws a range, a click centers, a double-click shows all", async ({ page }) => {
+  await open(page, "service_time");
+  const cam = () => view(page).evaluate((root: any) => ({ left: root.__view.camera.left, span: root.__view.camera.span, strip: root.__view.strip() }));
+  expect((await cam()).strip).toBeNull(); // "auto": everything shows, no strip
+  const stageH = (await stageBox(page)).height;
+  const plotH = () => view(page).evaluate((root: any) => root.__view.plot().h);
+  const lanesH = await plotH();
+  // zoomed in: the strip comes under the lanes, which give it room (a height is set)
+  await view(page).evaluate((root: any) => {
+    const v = root.__view;
+    const [a, b] = v.spec.time.extent;
+    v.camera.fit(a + (b - a) * 0.4, a + (b - a) * 0.5, 0);
+    v.afterMove();
+  });
+  await expect.poll(async () => (await cam()).strip).not.toBeNull();
+  expect((await stageBox(page)).height).toBe(stageH);
+  expect(await plotH()).toBeLessThan(lanesH);
+  await page.screenshot({ path: "test-results/shots/overview.png" });
+  const box = await stageBox(page);
+  // the strip and its window's edges, in the page's px
+  const at = async () => {
+    const got = await view(page).evaluate((root: any) => {
+      const v = root.__view;
+      const s = v.strip();
+      const [a, b] = v.camera.limits;
+      const lo = a - (b - a) * 0.03;
+      const hi = b + (b - a) * 0.03;
+      const px = (x: number) => s.x + ((x - lo) / (hi - lo)) * s.w;
+      return { left: v.camera.left, span: v.camera.span, s, a: px(v.camera.left), b: px(v.camera.right) };
+    });
+    return { ...got, y: box.y + got.s.y + got.s.h / 2, a: box.x + got.a, b: box.x + got.b };
+  };
+  let c = await at();
+  const frac = (x: number) => box.x + c.s.x + c.s.w * x;
+  // drag the window right: the view pans, its span kept
+  await page.mouse.move((c.a + c.b) / 2, c.y);
+  await page.mouse.down();
+  await page.mouse.move((c.a + c.b) / 2 + 60, c.y, { steps: 4 });
+  await page.mouse.up();
+  let d = await cam();
+  expect(d.left).toBeGreaterThan(c.left);
+  expect(d.span).toBeCloseTo(c.span, -1);
+  // drag its right edge further right: it zooms out
+  c = await at();
+  await page.mouse.move(c.b - 1, c.y);
+  await page.mouse.down();
+  await page.mouse.move(c.b + 50, c.y, { steps: 4 });
+  await page.mouse.up();
+  d = await cam();
+  expect(d.span).toBeGreaterThan(c.span * 1.2);
+  expect(d.left).toBeCloseTo(c.left, -1);
+  // a drag elsewhere on the strip: that range
+  c = await at();
+  await page.mouse.move(frac(0.05), c.y);
+  await page.mouse.down();
+  await page.mouse.move(frac(0.2), c.y, { steps: 4 });
+  await page.mouse.up();
+  d = await cam();
+  expect(d.span).toBeLessThan(c.span);
+  expect(d.left).toBeLessThan(c.left);
+  // a click outside the window: the view goes there, its span kept
+  c = await at();
+  await page.mouse.click(frac(0.8), c.y);
+  await expect.poll(async () => (await cam()).left).toBeGreaterThan(c.left);
+  expect((await cam()).span).toBeCloseTo(c.span, -1);
+  // a double-click: everything, and the strip goes
+  await page.waitForTimeout(350);
+  c = await at();
+  await page.mouse.dblclick(frac(0.5), c.y);
+  await expect.poll(async () => (await cam()).strip).toBeNull();
+  // the history: Back goes to the view before
+  expect(await view(page).evaluate((root: any) => root.__view.history.length)).toBeGreaterThan(2);
+});
+
+test("overview: True shows it always, False never; Python sets it; selected marks show on it", async ({ page }) => {
+  await open(page, "service_time");
+  const strip = () => view(page).evaluate((root: any) => root.__view.strip());
+  const set = (value: unknown) =>
+    page.evaluate((v) => {
+      (window as any).__model.state.overview = v;
+      (window as any).__model.emit("change:overview");
+    }, value);
+  await set(true);
+  await expect.poll(strip).not.toBeNull();
+  // a selection: ticks on the strip, in the selection's color
+  const p = await eventAt(page, 0, 3);
+  await page.keyboard.down("Shift");
+  await page.mouse.click(p.x, p.y);
+  await page.keyboard.up("Shift");
+  await page.evaluate(() => {
+    const root = document.querySelector(".atl-root") as any;
+    root.__view.setMarks({ events: new Int32Array([3, 40, 200]) });
+  });
+  await page.locator(".atl-root").screenshot({ path: "test-results/shots/overview_true.png" });
+  await set(false);
+  await view(page).evaluate((root: any) => {
+    const v = root.__view;
+    const [a, b] = v.spec.time.extent;
+    v.camera.fit(a, a + (b - a) * 0.2, 0);
+    v.afterMove();
+  });
+  await page.waitForTimeout(100);
+  expect(await strip()).toBeNull();
+  await set("auto");
+  await expect.poll(strip).not.toBeNull();
 });
