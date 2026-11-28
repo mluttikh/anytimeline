@@ -37,8 +37,8 @@ export type ColorSteps = [string, string][];
 export interface CategoryLegend {
   kind: "categories";
   title: string;
-  /** `hidden`: the category is not drawn (Timeline.hidden). */
-  items: { label: string; color: string; hidden?: boolean }[];
+  /** `count`: the layer's marks of the category (the header counts those drawn). */
+  items: { label: string; color: string; count?: number }[];
   /** Its categories can be hidden (a click on an entry); not in a flame chart. */
   hideable?: boolean;
 }
@@ -71,7 +71,9 @@ export interface EventsLayerSpec {
   hover: boolean;
   select: boolean;
   dropped: number;
-  color: { rgba: BufferRef | null; solid: string | null; alpha: number; legend: CategoryLegend | ContinuousLegend | null; steps: ColorSteps | null };
+  /** `codes`: each mark's color category (its legend item; 0xFFFF: none), by which the
+   * browser hides categories (Timeline.hidden); null: not colored by categories. */
+  color: { rgba: BufferRef | null; solid: string | null; alpha: number; legend: CategoryLegend | ContinuousLegend | null; steps: ColorSteps | null; codes?: BufferRef | null };
   symbol: { values: BufferRef | null; value: string | null; names: string[]; legend: { title: string; items: { label: string; symbol: string }[] } | null };
   size: { values: BufferRef | null; value: number | null; legend: { title: string; items: { label: string; size: number }[] } | null };
   text: BufferRef | null;
@@ -129,6 +131,8 @@ export interface LevelSpec {
   size: BufferRef | null;
   /** The range a window's bins cover; null: everything. */
   range: [number, number] | null;
+  /** Each bin's categories: bit c for category c (31: 31 and up); null: no categories. */
+  cats?: BufferRef | null;
 }
 
 /** Bars from a start to an end (Python: Timeline.intervals). Sorted by lane, start, end. */
@@ -152,7 +156,9 @@ export interface IntervalsLayerSpec {
   hover: boolean;
   select: boolean;
   dropped: number;
-  color: { rgba: BufferRef | null; solid: string | null; alpha: number; legend: CategoryLegend | ContinuousLegend | null; steps: ColorSteps | null };
+  /** `codes`: each mark's color category (its legend item; 0xFFFF: none), by which the
+   * browser hides categories (Timeline.hidden); null: not colored by categories. */
+  color: { rgba: BufferRef | null; solid: string | null; alpha: number; legend: CategoryLegend | ContinuousLegend | null; steps: ColorSteps | null; codes?: BufferRef | null };
   progress: BufferRef | null;
   text: BufferRef | null;
   tooltip: string[];
@@ -214,7 +220,8 @@ export interface ValuesLayerSpec {
   /** float32; NaN: a gap in the line. */
   value: BufferRef;
   /** Runs: one line each (a lane's series): their first samples (count + 1), lanes, colors. */
-  runs: { starts: BufferRef; lane: BufferRef; color: BufferRef; count: number };
+  /** `code`: each run's color category (as an event's), or null. */
+  runs: { starts: BufferRef; lane: BufferRef; color: BufferRef; code?: BufferRef | null; count: number };
   /** The series of each run, or null. */
   series: string[] | null;
   series_title: string;

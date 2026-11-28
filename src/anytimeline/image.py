@@ -1042,6 +1042,41 @@ class _Picture:
                 at = i
         return "bins", sent[at]
 
+    def _hide_codes(self, name: str) -> np.ndarray | None:
+        """Per color category of layer ``name``: whether it is hidden (``plot.hidden``);
+        None: none are (``hiding.ts``)."""
+        layer = next((ly for ly in self.spec["layers"] if ly["name"] == name), None)
+        legend = (layer or {}).get("color", {}).get("legend")
+        if not legend or legend["kind"] != "categories" or not legend.get("hideable"):
+            return None
+        off = set(self.plot.hidden.get(legend["title"], ()))
+        hide = np.array([it["label"] in off for it in legend["items"]], dtype=bool)
+        return hide if hide.any() else None
+
+    def _hidden(self, name: str, codes: dict[str, Any] | None) -> np.ndarray | None:
+        """Per mark (``codes``: each one's category): whether it is hidden; None: none are."""
+        hide = self._hide_codes(name)
+        if hide is None or not codes:
+            return None
+        c = self.data.arr(codes).astype(np.int64)
+        out = np.zeros(len(c), dtype=bool)
+        ok = c < len(hide)
+        out[ok] = hide[c[ok]]
+        return out
+
+    def _bins_hidden(self, name: str, cats: dict[str, Any] | None) -> np.ndarray | None:
+        """Per bin of a layer sent as levels: whether every category in it is hidden."""
+        hide = self._hide_codes(name)
+        if hide is None or not cats:
+            return None
+        bits = 0
+        for c in np.flatnonzero(hide[:31]).tolist():
+            bits |= 1 << c
+        if len(hide) > 31 and hide[31:].all():
+            bits |= 1 << 31
+        held = self.data.arr(cats).astype(np.int64)
+        return (held != 0) & ((held & ~bits & 0xFFFFFFFF) == 0)
+
     def _decode_events(self, spec: dict[str, Any]) -> dict[str, Any]:
         d = self.data
         n = spec["count"]
@@ -1069,6 +1104,7 @@ class _Picture:
             "text": d.strings(spec["text"]) if spec.get("text") else None,
             "importance": d.arr(spec["importance"]) if spec.get("importance") else None,
             "segments": d.arr(spec["route"]["segments"]) if spec.get("route") else None,
+            "hidden": self._hidden(spec["name"], spec["color"].get("codes")),
         }
 
     def _colors(self, color: dict[str, Any], d: _Buffers, n: int) -> np.ndarray:
@@ -1130,6 +1166,8 @@ class _Picture:
         x, size = data["x"], data["size"]
         margin = 12 / f.scale
         vis = self._cull(x, data["starts"], l0, l1, f.left - margin, f.left + pw / f.scale + margin)
+        if data["hidden"] is not None:  # not the marks of hidden categories
+            vis = vis[~data["hidden"][vis]]
         self.in_view += len(vis)
         dy = np.zeros(data["count"])
         if spec.get("overlap") == "dodge" and f.dodge and spec.get("labels") != "stems":
@@ -1206,8 +1244,10 @@ class _Picture:
                 max_size = max(max_size, float(sizes[i0:i1].max()))
             ranges.append((i0, i1))
         rows = rows_for(f.lane_h, max_size, spacing(f.lane_h, max_size, math.inf))
+        hidden = data["hidden"]
         for i0, i1 in ranges:
-            dy[i0:i1] = dodge((x[i0:i1] - f.left) * f.scale, max_size * 0.85, rows)
+            idx = np.arange(i0, i1) if hidden is None else i0 + np.flatnonzero(~hidden[i0:i1])
+            dy[idx] = dodge((x[idx] - f.left) * f.scale, max_size * 0.85, rows)
         pairs = max((float(np.abs(dy[i0:i1]).max()) for i0, i1 in ranges if i1 > i0), default=0.0)
         return dy * spacing(f.lane_h, max_size, pairs)
 
@@ -1230,6 +1270,8 @@ class _Picture:
             if n >= ROUTE_BUDGET:
                 break
             i, j = int(seg[2 * k]), int(seg[2 * k + 1])
+            if data["hidden"] is not None and (data["hidden"][i] or data["hidden"][j]):
+                continue
             xa, xb = x[i], x[j]
             if (xa < f.left and xb < f.left) or (xa > right and xb > right):
                 continue
@@ -1287,6 +1329,9 @@ class _Picture:
             i0 = s0 + int(np.searchsorted(hi[s0:s1], f.left, "left"))
             i1 = i0 + int(np.searchsorted(lo[i0:s1], f.right, "right"))
             vis.extend(range(i0, i1))
+        off = self._bins_hidden(layer["name"], spec.get("cats"))
+        if off is not None:  # bins of hidden categories only
+            vis = [i for i in vis if not off[i]]
         self.in_view += int(counts[vis].sum()) if vis else 0
         marks: dict[tuple[int, int, int, float], list[str]] = {}
         for i in vis:
@@ -1695,6 +1740,7 @@ class _Picture:
             "start": d.arr(spec["start"]).astype(np.float64),
             "end": d.arr(spec["end"]).astype(np.float64),
             "index": index,
+            "hidden": self._hidden(spec["name"], spec["color"].get("codes")),
         }
 
     def _bar_cull(self, b: dict[str, Any], l0: int, l1: int) -> np.ndarray:
@@ -1710,7 +1756,10 @@ class _Picture:
             i0 = s0 + int(np.searchsorted(lo[s0:s1], a - b["max_dur"][lane], "left"))
             i1 = i0 + int(np.searchsorted(lo[i0:s1], z, "right"))
             idx = np.arange(i0, i1)
-            parts.append(idx[hi[idx] >= a])
+            keep = hi[idx] >= a
+            if b["hidden"] is not None:  # not the bars of hidden categories
+                keep &= ~b["hidden"][idx]
+            parts.append(idx[keep])
         return np.concatenate(parts) if parts else np.zeros(0, dtype=np.int64)
 
     def _max_bar(self, b: dict[str, Any]) -> float:
@@ -1803,6 +1852,8 @@ class _Picture:
         lines, heads = [], []
         for k in range(len(pairs) // 2):
             i, j = int(pairs[2 * k]), int(pairs[2 * k + 1])
+            if b["hidden"] is not None and (b["hidden"][i] or b["hidden"][j]):
+                continue
             ra, rb = int(f.slot[b["lane"][i]]), int(f.slot[b["lane"][j]])
             if ra < 0 or rb < 0 or (ra < l0 and rb < l0) or (ra > l1 and rb > l1):
                 continue
@@ -1849,7 +1900,7 @@ class _Picture:
         for k in range(0, len(seg) - 2, 3):
             i = int(seg[k])
             row = int(f.slot[b["lane"][i]])
-            if row < l0 or row > l1:
+            if row < l0 or row > l1 or (b["hidden"] is not None and b["hidden"][i]):
                 continue
             code_a, code_b = int(seg[k + 1]), int(seg[k + 2])
             ta = (b["lo"] if code_a & 1 == 0 else b["hi"])[code_a >> 1]
@@ -1971,10 +2022,11 @@ class _Picture:
         px, _, pw, _ = f.plot
         right = f.left + pw / f.scale
         kind = spec["kind"]
+        run_hidden = self._hidden(spec["name"], runs.get("code"))
         for k in range(len(run_starts) - 1):
             lane = int(run_lane[k])
             row = int(f.slot[lane])
-            if row < l0 or row > l1 or row < 0:
+            if row < l0 or row > l1 or row < 0 or (run_hidden is not None and run_hidden[k]):
                 continue
             a, b = int(run_starts[k]), int(run_starts[k + 1])
             i0 = max(a, a + int(np.searchsorted(xs[a:b], f.left, "left")) - 1)
@@ -2743,7 +2795,9 @@ class _Picture:
                 dark = dict(layer["color"].get("steps") or []) if self.theme.dark else {}
                 for item in color["items"][:LEGEND_ITEMS]:
                     # a hidden category (plot.hidden): its icon and name muted
-                    off = bool(item.get("hidden"))
+                    off = bool(color.get("hideable")) and item["label"] in self.plot.hidden.get(
+                        color["title"], ()
+                    )
                     c = self.theme.muted if off else dark.get(item["color"], item["color"])
                     icon = (
                         ("symbol", symbol, c, 10)

@@ -7,6 +7,7 @@
 // falls between (its time interpolated between theirs).
 
 import { fillSolid, lowerBound, type Tint, toStep, upperBound, view } from "./scene";
+import { type Hide, hiddenAt, SHOWN } from "./hiding";
 import type { ValueDetail } from "./levels";
 import type { Sequence } from "./sequence";
 import type { DataSource, ValuesLayerSpec } from "./types";
@@ -14,6 +15,9 @@ import type { DataSource, ValuesLayerSpec } from "./types";
 export interface ValuesData {
   spec: ValuesLayerSpec;
   count: number;
+  /** Each run's color category, or null; and what the layer hides (Timeline.hidden). */
+  runCode: Uint16Array | null;
+  hide: Hide;
   time: Float64Array;
   value: Float32Array;
   /** Runs (one line each: a lane's series): samples runStarts[k] .. runStarts[k + 1]. */
@@ -40,7 +44,7 @@ export interface ValueView {
   seq: Sequence | null;
 }
 
-export function decodeValues(spec: ValuesLayerSpec, source: DataSource): ValuesData {
+export function decodeValues(spec: ValuesLayerSpec, source: DataSource, hide: Hide = SHOWN): ValuesData {
   const runs = spec.runs;
   const runColor = new Uint8Array(view(runs.color, source) as Uint8Array);
   const themeColor = !spec.color.legend && (!spec.color.solid || spec.color.solid === "theme");
@@ -48,6 +52,8 @@ export function decodeValues(spec: ValuesLayerSpec, source: DataSource): ValuesD
   return {
     spec,
     count: spec.count,
+    runCode: runs.code ? (view(runs.code, source) as Uint16Array) : null,
+    hide,
     time: view(spec.time, source) as Float64Array,
     value: view(spec.value, source) as Float32Array,
     runStarts: view(runs.starts, source) as Uint32Array,
@@ -160,7 +166,7 @@ export class ValueLayer {
     for (let k = 0; k + 1 < d.runStarts.length; k++) {
       const lane = d.runLane[k];
       const row = v.slot[lane];
-      if (row < r0 || row > r1 || row < 0) continue;
+      if (row < r0 || row > r1 || row < 0 || hiddenAt(d.hide, d.runCode, k)) continue;
       const a = d.runStarts[k];
       const b = d.runStarts[k + 1];
       // one sample beyond each edge, so the line runs to the edges
@@ -295,7 +301,7 @@ export class ValueLayer {
     for (let k = 0; k + 1 < d.runStarts.length; k++) {
       const lane = d.runLane[k];
       const r = v.slot[lane];
-      if (r < 0 || Math.abs(r - row) > 0 || laneAt[r] !== lane) continue;
+      if (r < 0 || Math.abs(r - row) > 0 || laneAt[r] !== lane || hiddenAt(d.hide, d.runCode, k)) continue;
       const a = d.runStarts[k];
       const b = d.runStarts[k + 1];
       const j = lowerBound(xs, x, a, b);

@@ -1,5 +1,6 @@
-"""Hidden categories (``plot.hidden``, a click in the legend): the marks of a category are not
-drawn, the axis and the lanes stay, and every row still maps to its mark."""
+"""Hidden categories (``plot.hidden``, a click in the legend). The browser hides them by each
+mark's category, which Python sends; Python skips them where it looks for marks (find, a box,
+snapping), in pictures and in ``describe()``; a layer sent as levels is laid out again."""
 
 from __future__ import annotations
 
@@ -8,9 +9,9 @@ import pytest
 from kinds import every_kind
 from test_spec_contract import check
 
-from anytimeline import Timeline, gantt, image, levels
-from anytimeline.data import NotFoundError
-from anytimeline.layers import common
+from anytimeline import Timeline, gantt, image, levels, page
+from anytimeline.codec import decode
+from anytimeline.levels import Grid, bin_marks
 
 T0 = np.datetime64("2026-10-12T08:00", "ns")
 
@@ -24,80 +25,94 @@ def log() -> Timeline:
         "t": at(0, 10, 20, 30, 40, 50),
         "lane": ["a", "b", "c", "a", "b", "c"],
         "level": ["info", "info", "error", "info", "warn", None],
+        "msg": ["start", "ok", "boom", "ok", "slow", "?"],
     }
-    return Timeline().events(data, time="t", lane="lane", color="level", name="log")
+    return Timeline().events(data, time="t", lane="lane", color="level", text="msg", name="log")
 
 
-def legend(plot: Timeline, k: int = 0) -> list[tuple[str, bool]]:
-    items = plot._spec["layers"][k]["color"]["legend"]["items"]
-    return [(it["label"], bool(it.get("hidden"))) for it in items]
+def buffer(plot: Timeline, ref: dict) -> np.ndarray:
+    return decode(ref, plot._buffers[ref["id"]])
 
 
-def test_a_hidden_category_is_not_drawn_and_the_plot_stays_put() -> None:
+def test_each_mark_carries_its_category_and_the_legend_its_counts() -> None:
     plot = log()
     plot._update_spec()
-    time, lanes = plot._spec["time"]["extent"], plot._spec["lanes"]["names"]
-    plot.hidden = {"level": ["info", "missing"]}
     layer = plot._spec["layers"][0]
-    assert layer["count"] == 2
-    assert dict(legend(plot)) == {"info": True, "error": False, "warn": False, "missing": True}
-    assert layer["color"]["legend"]["hideable"]
-    assert plot._spec["time"]["extent"] == time  # the axis of all the rows
-    assert plot._spec["lanes"]["names"] == lanes  # lane "a" has nothing shown, and stays
-    check(plot._spec)
-    # each drawn mark is its row's: tooltips, clicks and the selection
+    legend = layer["color"]["legend"]
+    assert legend["hideable"]
+    assert {it["label"]: it["count"] for it in legend["items"]} == {
+        "info": 3, "error": 1, "warn": 1, "missing": 1,
+    }  # fmt: skip
+    labels = [it["label"] for it in legend["items"]]
+    codes = buffer(plot, layer["color"]["codes"])
     rec = plot._layers["log"]
-    assert sorted(rec.rows[rec.perm].tolist()) == [2, 4]
-    assert common.clicked(rec, 0) == {4}  # by lane: b (row 4), then c (row 2)
-    plot.selection = {"log": [0, 2, 4]}  # a hidden row stays selected, and is not drawn
-    assert np.frombuffer(plot.widget._marks["log"], "<i4").tolist() == [0, 1]
-    with pytest.raises(NotFoundError, match="hides row 0"):
-        plot._mark_at("log", 0)
-    # the description counts what is drawn and says what is not
-    text = plot.describe()
+    level = np.array(["info", "info", "error", "info", "warn", "missing"], dtype=object)
+    assert [labels[c] for c in codes] == level[rec.perm].tolist()  # in the browser's order
+    check(plot._spec)
+
+
+def test_hiding_does_not_lay_the_plot_out_again() -> None:
+    plot = log()
+    plot._update_spec()
+    spec = plot._spec
+    plot.hidden = {"level": ["info", "missing"]}
+    assert plot._spec is spec  # the browser hides them: nothing is sent again
+    assert plot.hidden == {"level": ["info", "missing"]}
+    text = plot.widget._description
     assert text.startswith("Event chart. 2 events on 3 lanes")
     assert "Hidden: info and missing (level)." in text
-    # shown again
     plot.hidden = {}
-    assert plot._spec["layers"][0]["count"] == 6
-    assert not any(h for _, h in legend(plot))
+    assert plot.describe().startswith("Event chart. 6 events")
 
 
 def test_hidden_is_checked_and_named_as_the_legend_names() -> None:
     plot = Timeline().events({"t": at(0, 1, 2), "n": [1, 2, 2]}, time="t", color="n")
     plot.hidden = {"n": [2], "other": []}
     assert plot.hidden == {"n": ["2"]}  # labels, as the legend names them; empty: dropped
-    assert plot._spec["layers"][0]["count"] == 1
     with pytest.raises(TypeError, match="list of categories"):
         plot.hidden = {"n": "2"}  # ty: ignore[invalid-assignment]
     with pytest.raises(TypeError, match="dict"):
         plot.hidden = ["2"]  # ty: ignore[invalid-assignment]
-    plot.hidden = {"nothing": ["x"]}  # no such column: nothing hidden
-    assert plot._spec["layers"][0]["count"] == 3
 
 
-def test_layers_colored_by_one_column_hide_together_and_the_browser_can_set_it() -> None:
-    plot = log().events(
-        {"t": at(5), "lane": ["a"], "level": ["info"]}, time="t", lane="lane", color="level"
-    )
-    plot.widget.hidden = {"level": ["info"]}  # as a click in the legend sets it
-    assert plot.hidden == {"level": ["info"]}
-    assert [layer["count"] for layer in plot._spec["layers"]] == [3, 0]
-
-
-def test_a_picture_shows_hidden_entries_muted() -> None:
+def test_the_browser_sets_it() -> None:
     plot = log()
-    plot.hidden = {"level": ["error"]}
-    plot.hidden = {}
+    plot.widget.hidden = {"level": ["info"]}  # as a click in the legend does
+    assert plot.hidden == {"level": ["info"]}
+
+
+def test_find_a_box_and_snapping_pass_over_hidden_marks() -> None:
+    plot = log()
+    plot._update_spec()
+    assert plot._find({"q": "ok"})["total"] == 2
+    plot.hidden = {"level": ["info"]}
+    assert plot._find({"q": "ok"})["total"] == 0  # both "ok" are info
+    assert plot._find({"q": "boom"})["total"] == 1
+    lay = plot._laid["log"]
+    box = {"kind": "box", "x": [float(lay.lo.min()) - 1, float(lay.lo.max()) + 1],
+           "lanes": [0, 2], "xscale": "time", "mode": "replace"}  # fmt: skip
+    plot._pick = box
+    assert plot.selection == {"log": [2, 4, 5]}  # not rows 0, 1 and 3 (info)
+    lane_a = 0
+    edge = plot._snap({"lane": lane_a, "at": float(lay.lo.min()), "within": 1e12, "scale": "time"})
+    assert edge["edge"] is None  # lane a holds info only
+
+
+def test_a_picture_leaves_hidden_marks_out_and_mutes_their_entry() -> None:
+    plot = log()
+    items = plot._spec["layers"][0]["color"]["legend"]["items"]
+    info = next(it for it in items if it["label"] == "info")
     shown = plot.to_svg(width=500)
-    plot.hidden = {"level": ["error"]}
+    plot.hidden = {"level": ["info"]}
     svg = plot.to_svg(width=500)
-    assert ">error<" in svg  # still in the legend, in the muted color
+    assert info["color"] in shown
+    assert info["color"] not in svg  # neither its marks nor its swatch
+    assert ">info<" in svg  # still in the legend, muted and struck through
     muted = image.THEMES["light"].muted
     assert svg.count(muted) > shown.count(muted)
 
 
-def test_bars_with_links_and_states_and_series_hide() -> None:
+def test_bars_links_states_and_series_carry_categories() -> None:
     plan = {
         "task": ["Design", "Build", "Test", "Ship"],
         "start": np.array(
@@ -109,34 +124,52 @@ def test_bars_with_links_and_states_and_series_hide() -> None:
     }
     plot = gantt(plan, color="phase", depends="after")
     plot._update_spec()
-    links = plot._spec["layers"][0]["links"]["count"]
-    plot.hidden = {"phase": ["build"]}
     layer = plot._spec["layers"][0]
-    assert layer["count"] == 2
-    assert layer["links"] is None or layer["links"]["count"] < links  # links to hidden bars go
-    check(plot._spec)
-    states = {"t": at(0, 10, 20, 30), "lane": ["x"] * 4, "state": ["up", "down", "up", "down"]}
-    plot = Timeline().states(states, time="t", lane="lane", state="state")
-    plot.hidden = {"state": ["down"]}
-    assert plot._spec["layers"][0]["count"] == 2
+    assert len(buffer(plot, layer["color"]["codes"])) == layer["count"] == 4
+    shown = plot.to_svg(width=600)
+    plot.hidden = {"phase": ["build"]}
+    svg = plot.to_svg(width=600)
+    assert svg.count("<path") < shown.count("<path")  # fewer arrows
     check(plot._spec)
     samples = {"t": at(0, 1, 0, 1), "v": [1.0, 2.0, 3.0, 4.0], "s": ["a", "a", "b", "b"]}
     plot = Timeline().values(samples, time="t", value="v", series="s")
-    title = plot._spec["layers"][0]["color"]["legend"]["title"]
+    plot._update_spec()
+    layer = plot._spec["layers"][0]
+    assert buffer(plot, layer["runs"]["code"]).tolist() == [0, 1]
+    title = layer["color"]["legend"]["title"]
     plot.hidden = {title: ["a"]}
+    assert plot.describe().startswith("Line chart. 2 samples")
     check(plot._spec)
-    assert plot._spec["layers"][0]["count"] == 2
 
 
-def test_a_layer_sent_as_levels_hides_too(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_bin_knows_its_categories() -> None:
+    x = np.array([0.0, 0.1, 0.2, 5.0, 5.1])
+    lane = np.zeros(5, dtype=np.int64)
+    codes = np.array([0, 2, 2, 1, 40])
+    bins = bin_marks(x, lane, 1, Grid(0.0, 10.0), 1, codes=codes, n_codes=41)  # 2.5 wide
+    assert bins.cats is not None
+    assert bins.cats.tolist() == [0b101, (1 << 1) | (1 << 31)]  # 31 and up: bit 31
+
+
+def test_a_layer_sent_as_levels_is_laid_out_again_in_a_notebook(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     monkeypatch.setattr(levels, "LEVELS_FROM", 100)
     n = 800
     data = {"t": at(*range(n)), "kind": np.where(np.arange(n) % 4 == 0, "rare", "common")}
     plot = Timeline().events(data, time="t", color="kind")
     plot.hidden = {"kind": ["common"]}
     layer = plot._spec["layers"][0]
-    assert layer["levels"]["total"] == 200
+    assert layer["levels"]["total"] == 200  # its bins count the rows shown
     check(plot._spec)
+    # a page has no Python: its levels are of every row, with each bin's categories
+    monkeypatch.setattr(page, "FULL_BYTES", 0)  # (sent as levels, not whole)
+    spec, _ = plot._page_data()
+    assert spec["layers"][0]["levels"]["total"] == n
+    assert spec["layers"][0]["levels"]["time"]["levels"][0]["cats"] is not None
+    assert len(plot._layers[plot.layers[0]].perm) == 200  # the widget's, kept
+    plot.hidden = {}
+    assert plot._spec["layers"][0]["levels"]["total"] == n
 
 
 def test_every_kind_of_plot_hides_its_first_category() -> None:
@@ -144,29 +177,17 @@ def test_every_kind_of_plot_hides_its_first_category() -> None:
         plot._update_spec()
         for layer in plot._spec["layers"]:
             legend = layer["color"].get("legend")
-            if not legend or legend["kind"] != "categories" or not legend.get("hideable"):
+            if not legend or legend["kind"] != "categories":
                 continue
+            assert legend["hideable"], name
+            assert (
+                layer["color"].get("codes")
+                or layer.get("runs", {}).get("code")
+                or layer.get("levels")
+            ), name
             plot.hidden = {legend["title"]: [legend["items"][0]["label"]]}
             check(plot._spec)
             plot.to_svg(width=600)
             plot.describe()
             plot.to_html()
             break
-        else:
-            continue
-        assert any(
-            it.get("hidden")
-            for layer in plot._spec["layers"]
-            for it in (layer["color"].get("legend") or {}).get("items", [])
-        ), name
-
-
-@pytest.mark.parametrize("kind", ["flame", "spans"])
-def test_a_tree_of_bars_cannot_hide(kind: str) -> None:
-    plot = every_kind()[kind]
-    plot._update_spec()
-    legend = plot._spec["layers"][0]["color"]["legend"]
-    assert legend["hideable"] is False
-    count = plot._spec["layers"][0]["count"]
-    plot.hidden = {legend["title"]: [legend["items"][0]["label"]]}
-    assert plot._spec["layers"][0]["count"] == count

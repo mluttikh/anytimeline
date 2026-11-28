@@ -345,6 +345,7 @@ class Bars:
     states: list[str] | None
     links: np.ndarray  # (m, 2): pairs of bars
     critical: np.ndarray | None  # (m, 3): bar, from, to (instants: 2 × bar, + 1 for its end)
+    codes: np.ndarray | None = None  # each bar's color category (uint16), or None
 
 
 @dataclass
@@ -445,6 +446,7 @@ def layout(
         states=[rec.states[i] for i in perm] if rec.states is not None else None,
         links=links,
         critical=critical,
+        codes=codes[perm] if (codes := styling.category_codes(c)) is not None else None,
     )
     rows_sent = np.zeros(0, dtype=np.int64) if leveled else None
     spec, buffers = encode_bars(rec, bars, rows_sent, unit_ns=UNITS.get(base.unit, 1))
@@ -544,6 +546,10 @@ def encode_bars(
             "alpha": c.extra.get("alpha", 255),
             "legend": c.legend,
             "steps": c.extra.get("steps"),
+            # merged bars: their longest bar's
+            "codes": put(encode(pick(b.codes, b.codes[g.longest]), "uint16"))
+            if b.codes is not None
+            else None,
         },
         "progress": put(encode(pick(b.progress, np.full(len(g), -1, np.float32)), "float32"))
         if b.progress is not None

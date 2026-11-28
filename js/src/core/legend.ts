@@ -2,6 +2,7 @@
 
 import { fmtNumber } from "./time";
 import { stepped, SYMBOLS, type Tint } from "./scene";
+import type { Hidden } from "./hiding";
 import type { LayerSpec } from "./types";
 import { tracePath } from "./renderers/symbols";
 
@@ -79,50 +80,38 @@ class PathRecorder {
 /** What a click on a category does: hide or show it (`toggle`), or show only it (`only`). */
 export type LegendAct = (title: string, label: string, how: "toggle" | "only") => void;
 
-/** How long a click waits for a second one (a double-click shows only that category). */
-const DOUBLE_MS = 250;
-
-/** Make a category's row a control: a checkbox (checked: shown). A click hides or shows it, a
- * double-click or Alt-click shows only it; Space and Enter (Alt-Enter) the same. */
+/** Make a category's row a control: a checkbox (checked: shown). A click hides or shows it
+ * at once; a double-click (its two clicks cancel out) or an Alt-click shows only it; Space
+ * and Enter (Alt-Enter) the same. The view marks the row hidden (`atl-legend-off`). */
 function hideable(row: HTMLElement, title: string, label: string, hidden: boolean, act: LegendAct): void {
   row.setAttribute("role", "checkbox");
   row.setAttribute("aria-checked", String(!hidden));
+  row.dataset.title = title;
+  row.dataset.label = label;
   row.tabIndex = 0;
-  row.title = hidden ? "Click: show · double-click: show only this" : "Click: hide · double-click: show only this";
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const now = (how: "toggle" | "only") => {
-    clearTimeout(timer);
-    // at once, before Python lays the plot out again
-    if (how === "toggle") {
-      row.classList.toggle("atl-legend-off");
-      row.setAttribute("aria-checked", String(!row.classList.contains("atl-legend-off")));
-    }
-    act(title, label, how);
-  };
+  row.title = "Click: hide or show · double-click: show only this";
   // a press here is not the plot's (it would take the pointer, and the click with it)
   row.addEventListener("pointerdown", (e) => e.stopPropagation());
   row.addEventListener("click", (e) => {
     e.stopPropagation();
-    if (e.altKey) return now("only");
-    clearTimeout(timer);
-    timer = setTimeout(() => now("toggle"), DOUBLE_MS);
+    act(title, label, e.altKey ? "only" : "toggle");
   });
   row.addEventListener("dblclick", (e) => {
     e.stopPropagation();
-    now("only");
+    act(title, label, "only");
   });
   row.addEventListener("keydown", (e) => {
     if (e.key !== " " && e.key !== "Enter") return;
     e.preventDefault();
     e.stopPropagation(); // not the plot's keys
-    now(e.altKey ? "only" : "toggle");
+    act(title, label, e.altKey ? "only" : "toggle");
   });
 }
 
 /** The legend of the layers, in the theme's colors (`tint`: its accent, and its background's
  * step of the default palette); `act`: categories can be hidden (Python is there to draw
  * the plot again). */
-export function buildLegend(layers: LayerSpec[], tint: Tint, act?: LegendAct): HTMLElement | null {
+export function buildLegend(layers: LayerSpec[], tint: Tint, act?: LegendAct, hidden: Hidden = {}): HTMLElement | null {
   const root = el("div", "atl-legend");
   let any = false;
   for (const layer of layers) {
@@ -132,12 +121,13 @@ export function buildLegend(layers: LayerSpec[], tint: Tint, act?: LegendAct): H
       const block = el("div", "atl-legend-block");
       if (color.title) block.append(el("div", "atl-legend-title", color.title));
       const symbol = layer.type === "events" ? (layer.symbol.values ? "circle" : (layer.symbol.value ?? "circle")) : null;
+      const off = new Set(color.hideable ? (hidden[color.title] ?? []) : []);
       for (const item of color.items.slice(0, MAX_ITEMS)) {
-        const row = el("div", item.hidden ? "atl-legend-row atl-legend-off" : "atl-legend-row");
-        const c = item.hidden ? "var(--atl-muted)" : stepped(item.color, layer.color.steps, tint.dark);
+        const row = el("div", off.has(item.label) ? "atl-legend-row atl-legend-off" : "atl-legend-row");
+        const c = stepped(item.color, layer.color.steps, tint.dark);
         const icon = symbol ? symbolIcon(symbol, c) : layer.type === "values" ? lineIcon(c) : barIcon(c);
         row.append(icon, el("span", "", item.label));
-        if (act && color.hideable) hideable(row, color.title, item.label, Boolean(item.hidden), act);
+        if (act && color.hideable) hideable(row, color.title, item.label, off.has(item.label), act);
         block.append(row);
       }
       if (color.items.length > MAX_ITEMS) block.append(el("div", "atl-legend-more", `+${color.items.length - MAX_ITEMS} more`));

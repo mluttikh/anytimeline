@@ -171,6 +171,7 @@ class Samples:
     run_color: np.ndarray
     series: list[str] | None  # each run's
     ylim: np.ndarray
+    run_code: np.ndarray | None = None  # each run's color category (uint16), or None
 
 
 @dataclass
@@ -253,6 +254,9 @@ def layout(
         value=v_s,
         run_starts=run_starts,
         run_lane=lane_s[run_first].astype(np.uint32),
+        run_code=codes[perm][run_first]
+        if (codes := styling.category_codes(c)) is not None
+        else None,
         run_color=c.values[perm][run_first]
         if c.values is not None
         else np.zeros((len(run_first), 4), np.uint8),
@@ -296,6 +300,7 @@ def encode_samples(
             "starts": put(encode(starts, "uint32")),
             "lane": put(encode(s.run_lane, "uint32")),
             "color": put(encode(s.run_color, "uint8", components=4)),
+            "code": put(encode(s.run_code, "uint16")) if s.run_code is not None else None,
             "count": len(s.run_lane),
         },
         "series": s.series,

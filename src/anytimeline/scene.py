@@ -210,16 +210,18 @@ def _take(values: np.ndarray | None, rows: np.ndarray) -> np.ndarray | None:
 
 
 def hideable(rec: Record) -> bool:
-    """Whether the categories of a layer's colors can be hidden: colored by categories, and no
-    tree of bars (``parent=``, a flame chart: its tree and critical path are of all its bars)."""
+    """Whether the categories of a layer's colors can be hidden (in the browser, by each
+    mark's category): colored by categories."""
     legend = rec.color.legend
-    return (
-        legend is not None
-        and legend.get("kind") == "categories"
-        and "codes" in rec.color.extra
-        and getattr(rec, "nesting", None) is None
-        and getattr(rec, "tree", None) is None
-    )
+    return legend is not None and legend.get("kind") == "categories" and "codes" in rec.color.extra
+
+
+def relaid(rec: Record) -> bool:
+    """Whether hiding a category lays the layer out again in Python: a layer sent as levels
+    whose windows Python serves (a bin mixes categories; its levels are made again from the
+    rows shown). Others hide in the browser, and a tree of bars never is (its tree and critical
+    path are of all its bars)."""
+    return getattr(rec, "nesting", None) is None and getattr(rec, "tree", None) is None
 
 
 def shown_rows(rec: Record, hidden: Mapping[str, Sequence[str]]) -> np.ndarray | None:
@@ -343,10 +345,6 @@ def make(
         else r
         for r in records
     ]
-    # hidden categories: each layer laid out from the rows it draws (the lanes above, and the
-    # time axis below, are those of all its rows)
-    kept = [shown_rows(r, hidden or {}) for r in records]
-    records = [r if k is None else subset(r, k) for r, k in zip(records, kept, strict=True)]
     leveled = {
         r.name
         for r in records
@@ -358,6 +356,14 @@ def make(
             or (isinstance(r, iv.IntervalsRecord) and r.tree is None)
         )
     }
+    # hidden categories of a layer sent as levels, with Python there: laid out from the rows
+    # it draws, so its bins count only those (the lanes above, and the time axis below, are
+    # those of all its rows). Other layers, and pages, hide in the browser.
+    kept = [
+        shown_rows(r, hidden or {}) if windows and r.name in leveled and relaid(r) else None
+        for r in records
+    ]
+    records = [r if k is None else subset(r, k) for r, k in zip(records, kept, strict=True)]
     laid: dict[str, Layout] = {
         r.name: iv.layout(r, base, index, last, leveled=r.name in leveled)
         if isinstance(r, iv.IntervalsRecord)
@@ -401,8 +407,7 @@ def make(
             "show_names": lane_names,
         },
         "layers": [
-            _legend_marked(lay.spec, r, hidden or {})
-            for lay, r in zip(laid.values(), records, strict=True)
+            _legend_marked(lay.spec, r) for lay, r in zip(laid.values(), records, strict=True)
         ],
         "sequence": sequence,
         "t": time.time(),
@@ -433,18 +438,14 @@ def make(
     )  # fmt: skip
 
 
-def _legend_marked(
-    spec: dict[str, Any], rec: Record, hidden: Mapping[str, Sequence[str]]
-) -> dict[str, Any]:
-    """A layer's spec (the same dict: levels are added to it later), its legend saying which
-    categories can be hidden (``hideable``) and which are (``hidden`` on an item). The legend
-    is the record's: a copy is marked."""
+def _legend_marked(spec: dict[str, Any], rec: Record) -> dict[str, Any]:
+    """A layer's spec (the same dict: levels are added to it later), its legend saying whether
+    its categories can be hidden (``hideable``). The legend is the record's: a copy is marked.
+    (Which are hidden is ``Timeline.hidden``, which the browser has.)"""
     legend = spec.get("color", {}).get("legend")
     if not legend or legend.get("kind") != "categories":
         return spec
-    labels = set(hidden.get(legend["title"], ()))
-    items = [{**it, "hidden": True} if it["label"] in labels else it for it in legend["items"]]
-    spec["color"]["legend"] = {**legend, "items": items, "hideable": hideable(rec)}
+    spec["color"]["legend"] = {**legend, "hideable": hideable(rec)}
     return spec
 
 

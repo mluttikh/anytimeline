@@ -73,6 +73,7 @@ class Bins:
     top: np.ndarray  # the representative mark (index into the marks binned)
     lane_starts: np.ndarray  # per lane: its first bin (n_lanes + 1)
     dominant: np.ndarray | None  # the most frequent color category, or None
+    cats: np.ndarray | None = None  # the categories it holds: bit c (c ≥ 31: bit 31), or None
 
     def __len__(self) -> int:
         return len(self.lo)
@@ -94,7 +95,8 @@ def bin_marks(
     if n == 0:
         empty = np.zeros(0)
         return Bins(k, empty, empty, empty.astype(np.int64), empty.astype(np.int64),
-                    np.zeros(n_lanes + 1, dtype=np.int64), None)  # fmt: skip
+                    np.zeros(n_lanes + 1, dtype=np.int64), None,
+                    np.zeros(0, np.uint32) if codes is not None else None)  # fmt: skip
     j = np.floor((x - grid.x0) / grid.width(k)).astype(np.int64)
     brk = np.empty(n, dtype=bool)
     brk[0] = True
@@ -115,8 +117,13 @@ def bin_marks(
         seg = np.repeat(np.arange(len(starts)), count)
         counts = np.bincount(seg * n_codes + codes, minlength=len(starts) * n_codes)
         dominant = counts.reshape(len(starts), n_codes).argmax(axis=1)
+    cats = None
+    if codes is not None:
+        # a hidden category leaves a bin out when every category in it is hidden
+        bits = np.left_shift(np.uint32(1), np.minimum(codes, 31).astype(np.uint32))
+        cats = np.bitwise_or.reduceat(bits, starts).astype(np.uint32)
     lane_starts = np.searchsorted(lane[starts], np.arange(n_lanes + 1), side="left")
-    return Bins(k, x[starts], x[ends - 1], count, top, lane_starts, dominant)
+    return Bins(k, x[starts], x[ends - 1], count, top, lane_starts, dominant, cats)
 
 
 def pyramid(
@@ -241,6 +248,7 @@ def encode_bins(
         "symbol": put(encode(look.symbol[top], "uint8")) if look.symbol is not None else None,
         "size": put(encode(look.size[top], "float32")) if look.size is not None else None,
         "range": list(window) if window is not None else None,
+        "cats": put(encode(bins.cats, "uint32")) if bins.cats is not None else None,
     }
     return spec, buffers
 

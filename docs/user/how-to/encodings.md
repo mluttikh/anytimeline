@@ -89,14 +89,20 @@ plot.hidden = {"level": ["info", "missing"]}   # "missing": rows without a value
 plot.hidden = {}                               # show everything again
 ```
 
-Every layer colored by that column hides them. The time axis and the lanes stay as they
-are, so nothing jumps; the header counts the marks drawn, and `plot.describe()` says what is
-hidden. A hidden row stays in the selection but is not drawn, and a note on it is not
-drawn while it is hidden. Pictures (`to_svg`, `save_image`) leave hidden categories out too,
-and their legend shows them muted and struck through.
+The browser hides them at once, without asking Python, so it works the same in a saved
+HTML page (`save_html`, `to_html`), which opens with what was hidden when it was saved.
+Every layer colored by that column hides them, trees of bars (traces, flame charts)
+included. The time axis, the lanes and the order stay as they are, so nothing jumps: on
+the Order scale, hidden marks leave their places empty. The header counts the marks drawn,
+and `plot.describe()` says what is hidden. Searching, box selection and snapping a measure
+pass over hidden marks; a hidden row stays in the selection but is not drawn, and a note on
+it is not drawn while it is hidden. Pictures (`to_svg`, `save_image`) leave hidden
+categories out too, and their legend shows them muted and struck through.
 
-Not yet: hiding in a saved HTML page (it shows what was hidden, but has no Python to draw
-the plot again), and in layers with a tree of bars (`parent=`, traces, flame charts).
+A layer large enough to be [sent as levels](large.md) is binned again from the rows
+shown when a notebook is behind it. In a saved page, zoomed out, a bin is left out when
+every category in it is hidden; one that mixes hidden and shown categories is still drawn
+whole.
 
 ## Symbols
 

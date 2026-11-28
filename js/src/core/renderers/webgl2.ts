@@ -28,6 +28,7 @@ void main() {
   int c = gl_VertexID % 6;
   vec2 corner = vec2((c == 1 || c == 2 || c == 4) ? 1.0 : -1.0, (c == 2 || c == 4 || c == 5) ? 1.0 : -1.0);
   float half_ = a_size * 0.5 + 4.0;
+  if ((int(a_sf.y + 0.5) & 16) != 0) half_ = 0.0; // hidden: no area
   vec2 center = vec2(u_plot.x + (a_x - u_offset) * u_scale, u_laneTop + (a_lane + 0.5) * u_laneH + a_dy);
   vec2 px = center + corner * half_;
   gl_Position = vec4(px.x / u_canvas.x * 2.0 - 1.0, 1.0 - px.y / u_canvas.y * 2.0, 0.0, 1.0);
@@ -119,6 +120,7 @@ void main() {
     center = vec2((a + b) * 0.5, cy);
   }
   vec2 ext = half_ + 3.0;
+  if ((f & 16) != 0) ext = vec2(0.0); // hidden: no area
   vec2 px = center + corner * ext;
   gl_Position = vec4(px.x / u_canvas.x * 2.0 - 1.0, 1.0 - px.y / u_canvas.y * 2.0, 0.0, 1.0);
   v_local = corner * ext;

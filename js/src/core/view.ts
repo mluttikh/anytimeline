@@ -14,6 +14,7 @@ import { BarLayer, decodeBars, fit } from "./bars";
 import { TimeCamera } from "./camera";
 import { GLIDE_MS, glidePath, type GlideState, MORPH_MARKS, MORPH_MS } from "./motion";
 import { buildHelp } from "./help";
+import { type Hidden, type Hide, setHide } from "./hiding";
 import { buildLegend } from "./legend";
 import { type FindAsk, Finder, type Match, reveal, revealLane, type StepAsk, stepHeld } from "./find";
 import { buildSummary, type LayerSummary } from "./summary";
@@ -32,7 +33,7 @@ import { Sequence } from "./sequence";
 import { Tips } from "./tips";
 import { fmtNumber, TimeAxis, UNIT_NS } from "./time";
 import { FONT_SIZES, type Tool, Toolbar, type ToolbarShow, TOOLS } from "./toolbar";
-import type { DataSource, EventsLayerSpec, IntervalsLayerSpec, RendererKind, RendererPreference, SceneSpec, ValuesLayerSpec, XScale } from "./types";
+import type { DataSource, EventsLayerSpec, IntervalsLayerSpec, LayerSpec, RendererKind, RendererPreference, SceneSpec, ValuesLayerSpec, XScale } from "./types";
 import { AUTO_LANE, bands, type Box, canvas, div, type DragMode, findGaps, fontFamily, gapsOf, type Gesture, HISTORY, type Hit, isStems, type Layer, MIN_LANE, PAD_BOTTOM, PAD_RIGHT, rowsOf, type Theme, THEME_ATTRIBUTES } from "./common";
 import * as folding from "./folding";
 import * as rendering from "./rendering";
@@ -106,6 +107,9 @@ export type MenuItem = [string, () => void, boolean?] | { label: string; choices
 
 /** Ids of the subtitle and caption, for aria-describedby. */
 let describedIds = 0;
+
+/** How long Python waits to hear of hidden categories after a click (a double-click is three). */
+const HIDDEN_SEND_MS = 300;
 
 export class TimelineView implements DetailView {
   readonly root: HTMLDivElement;
@@ -788,15 +792,15 @@ export class TimelineView implements DetailView {
     // layers sent as levels: the coarsest level of the scale shown, for a first frame
     const leveled = spec.layers.filter((ls): ls is EventsLayerSpec => ls.type === "events" && !!ls.levels);
     const scale: XScale = spec.time.kind === "order" ? "order" : this.xscale;
-    const details = leveled.map((ls) => new Detail(ls, source, this.callbacks.onWindow ?? null));
+    const details = leveled.map((ls) => new Detail(ls, source, this.callbacks.onWindow ?? null, this.hideFor(ls.name)));
     for (const d of details) ids.push(...d.firstIds(scale));
     const valueDetails = spec.layers
       .filter((ls): ls is ValuesLayerSpec => ls.type === "values" && !!ls.levels)
-      .map((ls) => new ValueDetail(ls, source, this.callbacks.onWindow ?? null));
+      .map((ls) => new ValueDetail(ls, source, this.callbacks.onWindow ?? null, this.hideFor(ls.name)));
     for (const d of valueDetails) ids.push(...d.firstIds());
     const barDetails = spec.layers
       .filter((ls): ls is IntervalsLayerSpec => ls.type === "intervals" && !!ls.levels)
-      .map((ls) => new BarDetail(ls, source, this.callbacks.onWindow ?? null, () => this.theme));
+      .map((ls) => new BarDetail(ls, source, this.callbacks.onWindow ?? null, () => this.theme, this.hideFor(ls.name)));
     for (const d of barDetails) ids.push(...d.firstIds(scale));
     if (ids.some((id) => !source.has(id))) this.setStatus("Loading…");
     await source.ensure(ids);
@@ -813,7 +817,7 @@ export class TimelineView implements DetailView {
     this.layers = spec.layers
       .filter((ls): ls is EventsLayerSpec => ls.type === "events")
       .map((ls) => {
-        const layer = this.makeLayer(decodeEvents(ls, source));
+        const layer = this.makeLayer(decodeEvents(ls, source, this.hideFor(ls.name)));
         const detail = details.find((d) => d.spec === ls);
         if (detail) {
           detail.preload(scale);
@@ -825,7 +829,7 @@ export class TimelineView implements DetailView {
     this.bars = spec.layers
       .filter((ls): ls is IntervalsLayerSpec => ls.type === "intervals")
       .map((ls) => {
-        const b = new BarLayer(decodeBars(ls, source), this.theme);
+        const b = new BarLayer(decodeBars(ls, source, this.hideFor(ls.name)), this.theme);
         const detail = barDetails.find((d) => d.spec === ls);
         if (detail) {
           detail.preload(scale);
@@ -837,7 +841,7 @@ export class TimelineView implements DetailView {
     this.values = spec.layers
       .filter((ls): ls is ValuesLayerSpec => ls.type === "values")
       .map((ls) => {
-        const v = new ValueLayer(decodeValues(ls, source), this.theme);
+        const v = new ValueLayer(decodeValues(ls, source, this.hideFor(ls.name)), this.theme);
         const detail = valueDetails.find((d) => d.spec === ls);
         if (detail) {
           detail.preload();
@@ -864,17 +868,9 @@ export class TimelineView implements DetailView {
     const orderOnly = spec.time.kind === "order";
     if (orderOnly && this.xscale === "time") this.xscale = "order";
     this.focus = null;
+    this.applyHidden(false);
     this.rebuildLegend();
-    const counts: string[] = [];
-    const events = spec.layers.reduce((n, l) => n + (l.type === "events" ? (l.levels?.total ?? l.count) : 0), 0);
-    if (events || (!this.bars.length && !this.values.length)) counts.push(`${fmtNumber(events)} event${events === 1 ? "" : "s"}`);
-    for (const b of this.bars) counts.push(`${fmtNumber(b.detail?.levels.total ?? b.data.count)} ${b.data.spec.name}`);
-    for (const v of this.values) counts.push(`${fmtNumber(v.detail?.levels.total ?? v.data.count)} samples`);
-    const lanes = spec.lanes.names.length;
-    const groups = spec.lanes.tree?.header?.length ?? 0;
-    if (groups) counts.push(`${fmtNumber(groups)} group${groups === 1 ? "" : "s"}`);
-    else if (!spec.lanes.tree) counts.push(`${fmtNumber(lanes)} lane${lanes === 1 ? "" : "s"}`);
-    this.infoText = counts.join(" · ");
+    this.infoText = this.countText();
     this.updateToolbar();
     const sameExtent = oldExtent && oldExtent[0] === spec.time.extent[0] && oldExtent[1] === spec.time.extent[1];
     this.layout();
@@ -894,11 +890,65 @@ export class TimelineView implements DetailView {
 
   infoText = "";
 
-  /** The categories hidden (Timeline.hidden): a color column → its labels. */
-  hidden: Record<string, string[]> = {};
+  /** The counts in the header: the marks drawn (not those of hidden categories), and the
+   * lanes or groups. */
+  private countText(): string {
+    const spec = this.spec;
+    if (!spec) return "";
+    const drawn = (l: LayerSpec, all: number) => {
+      const legend = l.color.legend;
+      const off = legend?.kind === "categories" && legend.hideable ? this.hidden[legend.title] : undefined;
+      if (!off?.length || legend?.kind !== "categories" || legend.items.some((it) => it.count === undefined)) return all;
+      return legend.items.reduce((n, it) => n + (off.includes(it.label) ? 0 : (it.count ?? 0)), 0);
+    };
+    const counts: string[] = [];
+    const events = spec.layers.reduce((n, l) => n + (l.type === "events" ? drawn(l, l.levels?.total ?? l.count) : 0), 0);
+    if (events || (!this.bars.length && !this.values.length)) counts.push(`${fmtNumber(events)} event${events === 1 ? "" : "s"}`);
+    for (const b of this.bars) counts.push(`${fmtNumber(drawn(b.data.spec, b.detail?.levels.total ?? b.data.count))} ${b.data.spec.name}`);
+    for (const v of this.values) counts.push(`${fmtNumber(drawn(v.data.spec, v.detail?.levels.total ?? v.data.count))} samples`);
+    const lanes = spec.lanes.names.length;
+    const groups = spec.lanes.tree?.header?.length ?? 0;
+    if (groups) counts.push(`${fmtNumber(groups)} group${groups === 1 ? "" : "s"}`);
+    else if (!spec.lanes.tree) counts.push(`${fmtNumber(lanes)} lane${lanes === 1 ? "" : "s"}`);
+    return counts.join(" · ");
+  }
 
-  setHidden(hidden: Record<string, string[]>): void {
+  /** The categories hidden (Timeline.hidden): a color column → its labels. */
+  hidden: Hidden = {};
+  /** What each layer hides, by its name: shared with its levels and windows. */
+  private readonly hides = new Map<string, Hide>();
+  private hiddenTimer: ReturnType<typeof setTimeout> | undefined;
+
+  hideFor(name: string): Hide {
+    let h = this.hides.get(name);
+    if (!h) {
+      h = { codes: null, bits: 0, version: 0 };
+      this.hides.set(name, h);
+    }
+    return h;
+  }
+
+  /** Python's (or a page's) categories hidden. */
+  setHidden(hidden: Hidden): void {
+    if (JSON.stringify(hidden) === JSON.stringify(this.hidden)) return;
     this.hidden = { ...hidden };
+    this.applyHidden();
+  }
+
+  /** Draw without the categories hidden: what each layer hides, its dodging, the legend's
+   * entries (changed in place, so the focus stays) and the counts (`now`: and the frame). */
+  private applyHidden(now = true): void {
+    for (const l of this.spec?.layers ?? []) setHide(this.hideFor(l.name), l.color.legend, this.hidden);
+    for (const l of this.layers) l.dodged = null;
+    for (const row of this.legendEl?.querySelectorAll<HTMLElement>(".atl-legend-row[data-label]") ?? []) {
+      const off = (this.hidden[row.dataset.title ?? ""] ?? []).includes(row.dataset.label ?? "");
+      row.classList.toggle("atl-legend-off", off);
+      row.setAttribute("aria-checked", String(!off));
+    }
+    if (!now) return;
+    this.infoText = this.countText();
+    this.updateToolbar();
+    this.requestRender();
   }
 
   /** A click on a legend entry: hide or show the category, or show only it (as Plotly does:
@@ -922,15 +972,18 @@ export class TimelineView implements DetailView {
     if (off.size) next[title] = [...all].filter((k) => off.has(k));
     else delete next[title];
     this.hidden = next;
-    this.callbacks.onHidden?.(next);
+    this.applyHidden();
+    // Python hears of it once the clicks settle (a double-click is three changes)
+    clearTimeout(this.hiddenTimer);
+    this.hiddenTimer = setTimeout(() => this.callbacks.onHidden?.(this.hidden), HIDDEN_SEND_MS);
   }
 
   /** The legend of the spec in the theme's colors (made again when the theme turns dark or
    * light: its swatches take the palette's step). */
   private rebuildLegend(): void {
     const old = this.legendEl;
-    const act = this.callbacks.onHidden ? (title: string, label: string, how: "toggle" | "only") => this.hideCategory(title, label, how) : undefined;
-    this.legendEl = this.spec ? buildLegend(this.spec.layers, this.theme, act) : null;
+    const act = (title: string, label: string, how: "toggle" | "only") => this.hideCategory(title, label, how);
+    this.legendEl = this.spec ? buildLegend(this.spec.layers, this.theme, act, this.hidden) : null;
     if (!this.legendEl) {
       old?.remove();
       return;

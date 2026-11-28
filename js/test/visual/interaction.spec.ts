@@ -1597,24 +1597,39 @@ test("motion: between Time and Order the marks move from where they were to wher
   }
 });
 
-test("legend: a click hides a category, a double-click or Alt-click shows only it, the keys too", async ({ page }) => {
+test("legend: a click hides a category at once, a double-click or Alt-click shows only it, the keys too", async ({ page }) => {
   await open(page, "service_time");
   const entry = (label: string) => page.locator(".atl-legend-row[role=checkbox]", { hasText: label });
   await expect(page.locator(".atl-legend-row[role=checkbox]")).toHaveCount(3); // level; not the symbols
   await expect(entry("info")).toHaveAttribute("aria-checked", "true");
-  // a click: hidden at once in the legend, and sent to Python (after a double-click's wait)
+  // the events drawn, and the header's count, in the frame after
+  const drawn = () =>
+    view(page).evaluate(
+      (root: any) =>
+        new Promise<{ marks: number; info: string }>((done) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => done({ marks: root.__view.layers.reduce((n: number, l: any) => n + l.draw.visibleCount, 0), info: root.__view.infoText }))),
+        ),
+    );
+  const all = await drawn();
+  // a click: hidden at once in the legend and the plot; Python hears of it once
+  await page.evaluate(() => ((window as any).__log.length = 0));
   await entry("info").click();
   await expect(entry("info")).toHaveAttribute("aria-checked", "false");
+  const fewer = await drawn();
+  expect(fewer.marks).toBeLessThan(all.marks);
+  expect(fewer.marks).toBeGreaterThan(0);
+  expect(fewer.info).not.toBe(all.info); // counts the events drawn
   await expect.poll(() => state(page, "hidden")).toEqual({ level: ["info"] });
-  // a double-click: only this one (one setting sent, not two hides and a show)
-  await page.evaluate(() => ((window as any).__log.length = 0));
+  // a double-click: only this one (one setting sent, not three)
   await entry("error").dblclick();
   await expect.poll(() => state(page, "hidden")).toEqual({ level: ["info", "warning"] });
+  await page.waitForTimeout(400);
   const sent = await page.evaluate(() => (window as any).__log.filter((m: any) => m.set === "hidden").length);
-  expect(sent).toBe(1);
+  expect(sent).toBe(2);
   // again on the only one shown: all shown
   await entry("error").click({ modifiers: ["Alt"] });
   await expect.poll(() => state(page, "hidden")).toEqual({});
+  expect((await drawn()).marks).toBe(all.marks);
   // the keys: Space hides, Alt-Enter shows only; the plot's keys do not see them
   await entry("warning").focus();
   await page.keyboard.press(" ");
@@ -1622,4 +1637,11 @@ test("legend: a click hides a category, a double-click or Alt-click shows only i
   await page.keyboard.press("Alt+Enter");
   await expect.poll(() => state(page, "hidden")).toEqual({ level: ["info", "error"] });
   expect(await state(page, "tool")).toBe("pan");
+  // Python's setting shows in the legend
+  await page.evaluate(() => {
+    const m = (window as any).__model;
+    m.state.hidden = {};
+    m.emit("change:hidden");
+  });
+  await expect(entry("info")).toHaveAttribute("aria-checked", "true");
 });

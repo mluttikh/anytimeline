@@ -110,7 +110,7 @@ its bins (all of them once zoomed in to its events)."""
 """How many windows' buffers a plot keeps for the browser to ask for (layers sent as levels)."""
 """The smallest and largest text size, in pixels."""
 
-_LAYOUT = ("timezone", "lane_order", "sort", "group_order", "align", "lane_names", "hidden")
+_LAYOUT = ("timezone", "lane_order", "sort", "group_order", "align", "lane_names")
 """Settings that change how the layers are laid out: the plot is laid out again."""
 _NOT_COPIED = ("_widget", "_watchers", "_select_handlers", "_snapshot_paths")
 """What a pickled or copied plot leaves out (``__getstate__``)."""
@@ -1724,9 +1724,14 @@ class Timeline:
             if self._scene is None or not self._scene.detail:
                 spec, buffers = self._spec, self._buffers
             else:
+                # (a page's layout sets the layers' order of rows: the widget's is put back)
+                perms = {name: rec.perm for name, rec in self._layers.items()}
                 full = self._scene.full_bytes() <= page.FULL_BYTES
                 made = self._make(levels=False) if full else self._make(windows=False)
-                spec, buffers = made.spec, made.buffers
+                self._page = scene.with_table_rows(made.spec, made.buffers, self._layers)
+                for name, perm in perms.items():
+                    self._layers[name].perm = perm
+                return self._page
             self._page = scene.with_table_rows(spec, buffers, self._layers)
         return self._page
 
@@ -2200,7 +2205,9 @@ class Timeline:
             self._update_spec()
         if self._snappable is None:
             order = self._scene.order if self._scene is not None else None
-            self._snappable = find.marks_of(self._layers, self._laid, self._ranks, order, True)
+            self._snappable = find.marks_of(
+                self._layers, self._laid, self._ranks, order, True, self._drawn
+            )
         marks = self._snappable
         lane, at, scale = int(content["lane"]), float(content["at"]), str(content.get("scale"))
         if "forward" in content:
@@ -2213,7 +2220,7 @@ class Timeline:
         if self._scene is None:
             self._update_spec()
         if self._findable is None:
-            self._findable = find.marks_of(self._layers, self._laid, self._ranks)
+            self._findable = find.marks_of(self._layers, self._laid, self._ranks, drawn=self._drawn)
         assert self._findable is not None
         return self._findable
 
@@ -2399,6 +2406,40 @@ class Timeline:
         if self._scene is not None:
             self._notes = self._notes_of()
 
+    def _drawn(self, name: str) -> np.ndarray | None:
+        """Which of a layer's marks (in the browser's order) are drawn: not those of hidden
+        categories (``hidden``); None: all of them."""
+        rec = self._layers[name]
+        if not scene.hideable(rec) or rec.color.legend is None:
+            return None
+        labels = set(self.hidden.get(rec.color.legend["title"], ()))
+        names = rec.color.extra["names"]
+        gone = [i for i, label in enumerate(names) if label in labels]
+        if not gone:
+            return None
+        keep = ~np.isin(rec.color.extra["codes"][rec.perm], gone)
+        return None if keep.all() else keep
+
+    @observes("hidden")
+    def _hidden_changed(self, change: dict[str, Any]) -> None:
+        """The browser hides categories by itself; a layer sent as levels (bins mix
+        categories) is laid out again from the rows shown."""
+        if self._scene is None:
+            return
+        old, new = change["old"] or {}, change["new"] or {}
+        changed = {k for k in {*old, *new} if old.get(k) != new.get(k)}
+        relay = any(
+            name in self._scene.detail
+            and scene.relaid(rec)
+            and (rec.color.legend or {}).get("title") in changed
+            for name, rec in self._layers.items()
+        )
+        if relay:
+            self._update_spec()
+        else:
+            self._findable = self._snappable = None
+            self._description = self.alt or describe.describe(self)
+
     @observes("alt")
     def _alt_changed(self, change: dict[str, Any]) -> None:
         if self._scene is not None:
@@ -2503,6 +2544,7 @@ class Timeline:
                     (x0, x1),
                     lanes,
                     ranks=self._ranks.get(name) if by_rank else None,
+                    drawn=self._drawn(name),
                 )
                 if rows:
                     out[name] = rows

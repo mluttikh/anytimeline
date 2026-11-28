@@ -90,6 +90,7 @@ def in_box(
     x: tuple[float, float],
     lanes: tuple[int, int] | Sequence[int],
     ranks: np.ndarray | None = None,
+    drawn: np.ndarray | None = None,
 ) -> set[int]:
     """The table rows of the marks that reach into a box: from ``x[0]`` to ``x[1]`` (ticks,
     or ranks with ``ranks``: the order scale), over the lanes ``lanes`` (first and last, or
@@ -102,6 +103,8 @@ def in_box(
     else:
         in_lanes = np.isin(lay.lanes, np.asarray(lanes, dtype=np.int64))
     inside = np.flatnonzero((hi >= x[0]) & (lo <= x[1]) & in_lanes)
+    if drawn is not None:  # not the marks of hidden categories
+        inside = inside[drawn[inside]]
     return {int(r) for r in rec.rows[rec.perm[inside]]}
 
 

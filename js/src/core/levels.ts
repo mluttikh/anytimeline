@@ -10,8 +10,9 @@
 // with Layer.index the index of each among the layer's).
 
 import { BarLayer, type BarView, decodeBars } from "./bars";
-import { type BarLayerDraw, barBox, FLAG_SELECTED, type MarkLayerDraw } from "./renderers/renderer";
+import { type BarLayerDraw, barBox, FLAG_HIDDEN, FLAG_SELECTED, type MarkLayerDraw } from "./renderers/renderer";
 import { decodeEvents, type EventsData, fillSolid, lowerBound, specBufferIds, SYMBOLS, type Tint, toStep, upperBound, view as bytes } from "./scene";
+import { binHidden, type Hide, SHOWN } from "./hiding";
 import type { Sequence } from "./sequence";
 import type { BarLevelsSpec, ColorSteps, DataSource, EventsLayerSpec, IntervalsLayerSpec, LevelSpec, LevelsSpec, ValueLevelsSpec, ValuesLayerSpec, WindowAnswer, XScale } from "./types";
 import { decodeValues, type ValuesData } from "./values";
@@ -48,9 +49,12 @@ export interface BinsData {
   alpha: number;
   symbol: Uint8Array;
   size: Float32Array;
+  /** Each bin's categories (bits), or null; and what the layer hides (Timeline.hidden). */
+  cats: Uint32Array | null;
+  hide: Hide;
 }
 
-export function decodeBins(spec: LevelSpec, scale: XScale, layer: EventsLayerSpec, source: DataSource): BinsData {
+export function decodeBins(spec: LevelSpec, scale: XScale, layer: EventsLayerSpec, source: DataSource, hide: Hide = SHOWN): BinsData {
   const n = spec.count;
   const laneStarts = bytes(spec.lane_starts, source) as Uint32Array;
   const lane = new Uint32Array(n);
@@ -84,6 +88,8 @@ export function decodeBins(spec: LevelSpec, scale: XScale, layer: EventsLayerSpe
     alpha: layer.color.alpha,
     symbol,
     size,
+    cats: spec.cats ? (bytes(spec.cats, source) as Uint32Array) : null,
+    hide,
   };
 }
 
@@ -96,6 +102,8 @@ export class BinsLayer {
   readonly markBin: Uint32Array;
   /** Per bin: its bar (≥ 0) or its mark (−1 − index). */
   private readonly instance: Int32Array;
+  /** The version of data.hide its flags show (FLAG_HIDDEN). */
+  private hideSeen = -1;
   /** How many events the bins in view hold (set by cull). */
   inView = 0;
   /** What the arrays were last made for: the view's base, rows, mark size and tint. */
@@ -220,9 +228,10 @@ export class BinsLayer {
   /** Flag the bins that hold a selected event (`marked`: time, place in the order and lane of
    * each, as Python sends them), so that a selection fades the others. */
   select(marked: Float64Array | undefined): void {
-    if (marked === this.markedFor) return;
-    this.markedFor = marked;
     const d = this.data;
+    if (marked === this.markedFor && this.hideSeen === d.hide.version) return;
+    this.markedFor = marked;
+    this.hideSeen = d.hide.version;
     const held = new Uint8Array(d.count);
     const starts = d.laneStarts;
     const at = d.scale === "order" ? 1 : 0;
@@ -234,9 +243,11 @@ export class BinsLayer {
       if (i < starts[lane + 1] && d.lo[i] <= x) held[i] = 1;
     }
     const bf = this.bars.flags.data;
-    for (let j = 0; j < this.barBin.length; j++) bf[4 * j] = held[this.barBin[j]] ? FLAG_SELECTED : 0;
+    // (and the bins of hidden categories only, not drawn)
+    const flag = (i: number) => (held[i] ? FLAG_SELECTED : 0) | (binHidden(d.hide, d.cats, i) ? FLAG_HIDDEN : 0);
+    for (let j = 0; j < this.barBin.length; j++) bf[4 * j] = flag(this.barBin[j]);
     const sf = this.marks.sf.data;
-    for (let j = 0; j < this.markBin.length; j++) sf[4 * j + 1] = held[this.markBin[j]] ? FLAG_SELECTED : 0;
+    for (let j = 0; j < this.markBin.length; j++) sf[4 * j + 1] = flag(this.markBin[j]);
     this.bars.flags.version++;
     this.marks.sf.version++;
   }
@@ -255,6 +266,7 @@ export class BinsLayer {
       const i0 = lowerBound(d.hi, a, starts[lane], starts[lane + 1]);
       const i1 = upperBound(d.lo, b, i0, starts[lane + 1]);
       for (let i = i0; i < i1; i++) {
+        if (binHidden(d.hide, d.cats, i)) continue;
         const k = this.instance[i];
         if (k >= 0) this.bars.visible[nb++] = k;
         else this.marks.visible[nm++] = -1 - k;
@@ -292,6 +304,7 @@ export class BinsLayer {
       const i0 = lowerBound(d.hi, x - slack, starts[l], starts[l + 1]);
       const i1 = upperBound(d.lo, x + slack, i0, starts[l + 1]);
       for (let i = i0; i < i1; i++) {
+        if (binHidden(d.hide, d.cats, i)) continue;
         const b = this.box(i, v);
         const dy = Math.max(0, Math.abs(py - b.cy) - b.h / 2);
         const dx = px < b.x0 ? b.x0 - px : px > b.x1 ? px - b.x1 : 0;
@@ -360,6 +373,7 @@ export class Detail {
     readonly spec: EventsLayerSpec,
     private readonly source: DataSource,
     private readonly ask: WindowAsk | null,
+    readonly hide: Hide = SHOWN,
   ) {
     this.levels = spec.levels!;
     this.made = { time: this.levels.time.levels.map(() => null), order: this.levels.order.levels.map(() => null) };
@@ -461,7 +475,7 @@ export class Detail {
     const ids = specBufferIds(spec);
     void this.source.ensure(ids).then(() => {
       if (this.gone || !ids.every((id) => this.source.has(id))) return;
-      this.made[scale][at] = new BinsLayer(decodeBins(spec, scale, this.spec, this.source));
+      this.made[scale][at] = new BinsLayer(decodeBins(spec, scale, this.spec, this.source, this.hide));
       view.requestRender();
     });
   }
@@ -470,7 +484,7 @@ export class Detail {
   preload(scale: XScale): void {
     const spec = this.levels[scale].levels[0];
     if (spec && !this.made[scale][0] && specBufferIds(spec).every((id) => this.source.has(id))) {
-      this.made[scale][0] = new BinsLayer(decodeBins(spec, scale, this.spec, this.source));
+      this.made[scale][0] = new BinsLayer(decodeBins(spec, scale, this.spec, this.source, this.hide));
     }
   }
 
@@ -495,9 +509,9 @@ export class Detail {
         if (k === null) {
           const spec = answer.spec as EventsLayerSpec;
           this.raw = { scale, range: answer.range };
-          view.setWindow(this, decodeEvents(spec, this.source), new Uint32Array(this.source.get(spec.index!.id)));
+          view.setWindow(this, decodeEvents(spec, this.source, this.hide), new Uint32Array(this.source.get(spec.index!.id)));
         } else {
-          this.windowBins = { bins: new BinsLayer(decodeBins(answer.spec as LevelSpec, scale, this.spec, this.source)), range: answer.range };
+          this.windowBins = { bins: new BinsLayer(decodeBins(answer.spec as LevelSpec, scale, this.spec, this.source, this.hide)), range: answer.range };
           view.retainDraws();
         }
       })
@@ -590,6 +604,7 @@ export class ValueDetail {
     readonly spec: ValuesLayerSpec,
     private readonly source: DataSource,
     private readonly ask: WindowAsk | null,
+    readonly hide: Hide = SHOWN,
   ) {
     this.levels = spec.levels!;
     this.made = this.levels.levels.map(() => null);
@@ -613,7 +628,7 @@ export class ValueDetail {
 
   private decode(spec: ValuesLayerSpec): ValueSamples {
     const index = spec.index ? new Uint32Array(this.source.get(spec.index.id)) : new Uint32Array(0);
-    return { data: decodeValues(spec, this.source), index };
+    return { data: decodeValues(spec, this.source, this.hide), index };
   }
 
   /** The samples to draw in this frame, or null when none is loaded yet. Starts loading the
@@ -734,6 +749,7 @@ export class BarDetail {
     private readonly source: DataSource,
     private readonly ask: WindowAsk | null,
     private readonly tint: () => Tint,
+    readonly hide: Hide = SHOWN,
   ) {
     this.levels = spec.levels!;
     this.made = { time: this.levels.time.levels.map(() => null), order: this.levels.order.levels.map(() => null) };
@@ -762,7 +778,7 @@ export class BarDetail {
   }
 
   private decode(spec: IntervalsLayerSpec): BarLayer {
-    const b = new BarLayer(decodeBars(spec, this.source), this.tint());
+    const b = new BarLayer(decodeBars(spec, this.source, this.hide), this.tint());
     b.detail = this;
     return b;
   }

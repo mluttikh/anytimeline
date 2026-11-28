@@ -4,12 +4,16 @@
 
 import { BAR_MILESTONE, BAR_OPEN, barBox, type BarLayerDraw, FLAG_SELECTED } from "./renderers/renderer";
 import { decodeStrings, fillSolid, lowerBound, parseHex, type Tint, toStep, upperBound, view } from "./scene";
+import { flagHidden, type Hide, hiddenAt, SHOWN } from "./hiding";
 import type { BarDetail } from "./levels";
 import type { DataSource, IntervalsLayerSpec } from "./types";
 
 export interface BarsData {
   spec: IntervalsLayerSpec;
   count: number;
+  /** Each bar's color category, or null; and what the layer hides (Timeline.hidden). */
+  codes: Uint16Array | null;
+  hide: Hide;
   start: Float64Array;
   end: Float64Array;
   rankStart: Float64Array;
@@ -59,7 +63,7 @@ export interface BarView {
   slot: Int32Array;
 }
 
-export function decodeBars(spec: IntervalsLayerSpec, source: DataSource): BarsData {
+export function decodeBars(spec: IntervalsLayerSpec, source: DataSource, hide: Hide = SHOWN): BarsData {
   const n = spec.count;
   const start = Float64Array.from(view(spec.start, source) as ArrayLike<number>);
   const end = Float64Array.from(view(spec.end, source) as ArrayLike<number>);
@@ -91,6 +95,8 @@ export function decodeBars(spec: IntervalsLayerSpec, source: DataSource): BarsDa
   return {
     spec,
     count: n,
+    codes: spec.color.codes ? (view(spec.color.codes, source) as Uint16Array) : null,
+    hide,
     start,
     end,
     rankStart,
@@ -124,6 +130,8 @@ function applyAlpha(d: BarsData): void {
 }
 
 export class BarLayer {
+  /** The version of data.hide its flags show (FLAG_HIDDEN). */
+  private hideSeen = -1;
   readonly draw: BarLayerDraw;
   /** A layer sent as levels: these bars are a level's or a window's. */
   detail: BarDetail | null = null;
@@ -275,6 +283,12 @@ export class BarLayer {
   /** The bars of the lanes on rows r0..r1 (`laneAt`: the lane of each row) that reach into
    * [a, b] (on the current scale). */
   cull(laneAt: Int32Array, r0: number, r1: number, a: number, b: number, sequence: boolean): void {
+    const hide = this.data.hide;
+    if (this.hideSeen !== hide.version) {
+      this.hideSeen = hide.version;
+      flagHidden(this.draw.flags.data, 0, this.data.count, (i) => hiddenAt(hide, this.data.codes, i));
+      this.draw.flags.version++;
+    }
     const [lo, hi] = this.ends(sequence);
     const maxDur = this.longest(sequence);
     const starts = this.data.laneStarts;
@@ -285,7 +299,8 @@ export class BarLayer {
       if (lane + 1 >= starts.length) continue;
       const i0 = lowerBound(lo, a - maxDur[lane], starts[lane], starts[lane + 1]);
       const i1 = upperBound(lo, b, i0, starts[lane + 1]);
-      for (let i = i0; i < i1; i++) if (hi[i] >= a) vis[n++] = i;
+      const { codes, hide } = this.data;
+      for (let i = i0; i < i1; i++) if (hi[i] >= a && !hiddenAt(hide, codes, i)) vis[n++] = i;
     }
     this.draw.visibleCount = n;
   }
@@ -314,7 +329,7 @@ export class BarLayer {
       const i0 = lowerBound(lo, x - maxDur[l] - slack, starts[l], starts[l + 1]);
       const i1 = upperBound(lo, x + slack, i0, starts[l + 1]);
       for (let i = i0; i < i1; i++) {
-        if (hi[i] + slack < x) continue;
+        if (hi[i] + slack < x || hiddenAt(this.data.hide, this.data.codes, i)) continue;
         const b = this.box(i, v);
         const half = b.milestone ? b.h * 0.62 : b.h / 2;
         if (Math.abs(py - b.cy) > half + 2) continue;
@@ -418,6 +433,7 @@ export class BarLayer {
     ctx.beginPath();
     for (let k = 0; k < seg.length; k += 3) {
       const i = seg[k];
+      if (hiddenAt(this.data.hide, this.data.codes, i)) continue;
       const row = v.slot[this.data.lane[i]];
       if (row < r0 || row > r1) continue;
       const a = at(seg[k + 1]);
@@ -449,6 +465,7 @@ export class BarLayer {
     for (let k = 0; k < pairs.length / 2; k++) {
       const a = pairs[2 * k];
       const b = pairs[2 * k + 1];
+      if (hiddenAt(this.data.hide, this.data.codes, a) || hiddenAt(this.data.hide, this.data.codes, b)) continue;
       const ra = slot[this.data.lane[a]];
       const rb = slot[this.data.lane[b]];
       if (ra < 0 || rb < 0) continue; // a folded lane
