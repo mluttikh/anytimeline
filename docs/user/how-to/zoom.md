@@ -50,6 +50,26 @@ plot.on_view(lambda view: table.filter(view.start, view.end))
 To keep two plots in step, [`link`][anytimeline.Timeline.link] them instead: the browser
 moves them together, without a round trip through Python.
 
+## The overview strip
+
+Once you zoom in, a strip comes under the lanes. It shows how many marks there are over
+the whole time range, and a window that is the part in view. Drag the window to move
+through time, drag one of its edges to zoom in or out, and drag elsewhere on the strip to
+show that range. A click goes there, keeping the zoom; a double-click shows everything, and
+the strip goes until you zoom in again. Selected marks show as ticks along its top, so a
+selection out of view is not lost. On the Order scale every place holds one event, so the
+strip is an even band with a notch at each long gap in time.
+
+`overview=` chooses when it shows: `"auto"` (once zoomed in, and in full screen), `True`
+(always) or `False` (never).
+
+```python
+plot = Timeline(overview=True)
+plot.overview = False
+```
+
+A plot without a set height grows by the strip; with `height=`, the lanes give it room.
+
 ## The scale
 
 `plot.xscale = "order"` switches to the Order scale, `"time"` back; the toolbar's

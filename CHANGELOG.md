@@ -8,6 +8,12 @@ All notable changes to anytimeline. The format follows
 
 ### Added
 
+- **An overview strip** under the lanes once you zoom in: the density of all marks over
+  the whole time range, with a window that is the view. Drag the window to pan, an edge to
+  zoom, elsewhere to show that range; a click goes there and a double-click shows
+  everything. Selected marks show as ticks on it; on the Order scale it marks the long gaps.
+  `Timeline(overview="auto" | True | False)`.
+
 - **Callbacks for clicks, hovers and the view**: `plot.on_click(fn)` and
   `plot.on_hover(fn)` call `fn` with a `PointerEvent` (the mark's layer, its table row and
   the row's values, the time and lane under the pointer, the keys held);

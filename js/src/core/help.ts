@@ -48,6 +48,15 @@ export function helpSections(tools: Tool[], fullscreen: boolean, tree = false): 
     ]);
   }
   sections.push([
+    "Overview strip (under the lanes, once zoomed in)",
+    [
+      ["Drag the window", "move through time"],
+      ["Drag an edge of it", "zoom in or out"],
+      ["Drag elsewhere", "show that range"],
+      ["Click", "go there · double-click: the whole timeline"],
+    ],
+  ]);
+  sections.push([
     "Measure",
     [
       ["Drag", "from a mark's start or end to another's: the time between"],

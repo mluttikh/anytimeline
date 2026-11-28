@@ -148,6 +148,15 @@ def _legend(value: Any, name: str) -> bool | str:
     raise ValueError(f'{name} must be True, False, "right", "top" or "bottom", got {value!r}')
 
 
+def _overview(value: Any, name: str) -> bool | str:
+    """True, False or "auto"."""
+    if isinstance(value, bool | np.bool_):
+        return bool(value)
+    if value == "auto":
+        return "auto"
+    raise ValueError(f'{name} must be True, False or "auto", got {value!r}')
+
+
 def _hidden(value: Any, name: str) -> dict[str, list[str]]:
     """Hidden categories: a color column's name → the categories to hide (as the legend names
     them; ``"missing"``: rows without a value)."""
@@ -254,6 +263,9 @@ class Timeline:
             360 px wide, else in a band above it), ``"right"``, ``"top"`` or ``"bottom"``
             (a band under the plot), or ``False``.
         legend_counts: Show each category's count beside its entry in the legend.
+        overview: The overview strip under the lanes: the density of all marks with a window
+            that is the view, to drag. ``"auto"`` (once zoomed in, and in full screen),
+            ``True`` (always) or ``False``.
         toolbar: The toolbar: ``True`` (shown), ``"hover"`` (shown while the pointer is over
             the plot or it has the focus), ``False`` (none: a plot in a report or a page), or
             a list of the buttons to show (``["pan", "zoom", "home"]``; see
@@ -312,6 +324,14 @@ class Timeline:
     ⋯ menu and the key ``l``."""
     legend_counts: bool = setting(False, flag)
     """Show each category's count beside its entry in the legend."""
+    overview: bool | Literal["auto"] = setting("auto", _overview)
+    """The overview strip under the lanes: the density of all marks over the whole time
+    range, with a window that is the view. Drag the window to pan, an edge of it to zoom,
+    elsewhere on the strip to show that range; a click centers the view there and a
+    double-click shows everything. Selected marks show as ticks on it. ``"auto"``: it shows
+    once the view leaves marks out (zoomed in) and in full screen; ``True``: always;
+    ``False``: never. A plot of its own height grows by it; within ``height=``, the lanes
+    give it room."""
     toolbar: bool | Literal["hover"] | list[ToolbarButton] = setting(True, _toolbar)
     """The toolbar: ``True``, ``"hover"`` (shown while the pointer is over the plot or it has
     the focus), ``False`` (none), or a list of the buttons to show. Keys work in every case."""
@@ -417,6 +437,7 @@ class Timeline:
         animate: bool = True,
         legend: bool | LegendPlace = True,
         legend_counts: bool = False,
+        overview: bool | Literal["auto"] = "auto",
         toolbar: bool | Literal["hover"] | Sequence[ToolbarButton] = True,
         summary_panel: bool = True,
         selection_mode: SelectionMode | None = "multiple",
@@ -445,6 +466,7 @@ class Timeline:
             "animate": animate,
             "legend": legend,
             "legend_counts": legend_counts,
+            "overview": overview,
             "toolbar": toolbar,
             "summary_panel": summary_panel,
             "selection_mode": selection_mode,

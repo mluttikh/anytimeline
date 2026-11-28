@@ -7,6 +7,7 @@ import type { ToolbarShow } from "./core/toolbar";
 import { BufferStore, type PutMessage } from "./core/transport";
 import type { RendererPreference, SceneSpec, WindowAnswer, XScale } from "./core/types";
 import { legendSetting } from "./core/legend";
+import { overviewSetting } from "./core/overview";
 import { type Gesture, type LegendPlace, type Tool, TimelineView } from "./core/view";
 
 interface AnyModel {
@@ -258,6 +259,7 @@ function render({ model, el }: { model: AnyModel; el: HTMLElement }): () => void
   const onShown = () => view.setShown((model.get("shown") ?? {}) as Record<string, [number, number]>);
   const onLegend = () => view.setLegend(legendSetting(model.get("legend")));
   const onLegendCounts = () => view.setLegendCounts(Boolean(model.get("legend_counts")));
+  const onOverview = () => view.setOverview(overviewSetting(model.get("overview")));
   const onToolbar = () => view.setToolbar((model.get("toolbar") ?? true) as ToolbarShow);
   const onMode = () => view.setSelectionMode(String(model.get("selection_mode") ?? "none"));
   const onTool = () => view.setTool((model.get("tool") ?? "pan") as Tool);
@@ -298,6 +300,7 @@ function render({ model, el }: { model: AnyModel; el: HTMLElement }): () => void
     ["change:shown", onShown],
     ["change:legend", onLegend],
     ["change:legend_counts", onLegendCounts],
+    ["change:overview", onOverview],
     ["change:toolbar", onToolbar],
     ["change:selection_mode", onMode],
     ["change:tool", onTool],
@@ -316,6 +319,7 @@ function render({ model, el }: { model: AnyModel; el: HTMLElement }): () => void
   onHover();
   onAnimate();
   onLegendCounts();
+  onOverview();
   onHidden();
   onShown();
   onListen();
