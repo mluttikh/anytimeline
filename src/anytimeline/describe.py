@@ -57,7 +57,7 @@ def describe(plot: Timeline) -> str:
     # layers of the same marks count together: "7 events", not "6 events and 1 event"
     per: dict[str, int] = {}
     for rec in layers.values():
-        per[_noun(rec, 2)] = per.get(_noun(rec, 2), 0) + len(rec.rows)
+        per[_noun(rec, 2)] = per.get(_noun(rec, 2), 0) + len(rec.perm)  # those drawn
     counts = _join([f"{_n(n)} {_noun_of(noun, n)}" for noun, n in per.items()])
     sentences = [f"{chart}. {counts}{_lanes(names, spec['lanes'])}{_time(plot._base, spec)}."]
     per_layer: dict[str, int] = {}
@@ -71,6 +71,9 @@ def describe(plot: Timeline) -> str:
             sentences.append(colored)
         if isinstance(rec, vl.ValuesRecord):
             sentences.append(_values(rec, several=len(layers) > 1))
+    hidden = _hidden(spec)
+    if hidden:
+        sentences.append(hidden)
     most = _most(layers, groups, len(names))
     if most:
         sentences.append(most)
@@ -78,8 +81,24 @@ def describe(plot: Timeline) -> str:
 
 
 def _groups(plot: Timeline, name: str, lane_names: Sequence[str]) -> summaries.Groups:
-    rec = plot._layers[name]
-    return summaries.group(rec, plot._laid[name], lane_names, np.arange(len(rec.rows)))
+    rec = plot._layers[name]  # the marks drawn (not those of hidden categories)
+    return summaries.group(rec, plot._laid[name], lane_names, np.sort(rec.perm))
+
+
+def _hidden(spec: dict[str, Any]) -> str:
+    """The categories hidden (``plot.hidden``), by color column: "Hidden: info (level)."."""
+    by: dict[str, list[str]] = {}
+    for layer in spec["layers"]:
+        legend = layer.get("color", {}).get("legend") or {}
+        for item in legend.get("items", []) if legend.get("kind") == "categories" else []:
+            if item.get("hidden"):
+                labels = by.setdefault(legend["title"], [])
+                if item["label"] not in labels:
+                    labels.append(item["label"])
+    parts = [
+        f"{_join(labels)} ({title})" if title else _join(labels) for title, labels in by.items()
+    ]
+    return f"Hidden: {'; '.join(parts)}." if parts else ""
 
 
 def _kind(rec: Any) -> str:

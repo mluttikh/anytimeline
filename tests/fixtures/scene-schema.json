@@ -365,12 +365,20 @@
     "CategoryLegend": {
       "additionalProperties": false,
       "properties": {
+        "hideable": {
+          "description": "Its categories can be hidden (a click on an entry); not in a flame chart.",
+          "type": "boolean"
+        },
         "items": {
+          "description": "`hidden`: the category is not drawn (Timeline.hidden).",
           "items": {
             "additionalProperties": false,
             "properties": {
               "color": {
                 "type": "string"
+              },
+              "hidden": {
+                "type": "boolean"
               },
               "label": {
                 "type": "string"

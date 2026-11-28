@@ -57,7 +57,7 @@ these light steps also gets its dark step.
 
 - **More than eight categories**: colors do not repeat, since two categories in one color
   would read as one. The seven most frequent keep their colors, in their order. The rest are
-  drawn gray (`#6b737c`), and the legend still lists each of them. For more categories, put
+  drawn gray (`#4b525a`, `#6b737c` on dark), and the legend still lists each of them. For more categories, put
   them in lanes, or use `symbol=` as a second cue.
 - **Not every pair is far apart**: on an event chart any two colors can meet, and no
   palette of eight separates all of them for every reader. A symbol per category
@@ -74,6 +74,29 @@ import anytimeline
 
 anytimeline.set_defaults(**{m: {"palette": "tab10"} for m in ("events", "intervals", "states", "values")})
 ```
+
+## Hide categories
+
+Click a color's entry in the legend to hide its marks, and click again to show them.
+Double-click (or Alt-click) an entry to show only that category; do it again to show them
+all. With the keyboard, Tab to an entry and press Space, or Alt+Enter for "only this".
+
+The plot keeps what is hidden in `plot.hidden`, a dict from the color column to its hidden
+categories, as the legend names them. Set it from Python to the same effect:
+
+```python
+plot.hidden = {"level": ["info", "missing"]}   # "missing": rows without a value
+plot.hidden = {}                               # show everything again
+```
+
+Every layer colored by that column hides them. The time axis and the lanes stay as they
+are, so nothing jumps; the header counts the marks drawn, and `plot.describe()` says what is
+hidden. A hidden row stays in the selection but is not drawn, and a note on it is not
+drawn while it is hidden. Pictures (`to_svg`, `save_image`) leave hidden categories out too,
+and their legend shows them muted and struck through.
+
+Not yet: hiding in a saved HTML page (it shows what was hidden, but has no Python to draw
+the plot again), and in layers with a tree of bars (`parent=`, traces, flame charts).
 
 ## Symbols
 

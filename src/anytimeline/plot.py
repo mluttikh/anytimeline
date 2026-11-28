@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING, Any, Literal, Self, get_args
 import numpy as np
 
 from anytimeline import data as tables
-from anytimeline import describe, find, grouping, image, page, scene
+from anytimeline import describe, find, grouping, image, page, scene, styling
 from anytimeline import notes as notelist
 from anytimeline import summary as summaries
 from anytimeline.data import NotFoundError
@@ -110,7 +110,7 @@ its bins (all of them once zoomed in to its events)."""
 """How many windows' buffers a plot keeps for the browser to ask for (layers sent as levels)."""
 """The smallest and largest text size, in pixels."""
 
-_LAYOUT = ("timezone", "lane_order", "sort", "group_order", "align", "lane_names")
+_LAYOUT = ("timezone", "lane_order", "sort", "group_order", "align", "lane_names", "hidden")
 """Settings that change how the layers are laid out: the plot is laid out again."""
 _NOT_COPIED = ("_widget", "_watchers", "_select_handlers", "_snapshot_paths")
 """What a pickled or copied plot leaves out (``__getstate__``)."""
@@ -133,6 +133,19 @@ def _toolbar(value: Any, name: str) -> bool | str | list[str]:
             listed = ", ".join(repr(o) for o in TOOLBAR_BUTTONS)
             raise ValueError(f"{name}'s buttons must be among {listed}, got {b!r}")
     return list(value)
+
+
+def _hidden(value: Any, name: str) -> dict[str, list[str]]:
+    """Hidden categories: a color column's name → the categories to hide (as the legend names
+    them; ``"missing"``: rows without a value)."""
+    out: dict[str, list[str]] = {}
+    for key, values in mapping(value, name).items():
+        if isinstance(values, str | bytes) or not isinstance(values, Iterable):
+            raise TypeError(f"{name}[{key!r}] must be a list of categories, got {values!r}")
+        labels = list(dict.fromkeys(styling.label(v) for v in values))
+        if labels:
+            out[str(key)] = labels
+    return out
 
 
 def _notes(value: Any, name: str) -> list[Note]:
@@ -272,6 +285,12 @@ class Timeline:
     selection: dict[str, list[int]] = setting({}, mapping)
     """The selected marks: layer name → sorted table rows. Set it to select rows;
     [`selected`][anytimeline.Timeline.selected] gives them as a table."""
+    hidden: dict[str, list[Any]] = setting({}, _hidden)
+    """Categories not drawn: a color column's name → its categories to hide, as the legend
+    names them (``"missing"``: rows without a value), e.g. ``{"level": ["info"]}``. Every
+    layer colored by that column hides them; the axis and the lanes stay as they are. A click
+    on a legend entry hides it, a double-click (or Alt-click) shows only it; the plot sets
+    this then, and the legend shows hidden entries struck through."""
     display: Display = setting("widget", one_of(DISPLAYS), sync=False)
     """How a notebook shows the plot. ``"widget"``: connected to Python, so selections reach
     it and changes made in Python after it is shown reach the plot. ``"html"``: as the page
@@ -1584,6 +1603,7 @@ class Timeline:
             sort=self.sort,
             group_order=self.group_order,
             lane_names=self.lane_names,
+            hidden=self.hidden,
             levels=levels,
             windows=windows,
         )
@@ -2023,9 +2043,9 @@ class Timeline:
         pos = summaries.positions(rec, [row])
         if not len(pos):
             raise NotFoundError(f"layer {layer!r} draws no row {row}")
-        inverse = np.empty(len(rec.perm), dtype=np.int64)
-        inverse[rec.perm] = np.arange(len(rec.perm))
-        i = int(inverse[pos[0]])
+        i = int(common.mark_index(rec)[pos[0]])
+        if i < 0:
+            raise NotFoundError(f"layer {layer!r} hides row {row} (plot.hidden)")
         lay = self._laid[layer]
         if isinstance(rec, vl.ValuesRecord):
             value = float(rec.values[pos[0]])
@@ -2410,10 +2430,8 @@ class Timeline:
             rec = self._layers.get(name)
             if rec is None or not len(rows) or not len(rec.perm):
                 continue
-            pos = summaries.positions(rec, rows)
-            inverse = np.empty(len(rec.perm), dtype=np.int64)
-            inverse[rec.perm] = np.arange(len(rec.perm))
-            marks[name] = np.sort(inverse[pos]).astype("<i4").tobytes()
+            index = common.mark_index(rec)[summaries.positions(rec, rows)]
+            marks[name] = np.sort(index[index >= 0]).astype("<i4").tobytes()
         return marks
 
     def _marked_of(self, marks: Mapping[str, bytes]) -> dict[str, bytes]:

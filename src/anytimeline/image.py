@@ -2742,13 +2742,15 @@ class _Picture:
                     )
                 dark = dict(layer["color"].get("steps") or []) if self.theme.dark else {}
                 for item in color["items"][:LEGEND_ITEMS]:
-                    c = dark.get(item["color"], item["color"])
+                    # a hidden category (plot.hidden): its icon and name muted
+                    off = bool(item.get("hidden"))
+                    c = self.theme.muted if off else dark.get(item["color"], item["color"])
                     icon = (
                         ("symbol", symbol, c, 10)
                         if symbol
                         else ("line" if layer["type"] == "values" else "bar", c)
                     )
-                    block.append(("item", (icon, item["label"])))
+                    block.append(("item", (icon, item["label"], off)))
                 if len(color["items"]) > LEGEND_ITEMS:
                     block.append(("more", f"+{len(color['items']) - LEGEND_ITEMS} more"))
                 blocks.append(block)
@@ -2807,7 +2809,7 @@ class _Picture:
         widest = 0.0
         for kind, value in self.legend:
             if kind == "item":
-                icon, label = value
+                icon, label = value[:2]
                 widest = max(widest, _icon_size(icon) + 4 + text_width(label, fs))
             elif kind == "ramp":
                 widest = max(widest, 120)
@@ -2849,10 +2851,15 @@ class _Picture:
             elif kind == "title" or kind == "more":
                 s.text(value, x, y + line / 2, fs, t.muted, middle=True)
             elif kind == "item":
-                icon, label = value
+                icon, label = value[:2]
                 size = _icon_size(icon)
                 self._icon(icon, x, y + (rh - size) / 2)
-                s.text(label, x + size + 4, y + rh / 2, fs, t.text, middle=True)
+                off = bool(value[2:] and value[2])  # hidden: muted and struck through
+                s.text(label, x + size + 4, y + rh / 2, fs, t.muted if off else t.text, middle=True)
+                if off:
+                    x1 = x + size + 4
+                    mid = round(y + rh / 2) + 0.5
+                    s.line(x1, mid, x1 + text_width(label, fs), mid, t.muted)
             elif kind == "ramp":
                 colors, lo, hi = value
                 stops = [(i / max(1, len(colors) - 1), c, 1.0) for i, c in enumerate(colors)]

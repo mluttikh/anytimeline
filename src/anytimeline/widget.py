@@ -100,6 +100,7 @@ class TimelineWidget(anywidget.AnyWidget):
     dodge = traitlets.Bool(True).tag(sync=True)
     tool = traitlets.Unicode("pan").tag(sync=True)
     selection = traitlets.Dict().tag(sync=True)
+    hidden = traitlets.Dict().tag(sync=True)
     _pick = traitlets.Dict().tag(sync=True)
     _marks = traitlets.Dict().tag(sync=True)
     _marked = traitlets.Dict().tag(sync=True)

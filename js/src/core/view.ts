@@ -74,6 +74,8 @@ export interface ViewCallbacks {
   onMarkScale?: (factor: number) => void;
   /** The user switched spreading overlapping events on or off. */
   onDodge?: (on: boolean) => void;
+  /** The categories hidden changed (a click in the legend): a color column → its labels. */
+  onHidden?: (hidden: Record<string, string[]>) => void;
   /** Search every mark (Python; without, the search box searches the marks held). */
   onFind?: FindAsk;
   /** The next or previous mark of a lane (Python; without, among the marks held). */
@@ -892,11 +894,43 @@ export class TimelineView implements DetailView {
 
   infoText = "";
 
+  /** The categories hidden (Timeline.hidden): a color column → its labels. */
+  hidden: Record<string, string[]> = {};
+
+  setHidden(hidden: Record<string, string[]>): void {
+    this.hidden = { ...hidden };
+  }
+
+  /** A click on a legend entry: hide or show the category, or show only it (as Plotly does:
+   * when it is the only one shown already, show them all). Python draws the plot again. */
+  hideCategory(title: string, label: string, how: "toggle" | "only"): void {
+    const all = new Set<string>();
+    for (const l of this.spec?.layers ?? []) {
+      const legend = l.color.legend;
+      if (legend?.kind === "categories" && legend.title === title) for (const it of legend.items) all.add(it.label);
+    }
+    const off = new Set(this.hidden[title] ?? []);
+    if (how === "toggle") {
+      if (off.has(label)) off.delete(label);
+      else off.add(label);
+    } else {
+      const alone = !off.has(label) && [...all].every((k) => k === label || off.has(k));
+      off.clear();
+      if (!alone) for (const k of all) if (k !== label) off.add(k);
+    }
+    const next = { ...this.hidden };
+    if (off.size) next[title] = [...all].filter((k) => off.has(k));
+    else delete next[title];
+    this.hidden = next;
+    this.callbacks.onHidden?.(next);
+  }
+
   /** The legend of the spec in the theme's colors (made again when the theme turns dark or
    * light: its swatches take the palette's step). */
   private rebuildLegend(): void {
     const old = this.legendEl;
-    this.legendEl = this.spec ? buildLegend(this.spec.layers, this.theme) : null;
+    const act = this.callbacks.onHidden ? (title: string, label: string, how: "toggle" | "only") => this.hideCategory(title, label, how) : undefined;
+    this.legendEl = this.spec ? buildLegend(this.spec.layers, this.theme, act) : null;
     if (!this.legendEl) {
       old?.remove();
       return;

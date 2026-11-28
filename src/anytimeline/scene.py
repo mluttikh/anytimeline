@@ -25,7 +25,8 @@ from anytimeline.layers import events as ev
 from anytimeline.layers import intervals as iv
 from anytimeline.layers import values as vl
 from anytimeline.layers.common import lexsort
-from anytimeline.timebase import TimeBase, time_base
+from anytimeline.styling import Encoding
+from anytimeline.timebase import TimeBase, Times, time_base
 
 Record = ev.EventsRecord | iv.IntervalsRecord | vl.ValuesRecord
 Layout = ev.Layout | iv.Layout | vl.Layout
@@ -208,6 +209,69 @@ def _take(values: np.ndarray | None, rows: np.ndarray) -> np.ndarray | None:
     return values[rows] if values is not None else None
 
 
+def hideable(rec: Record) -> bool:
+    """Whether the categories of a layer's colors can be hidden: colored by categories, and no
+    tree of bars (``parent=``, a flame chart: its tree and critical path are of all its bars)."""
+    legend = rec.color.legend
+    return (
+        legend is not None
+        and legend.get("kind") == "categories"
+        and "codes" in rec.color.extra
+        and getattr(rec, "nesting", None) is None
+        and getattr(rec, "tree", None) is None
+    )
+
+
+def shown_rows(rec: Record, hidden: Mapping[str, Sequence[str]]) -> np.ndarray | None:
+    """The positions (in ``rec.rows``) of the rows that are drawn, or None: all of them."""
+    if not hideable(rec):
+        return None
+    legend = rec.color.legend
+    assert legend is not None
+    labels = set(hidden.get(legend["title"], ()))
+    if not labels:
+        return None
+    names = rec.color.extra["names"]
+    gone = [i for i, name in enumerate(names) if name in labels]
+    if not gone:
+        return None
+    keep = ~np.isin(rec.color.extra["codes"], gone)
+    return None if keep.all() else np.flatnonzero(keep)
+
+
+def subset(rec: Record, keep: np.ndarray) -> Record:
+    """A copy of a record with only the rows at positions ``keep`` (each keeps its table row;
+    the legend still lists every category)."""
+    n = len(rec.rows)
+    where = np.full(n, -1, dtype=np.int64)
+    where[keep] = np.arange(len(keep))
+
+    def take(value: Any) -> Any:
+        if isinstance(value, np.ndarray) and value.ndim >= 1 and len(value) == n:
+            return value[keep]
+        if isinstance(value, Times):
+            return value.take(keep)
+        if isinstance(value, list) and len(value) == n:
+            return [value[i] for i in keep.tolist()]
+        if isinstance(value, dict) and all(isinstance(v, np.ndarray) for v in value.values()):
+            return {k: take(v) for k, v in value.items()}
+        if isinstance(value, Encoding):
+            extra = {k: take(v) if k == "codes" else v for k, v in value.extra.items()}
+            return dataclasses.replace(value, values=take(value.values), extra=extra)
+        return value
+
+    changes = {
+        f.name: take(getattr(rec, f.name))
+        for f in dataclasses.fields(rec)
+        if f.name not in ("perm", "links")
+    }
+    links = getattr(rec, "links", None)
+    if links is not None and len(links):
+        pairs = where[links]
+        changes["links"] = pairs[(pairs >= 0).all(axis=1)]
+    return dataclasses.replace(rec, **changes)
+
+
 def make(
     layers: Mapping[str, Record],
     *,
@@ -217,6 +281,7 @@ def make(
     sort: LaneSort | None,
     group_order: Sequence[Any] | None,
     lane_names: bool,
+    hidden: Mapping[str, Sequence[str]] | None = None,
     levels: bool = True,
     windows: bool = True,
 ) -> Scene:
@@ -224,8 +289,10 @@ def make(
     (times and no times; two trees); the layers are unchanged
     then, except their ``perm``, which is set only when it all fits.
 
-    ``levels``: send layers of more than LEVELS_FROM events as levels (False: every mark);
-    ``windows``: and say that Python serves their windows (False: a page; levels only)."""
+    ``hidden``: a color column → categories not drawn (the axis and the lanes are those of
+    all the rows); ``levels``: send layers of more than LEVELS_FROM events as levels (False:
+    every mark); ``windows``: and say that Python serves their windows (False: a page;
+    levels only)."""
     originals = list(layers.values())
     # align="start": each group's times from its start (copies; the layers keep theirs)
     records = grouping.shift_to_start(originals) if align == "start" else originals
@@ -276,6 +343,10 @@ def make(
         else r
         for r in records
     ]
+    # hidden categories: each layer laid out from the rows it draws (the lanes above, and the
+    # time axis below, are those of all its rows)
+    kept = [shown_rows(r, hidden or {}) for r in records]
+    records = [r if k is None else subset(r, k) for r, k in zip(records, kept, strict=True)]
     leveled = {
         r.name
         for r in records
@@ -307,6 +378,9 @@ def make(
         extent = (min(lows), max(highs))
 
     if base is not None:
+        if any(k is not None for k in kept):  # the axis of all the rows, hidden or not
+            first = [float(base.ticks(c)[c.valid].min()) for c in columns if c.valid.any()]
+            extent = (min([extent[0], *first]), max(extent[1], last))
         time_spec = base.spec(extent)
     else:
         time_spec = {
@@ -326,7 +400,10 @@ def make(
             "tree": lane_plan.tree,
             "show_names": lane_names,
         },
-        "layers": [lay.spec for lay in laid.values()],
+        "layers": [
+            _legend_marked(lay.spec, r, hidden or {})
+            for lay, r in zip(laid.values(), records, strict=True)
+        ],
         "sequence": sequence,
         "t": time.time(),
     }
@@ -347,12 +424,28 @@ def make(
             detail[r.name] = _levels(r, lay, ranks[r.name][:, 0], extent, len(seq_times),
                                      buffers, windows)  # fmt: skip
     # the layers keep their order of rows (perm): selection and tooltips use it
-    for orig, rec in zip(originals, records, strict=True):
-        orig.perm = rec.perm
+    # (of a layer with hidden categories: the positions of its drawn rows among all its rows)
+    for orig, rec, k in zip(originals, records, kept, strict=True):
+        orig.perm = rec.perm if k is None else k[rec.perm]
     return Scene(
         spec, {b.id: b.data for b in buffers}, base, laid, ranks, detail,
         seq_times if instants_leveled else None, seq_times if len(seq_times) else None,
     )  # fmt: skip
+
+
+def _legend_marked(
+    spec: dict[str, Any], rec: Record, hidden: Mapping[str, Sequence[str]]
+) -> dict[str, Any]:
+    """A layer's spec (the same dict: levels are added to it later), its legend saying which
+    categories can be hidden (``hideable``) and which are (``hidden`` on an item). The legend
+    is the record's: a copy is marked."""
+    legend = spec.get("color", {}).get("legend")
+    if not legend or legend.get("kind") != "categories":
+        return spec
+    labels = set(hidden.get(legend["title"], ()))
+    items = [{**it, "hidden": True} if it["label"] in labels else it for it in legend["items"]]
+    spec["color"]["legend"] = {**legend, "items": items, "hideable": hideable(rec)}
+    return spec
 
 
 def with_table_rows(

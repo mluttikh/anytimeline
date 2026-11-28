@@ -1400,9 +1400,15 @@ test("finish: a keyboard focus ring in the accent color; tabular digits in toolt
     return c;
   });
   expect(await shadow()).not.toContain(accent);
-  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-  // Tab in Chromium; elsewhere focus and a key (WebKit's Tab skips all but links and fields
-  // on macOS; Firefox's goes on from where the focus was, inside the plot)
+  // Tab from a button before the plot in Chromium (Tab from the point clicked would reach a
+  // legend entry next); elsewhere focus and a key (WebKit's Tab skips all but links and
+  // fields on macOS; Firefox's goes on from where the focus was, inside the plot)
+  await page.evaluate(() => {
+    const before = document.createElement("button");
+    before.textContent = "before";
+    document.body.prepend(before);
+    before.focus();
+  });
   if (browserName !== "chromium") {
     await root.focus();
     await page.keyboard.press("Shift");
@@ -1589,4 +1595,31 @@ test("motion: between Time and Order the marks move from where they were to wher
     });
     expect(cut).toEqual({ morphing: false, events: true, bars: true });
   }
+});
+
+test("legend: a click hides a category, a double-click or Alt-click shows only it, the keys too", async ({ page }) => {
+  await open(page, "service_time");
+  const entry = (label: string) => page.locator(".atl-legend-row[role=checkbox]", { hasText: label });
+  await expect(page.locator(".atl-legend-row[role=checkbox]")).toHaveCount(3); // level; not the symbols
+  await expect(entry("info")).toHaveAttribute("aria-checked", "true");
+  // a click: hidden at once in the legend, and sent to Python (after a double-click's wait)
+  await entry("info").click();
+  await expect(entry("info")).toHaveAttribute("aria-checked", "false");
+  await expect.poll(() => state(page, "hidden")).toEqual({ level: ["info"] });
+  // a double-click: only this one (one setting sent, not two hides and a show)
+  await page.evaluate(() => ((window as any).__log.length = 0));
+  await entry("error").dblclick();
+  await expect.poll(() => state(page, "hidden")).toEqual({ level: ["info", "warning"] });
+  const sent = await page.evaluate(() => (window as any).__log.filter((m: any) => m.set === "hidden").length);
+  expect(sent).toBe(1);
+  // again on the only one shown: all shown
+  await entry("error").click({ modifiers: ["Alt"] });
+  await expect.poll(() => state(page, "hidden")).toEqual({});
+  // the keys: Space hides, Alt-Enter shows only; the plot's keys do not see them
+  await entry("warning").focus();
+  await page.keyboard.press(" ");
+  await expect.poll(() => state(page, "hidden")).toEqual({ level: ["warning"] });
+  await page.keyboard.press("Alt+Enter");
+  await expect.poll(() => state(page, "hidden")).toEqual({ level: ["info", "error"] });
+  expect(await state(page, "tool")).toBe("pan");
 });

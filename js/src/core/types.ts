@@ -37,7 +37,10 @@ export type ColorSteps = [string, string][];
 export interface CategoryLegend {
   kind: "categories";
   title: string;
-  items: { label: string; color: string }[];
+  /** `hidden`: the category is not drawn (Timeline.hidden). */
+  items: { label: string; color: string; hidden?: boolean }[];
+  /** Its categories can be hidden (a click on an entry); not in a flame chart. */
+  hideable?: boolean;
 }
 
 export interface ContinuousLegend {

@@ -69,6 +69,14 @@ def texts(table: Any, template: str, rows: np.ndarray) -> list[str]:
     return out
 
 
+def mark_index(rec: Record) -> np.ndarray:
+    """Each of the layer's rows (a position in ``rec.rows``): its mark's index in the browser,
+    or -1 where it has none (a category hidden with ``plot.hidden``)."""
+    index = np.full(len(rec.rows), -1, dtype=np.int64)
+    index[rec.perm] = np.arange(len(rec.perm))
+    return index
+
+
 def clicked(rec: Record, index: int) -> set[int] | None:
     """The table row of the mark the browser has at ``index``; None: not selectable."""
     if not rec.select or not 0 <= index < len(rec.perm):
