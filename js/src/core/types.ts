@@ -30,6 +30,10 @@ export interface TimeSpec {
   extent: [number, number];
 }
 
+/** Pairs [light, dark] of the default palette's colors in a layer: on a dark background its
+ * marks in a light step are drawn in the dark one (and the legend shows it). */
+export type ColorSteps = [string, string][];
+
 export interface CategoryLegend {
   kind: "categories";
   title: string;
@@ -64,7 +68,7 @@ export interface EventsLayerSpec {
   hover: boolean;
   select: boolean;
   dropped: number;
-  color: { rgba: BufferRef | null; solid: string | null; alpha: number; legend: CategoryLegend | ContinuousLegend | null };
+  color: { rgba: BufferRef | null; solid: string | null; alpha: number; legend: CategoryLegend | ContinuousLegend | null; steps: ColorSteps | null };
   symbol: { values: BufferRef | null; value: string | null; names: string[]; legend: { title: string; items: { label: string; symbol: string }[] } | null };
   size: { values: BufferRef | null; value: number | null; legend: { title: string; items: { label: string; size: number }[] } | null };
   text: BufferRef | null;
@@ -145,7 +149,7 @@ export interface IntervalsLayerSpec {
   hover: boolean;
   select: boolean;
   dropped: number;
-  color: { rgba: BufferRef | null; solid: string | null; alpha: number; legend: CategoryLegend | ContinuousLegend | null };
+  color: { rgba: BufferRef | null; solid: string | null; alpha: number; legend: CategoryLegend | ContinuousLegend | null; steps: ColorSteps | null };
   progress: BufferRef | null;
   text: BufferRef | null;
   tooltip: string[];
@@ -218,7 +222,7 @@ export interface ValuesLayerSpec {
   hover: boolean;
   select: false;
   dropped: number;
-  color: { solid: string | null; alpha: number; legend: CategoryLegend | ContinuousLegend | null };
+  color: { solid: string | null; alpha: number; legend: CategoryLegend | ContinuousLegend | null; steps: ColorSteps | null };
   tooltip: string[];
   /** Sent as levels (many samples): none above (count 0, the runs kept), these instead. */
   levels?: ValueLevelsSpec;

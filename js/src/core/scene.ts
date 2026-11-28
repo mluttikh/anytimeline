@@ -1,6 +1,6 @@
 // Typed-array views of a layer's buffers, and the per-event arrays the renderers draw.
 
-import type { BufferRef, DataSource, EventsLayerSpec } from "./types";
+import type { BufferRef, ColorSteps, DataSource, EventsLayerSpec } from "./types";
 
 export function view(ref: BufferRef, source: DataSource): ArrayBufferView & ArrayLike<number> {
   const buf = source.get(ref.id);
@@ -74,6 +74,8 @@ export interface EventsData {
   segments: Uint32Array | null;
   /** True when colors follow the theme (filled at draw time). */
   themeColor: boolean;
+  /** Whether `color` holds the dark steps of the default palette (see `toStep`). */
+  dark: boolean;
 }
 
 export function decodeEvents(spec: EventsLayerSpec, source: DataSource): EventsData {
@@ -113,7 +115,49 @@ export function decodeEvents(spec: EventsLayerSpec, source: DataSource): EventsD
     importance: spec.importance ? (view(spec.importance, source) as Float32Array) : null,
     segments: spec.route ? (view(spec.route.segments, source) as Uint32Array) : null,
     themeColor,
+    dark: false,
   };
+}
+
+/** What a layer's colors follow of the theme: its accent (a layer in the theme's color) and
+ * whether its background is dark (the default palette's steps). */
+export interface Tint {
+  accent: string;
+  dark: boolean;
+}
+
+/** Bring colors (RGBA bytes, as Python sends them: in light steps) to the step of the
+ * background: on a dark one (`dark`) each light step of `steps` becomes its dark step, on a
+ * light one back again. `d.dark` keeps which they are in. Python leaves out a pair whose
+ * dark step is also a color of its own in the layer, so the swap back is exact. True when
+ * the bytes changed. */
+export function toStep(d: { dark: boolean }, color: Uint8Array, steps: ColorSteps | null | undefined, dark: boolean): boolean {
+  if (d.dark === dark) return false;
+  d.dark = dark;
+  if (!steps?.length) return false;
+  const swap = new Map<number, number>();
+  for (const [light, darkStep] of steps) swap.set(packHex(dark ? light : darkStep), packHex(dark ? darkStep : light));
+  for (let i = 0; i < color.length; i += 4) {
+    const to = swap.get((color[i] << 16) | (color[i + 1] << 8) | color[i + 2]);
+    if (to === undefined) continue;
+    color[i] = to >> 16;
+    color[i + 1] = (to >> 8) & 255;
+    color[i + 2] = to & 255;
+  }
+  return true;
+}
+
+/** A color (hex) in the step of the background (`steps`: as for `toStep`). */
+export function stepped(hex: string, steps: ColorSteps | null | undefined, dark: boolean): string {
+  if (!dark || !steps) return hex;
+  const h = hex.toLowerCase();
+  for (const [light, darkStep] of steps) if (light === h) return darkStep;
+  return hex;
+}
+
+function packHex(hex: string): number {
+  const [r, g, b] = parseHex(hex);
+  return (r << 16) | (g << 8) | b;
 }
 
 /** Fill RGBA bytes with one color (hex) and alpha (0–255). */
