@@ -82,6 +82,19 @@ export function specOf(view: TimelineView, h: Hit): EventsLayerSpec | IntervalsL
   return h.bar ? view.bars[h.layer]?.data.spec : view.layers[h.layer]?.data.spec;
 }
 
+/** The mark a hit stands for, as Python knows it: its layer and its index in the layer's
+ * marks (−1: a bin of more than one event, or short bars merged); null: no layer. */
+export function markOf(view: TimelineView, h: Hit): { layer: string; index: number } | null {
+  const spec = specOf(view, h);
+  if (!spec) return null;
+  if (h.bin) {
+    const d = view.layers[h.layer]?.detail?.shown?.data;
+    return { layer: spec.name, index: d && d.n[h.index] === 1 ? d.top[h.index] : -1 };
+  }
+  if (h.bar) return { layer: spec.name, index: view.bars[h.layer].globalIndex(h.index) };
+  return { layer: spec.name, index: h.val ? h.index : globalIndex(view.layers[h.layer], h.index) };
+}
+
 export function setHovered(view: TimelineView, h: Hit | null): void {
   const o = view.hovered;
   const same = h && o && h.layer === o.layer && h.index === o.index && !!h.bar === !!o.bar && !!h.val === !!o.val && !!h.bin === !!o.bin;
@@ -93,6 +106,7 @@ export function setHovered(view: TimelineView, h: Hit | null): void {
   view.hovered = h;
   view.requestRender();
   showTooltip(view);
+  view.reportPoint("hover", h);
 }
 
 export function showTooltip(view: TimelineView): void {

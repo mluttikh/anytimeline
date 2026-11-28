@@ -87,6 +87,16 @@ def take(table: Any, rows: Any) -> Any:
     return nw.from_native(table, eager_only=True)[positions].to_native()
 
 
+def row(table: Any, position: int) -> dict[str, Any]:
+    """Row ``position`` of a table: column name → value (Python values where the table has
+    them: a Polars or PyArrow table, a dict of lists; NumPy scalars from a dict of arrays)."""
+    if isinstance(table, Mapping):
+        return {str(k): v[position] for k, v in table.items()}
+    import narwhals as nw
+
+    return dict(nw.from_native(table, eager_only=True)[[position]].rows(named=True)[0])
+
+
 def column_names(table: Any) -> list[str]:
     """The names of a table's columns (``table`` from ``frame``)."""
     if isinstance(table, Mapping):
