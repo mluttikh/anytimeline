@@ -69,7 +69,12 @@ async function main(): Promise<void> {
   };
   const el = document.getElementById("plot")!;
   (window as any).__log = log;
-  (window as any).__model = { state, emit: (e: string) => handlers.get(e)?.forEach((h) => h()) };
+  (window as any).__model = {
+    state,
+    emit: (e: string) => handlers.get(e)?.forEach((h) => h()),
+    // a message from Python (msg:custom), e.g. a notice
+    message: (msg: unknown) => handlers.get("msg:custom")?.forEach((h) => h(msg, [])),
+  };
   widget.render({ model, el });
 }
 
