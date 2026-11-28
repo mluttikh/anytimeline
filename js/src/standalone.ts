@@ -34,6 +34,8 @@ interface Payload {
   animate?: boolean;
   /** Categories hidden (Timeline.hidden): a color column → its labels. */
   hidden?: Record<string, string[]>;
+  /** Ranges shown of colors by numbers (Timeline.shown): a color column → [low, high]. */
+  shown?: Record<string, [number, number]>;
   font_size: number;
   mark_scale?: number;
   dodge?: boolean;
@@ -96,6 +98,7 @@ async function show(host: HTMLElement, payload: Payload): Promise<TimelineView> 
   view.setHover(payload.hover !== false);
   view.setAnimate(payload.animate !== false);
   view.setHidden(payload.hidden ?? {});
+  view.setShown(payload.shown ?? {});
   view.setLegendCounts(payload.legend_counts === true);
   view.setLegend(legendSetting(payload.legend));
   view.setToolbar(payload.toolbar ?? true);

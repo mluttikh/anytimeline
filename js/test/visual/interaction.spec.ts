@@ -1798,3 +1798,102 @@ test("legend: many categories have a search box that finds the others; found one
   await search.press("Escape");
   await expect(rows).toHaveCount(16);
 });
+
+test("legend: a drag across the color bar shows a range at once; a double-click, a click or Escape shows all; the arrows move its ends", async ({ page }) => {
+  await open(page, "colored_numbers");
+  const bar = page.locator(".atl-legend-bar[role=slider]");
+  await expect(bar).toHaveCount(1);
+  const drawn = () =>
+    view(page).evaluate(
+      (root: any) =>
+        new Promise<{ marks: number; info: string }>((done) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => done({ marks: root.__view.layers.reduce((n: number, l: any) => n + l.draw.visibleCount, 0), info: root.__view.infoText }))),
+        ),
+    );
+  const all = await drawn();
+  const box = (await bar.boundingBox())!;
+  const y = box.y + box.height / 2;
+  // a drag: the marks outside are hidden while it moves; Python hears of it once it settles
+  await page.evaluate(() => ((window as any).__log.length = 0));
+  await page.mouse.move(box.x + box.width * 0.2, y);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.35, y, { steps: 4 });
+  const moving = await drawn();
+  expect(moving.marks).toBeLessThan(all.marks);
+  await page.mouse.move(box.x + box.width * 0.5, y, { steps: 4 });
+  await page.mouse.up();
+  const fewer = await drawn();
+  expect(fewer.marks).toBeLessThan(all.marks);
+  expect(fewer.marks).toBeGreaterThan(moving.marks);
+  expect(fewer.info).not.toBe(all.info); // counts the events drawn
+  const ends = page.locator(".atl-legend-ends > span");
+  const [a, b] = await ends.allTextContents();
+  expect(Number(a.replace(/\s/g, ""))).toBeLessThan(Number(b.replace(/\s/g, ""))); // the range's ends
+  await expect(page.locator(".atl-legend-window")).toBeVisible();
+  await expect.poll(() => state(page, "shown")).toHaveProperty("latency");
+  const [lo, hi] = (await state(page, "shown")).latency;
+  expect(lo).toBeLessThan(hi);
+  const sent = await page.evaluate(() => (window as any).__log.filter((m: any) => m.set === "shown").length);
+  expect(sent).toBe(1); // not once per move
+  await page.screenshot({ path: "test-results/shots/legend_brush.png" });
+  // a double-click: all of them again
+  await bar.dblclick();
+  await expect(page.locator(".atl-legend-window")).toBeHidden();
+  await expect(ends).not.toHaveText(["100", "200"]);
+  expect(await ends.allTextContents()).not.toEqual([a, b]); // the bar's ends again
+  expect((await drawn()).marks).toBe(all.marks);
+  await expect.poll(() => state(page, "shown")).toEqual({});
+  // the keys: the arrows move the low end, Shift and the arrows the high end, Escape clears
+  await bar.focus();
+  await bar.press("ArrowRight");
+  await bar.press("ArrowRight");
+  await bar.press("Shift+ArrowLeft");
+  await expect(bar).toHaveAttribute("aria-valuetext", / to /);
+  expect((await drawn()).marks).toBeLessThan(all.marks);
+  await bar.press("Escape");
+  await expect(bar).not.toHaveAttribute("aria-valuetext", / to /);
+  expect((await drawn()).marks).toBe(all.marks);
+  // Python's range (once the reader's has reached it): shown as it says
+  await expect.poll(() => view(page).evaluate((root: any) => root.__view.shownTimer)).toBeUndefined();
+  await page.evaluate(() => {
+    (window as any).__model.state.shown = { latency: [100, 200] };
+    (window as any).__model.emit("change:shown");
+  });
+  await expect(ends).toHaveText(["100", "200"]);
+  // a click (no drag) on the bar: all again
+  await bar.click();
+  await expect(page.locator(".atl-legend-window")).toBeHidden();
+});
+
+test("legend: a range shown leaves out the bins of a layer sent as levels without a number in it", async ({ page }) => {
+  await open(page, "colored_levels");
+  const bar = page.locator(".atl-legend-bar[role=slider]");
+  // the events in the bins drawn (the frame's bins of the layer, culled)
+  const binned = () =>
+    view(page).evaluate(
+      (root: any) =>
+        new Promise<number>((done) =>
+          requestAnimationFrame(() => {
+            try {
+              const v = root.__view;
+              const l = v.layers.find((x: any) => x.detail);
+              const what = l.detail.frame(v, l.data, 0, v.laneAt.length - 1);
+              done(what && what !== "raw" ? what.inView : -1);
+            } catch {
+              done(-2);
+            }
+          }),
+        ),
+    );
+  const all = await binned();
+  expect(all).toBeGreaterThan(0);
+  const box = (await bar.boundingBox())!;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(box.x + box.width * 0.9, y);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.99, y, { steps: 3 });
+  await page.mouse.up();
+  await expect.poll(binned).toBeLessThan(all);
+  expect(await binned()).toBeGreaterThan(0);
+  await page.screenshot({ path: "test-results/shots/legend_brush_dense.png" });
+});

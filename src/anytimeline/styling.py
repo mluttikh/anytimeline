@@ -246,57 +246,65 @@ def colors(
             "colors": colormap_colors(name),
             "clim": [lo, hi],
         }
+        # each row's number (NaN: missing): the browser draws those in Timeline.shown
+        numbers = np.where(ok, nums, np.nan)
+        out[:, 3] = (out[:, 3].astype(np.uint16) * alpha // 255).astype(np.uint8)
+        return Encoding(values=out, legend=legend, extra={"numbers": numbers})
+    # a palette given as a dict also gives the order (legend first to last)
+    cats = ordered_categories(
+        values, declared, list(palette) if isinstance(palette, Mapping) else None
+    )
+    # each row's category (its index in the legend; missing values after the others)
+    code_of = {k: i for i, k in enumerate(cats)}
+    codes = np.array([code_of.get(v, -1) for v in values.tolist()], dtype=np.int32)
+    codes[missing | (codes < 0)] = len(cats)
+    counts = np.bincount(codes, minlength=len(cats) + 1)[: len(cats)]
+    if isinstance(palette, Mapping):
+        mapped = {k: palette[k] for k in cats if k in palette}
+        rest = [k for k in cats if k not in mapped]
+        chosen = {hex_of(rgba(c)) for c in mapped.values()}
+        free = [c for c in PALETTE if c not in chosen and DARK_STEPS[c] not in chosen]
+        mapped.update(_assign(rest, [counts[code_of[k]] for k in rest], free))
+    elif palette is None:
+        mapped = _assign(cats, counts.tolist(), PALETTE)
     else:
-        # a palette given as a dict also gives the order (legend first to last)
-        cats = ordered_categories(
-            values, declared, list(palette) if isinstance(palette, Mapping) else None
+        pal = named_palette(palette)
+        mapped = {k: pal[i % len(pal)] for i, k in enumerate(cats)}
+    lookup = {k: rgba(c) for k, c in mapped.items()}
+    table = np.array([lookup[k] for k in cats] + [rgba(MISSING_COLOR)], dtype=np.uint8)
+    table[:, 3] = (table[:, 3].astype(np.uint16) * alpha // 255).astype(np.uint8)
+    # (each with its count: the browser counts the marks drawn when some are hidden)
+    items = [
+        {"label": label(k), "color": hex_of(lookup[k]), "count": int(counts[code_of[k]])}
+        for k in cats
+    ]
+    if missing.any():
+        items.append(
+            {
+                "label": "missing",
+                "color": MISSING_COLOR,
+                "count": int((codes == len(cats)).sum()),
+            }
         )
-        # each row's category (its index in the legend; missing values after the others)
-        code_of = {k: i for i, k in enumerate(cats)}
-        codes = np.array([code_of.get(v, -1) for v in values.tolist()], dtype=np.int32)
-        codes[missing | (codes < 0)] = len(cats)
-        counts = np.bincount(codes, minlength=len(cats) + 1)[: len(cats)]
-        if isinstance(palette, Mapping):
-            mapped = {k: palette[k] for k in cats if k in palette}
-            rest = [k for k in cats if k not in mapped]
-            chosen = {hex_of(rgba(c)) for c in mapped.values()}
-            free = [c for c in PALETTE if c not in chosen and DARK_STEPS[c] not in chosen]
-            mapped.update(_assign(rest, [counts[code_of[k]] for k in rest], free))
-        elif palette is None:
-            mapped = _assign(cats, counts.tolist(), PALETTE)
-        else:
-            pal = named_palette(palette)
-            mapped = {k: pal[i % len(pal)] for i, k in enumerate(cats)}
-        lookup = {k: rgba(c) for k, c in mapped.items()}
-        table = np.array([lookup[k] for k in cats] + [rgba(MISSING_COLOR)], dtype=np.uint8)
-        table[:, 3] = (table[:, 3].astype(np.uint16) * alpha // 255).astype(np.uint8)
-        # (each with its count: the browser counts the marks drawn when some are hidden)
-        items = [
-            {"label": label(k), "color": hex_of(lookup[k]), "count": int(counts[code_of[k]])}
-            for k in cats
-        ]
-        if missing.any():
-            items.append(
-                {
-                    "label": "missing",
-                    "color": MISSING_COLOR,
-                    "count": int((codes == len(cats)).sum()),
-                }
-            )
-        legend = {"kind": "categories", "title": title, "items": items}
-        names = [label(k) for k in cats] + ["missing"]
-        extra = {"codes": codes, "palette": table, "names": names}
-        used = [hex_of(c) for c in lookup.values()] + ([MISSING_COLOR] if missing.any() else [])
-        steps = dark_steps(used)
-        if steps:
-            extra["steps"] = steps
-        return Encoding(values=table[codes], legend=legend, extra=extra)
-    out[:, 3] = (out[:, 3].astype(np.uint16) * alpha // 255).astype(np.uint8)
-    return Encoding(values=out, legend=legend)
+    legend = {"kind": "categories", "title": title, "items": items}
+    names = [label(k) for k in cats] + ["missing"]
+    extra = {"codes": codes, "palette": table, "names": names}
+    used = [hex_of(c) for c in lookup.values()] + ([MISSING_COLOR] if missing.any() else [])
+    steps = dark_steps(used)
+    if steps:
+        extra["steps"] = steps
+    return Encoding(values=table[codes], legend=legend, extra=extra)
 
 
 NO_CATEGORY = 0xFFFF
 """A mark's category in the browser when it has none of its own (never hidden)."""
+
+
+def color_numbers(color: Encoding) -> np.ndarray | None:
+    """Each row's number of a continuous color (float32; NaN: missing), or None."""
+    if "numbers" not in color.extra or not color.legend or color.legend["kind"] != "continuous":
+        return None
+    return color.extra["numbers"].astype(np.float32)
 
 
 def category_codes(color: Encoding) -> np.ndarray | None:
