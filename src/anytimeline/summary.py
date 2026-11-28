@@ -17,6 +17,7 @@ from typing import Any
 import numpy as np
 
 from anytimeline.axis import fmt_number, format_duration
+from anytimeline.layers import common
 from anytimeline.layers import events as ev
 from anytimeline.layers import intervals as iv
 from anytimeline.layers import values as vl
@@ -146,7 +147,8 @@ def group(rec: Record, lay: Layout, lane_names: Sequence[str], pos: np.ndarray) 
         out.low = extreme(v, ok, np.minimum, np.inf)
         out.high = extreme(v, ok, np.maximum, -np.inf)
     elif isinstance(rec, ev.EventsRecord) and rec.times is not None:
-        t = lay.lo[np.argsort(rec.perm)][pos]  # each position's time, in ticks
+        index = common.mark_index(rec)[pos]  # each position's time, in ticks
+        t = np.where(index >= 0, lay.lo[np.maximum(index, 0)], np.nan)
         ok = np.isfinite(t)
         out.first = extreme(t, ok, np.minimum, np.inf)
         out.last = extreme(t, ok, np.maximum, -np.inf)

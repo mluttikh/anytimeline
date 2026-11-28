@@ -48,9 +48,11 @@ export function dodge(
   rows: number,
   step: number,
   out: Float32Array,
+  skip?: (i: number) => boolean,
 ): void {
   const last = new Float64Array(Math.max(1, rows)).fill(-Infinity);
   for (let i = start; i < end; i++) {
+    if (skip?.(i)) continue; // not drawn (a hidden category): takes no place
     const x = xs[i];
     let chosen = -1;
     for (let r = 0; r < last.length; r++) {

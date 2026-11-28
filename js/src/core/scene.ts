@@ -1,5 +1,6 @@
 // Typed-array views of a layer's buffers, and the per-event arrays the renderers draw.
 
+import { type Hide, SHOWN } from "./hiding";
 import type { BufferRef, ColorSteps, DataSource, EventsLayerSpec } from "./types";
 
 export function view(ref: BufferRef, source: DataSource): ArrayBufferView & ArrayLike<number> {
@@ -76,9 +77,12 @@ export interface EventsData {
   themeColor: boolean;
   /** Whether `color` holds the dark steps of the default palette (see `toStep`). */
   dark: boolean;
+  /** Each event's color category, or null; and what the layer hides (Timeline.hidden). */
+  codes: Uint16Array | null;
+  hide: Hide;
 }
 
-export function decodeEvents(spec: EventsLayerSpec, source: DataSource): EventsData {
+export function decodeEvents(spec: EventsLayerSpec, source: DataSource, hide: Hide = SHOWN): EventsData {
   const n = spec.count;
   const time = Float64Array.from(view(spec.time, source) as ArrayLike<number>);
   const rankRaw = view(spec.rank, source);
@@ -116,6 +120,8 @@ export function decodeEvents(spec: EventsLayerSpec, source: DataSource): EventsD
     segments: spec.route ? (view(spec.route.segments, source) as Uint32Array) : null,
     themeColor,
     dark: false,
+    codes: spec.color.codes ? (view(spec.color.codes, source) as Uint16Array) : null,
+    hide,
   };
 }
 

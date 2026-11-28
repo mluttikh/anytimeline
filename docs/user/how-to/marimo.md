@@ -20,8 +20,8 @@ rows = plot.selection.get("events", [])
 df[rows]
 ```
 
-Settings the plot changes that marimo sees: `selection`, `xscale`, `tool`, `legend`,
-`font_size`. Moving and zooming do not re-run cells.
+Settings the plot changes that marimo sees: `selection`, `hidden`, `xscale`, `tool`,
+`legend`, `font_size`. Moving and zooming do not re-run cells.
 
 ## React to the selection only
 

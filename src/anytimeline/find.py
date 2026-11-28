@@ -10,7 +10,7 @@ and then by the mark's index.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -45,17 +45,24 @@ def marks_of(
     ranks: Mapping[str, np.ndarray],
     order: np.ndarray | None = None,
     samples: bool = False,
+    drawn: Callable[[str], np.ndarray | None] | None = None,
 ) -> list[Marks]:
     """The marks of the events and bars layers; with ``samples``, of the values layers too
-    (what a measure's end snaps to), placed between the instants of ``order``."""
+    (what a measure's end snaps to), placed between the instants of ``order``. ``drawn``: a
+    layer's marks drawn (None: all); the others (categories hidden) are in no lane and have
+    no text, so nothing finds them."""
     out = []
     for k, (name, rec) in enumerate(records.items()):
         lay = laid[name]
+        shown = drawn(name) if drawn is not None else None
+        lanes = np.asarray(lay.lanes).astype(np.int64)
+        if shown is not None:
+            lanes = np.where(shown, lanes, -1)
         if samples and isinstance(rec, vl.ValuesRecord):
             x = np.asarray(lay.lo, np.float64)
             at = vl.places(order, x)
             r = at if at is not None else x
-            out.append(Marks(name, k, x, x, r, r, np.asarray(lay.lanes), None))
+            out.append(Marks(name, k, x, x, r, r, lanes, None))
             continue
         if not isinstance(rec, ev.EventsRecord | iv.IntervalsRecord):
             continue
@@ -66,10 +73,12 @@ def marks_of(
         own = rec.text if rec.text is not None else getattr(rec, "states", None)
         if own is not None:
             text = [own[p] for p in rec.perm.tolist()]
+            if shown is not None:
+                text = [t if s else "" for t, s in zip(text, shown.tolist(), strict=True)]
         out.append(
             Marks(
                 name, k, np.asarray(lay.lo, np.float64), np.asarray(lay.hi, np.float64),
-                np.asarray(r, np.float64), np.asarray(r2, np.float64), np.asarray(lay.lanes), text,
+                np.asarray(r, np.float64), np.asarray(r2, np.float64), lanes, text,
             )
         )  # fmt: skip
     return out

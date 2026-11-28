@@ -29,6 +29,8 @@ interface Payload {
   hover: boolean;
   /** Jumps glide (Timeline's animate). */
   animate?: boolean;
+  /** Categories hidden (Timeline.hidden): a color column → its labels. */
+  hidden?: Record<string, string[]>;
   font_size: number;
   mark_scale?: number;
   dodge?: boolean;
@@ -90,6 +92,7 @@ async function show(host: HTMLElement, payload: Payload): Promise<TimelineView> 
   view.setDodge(payload.dodge !== false);
   view.setHover(payload.hover !== false);
   view.setAnimate(payload.animate !== false);
+  view.setHidden(payload.hidden ?? {});
   view.setLegend(payload.legend !== false);
   view.setToolbar(payload.toolbar ?? true);
   view.setSelectionMode("none");

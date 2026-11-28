@@ -28,7 +28,8 @@ struct VOut {
   var corner = vec2f(-1.0, -1.0);
   if (c == 1u || c == 2u || c == 4u) { corner.x = 1.0; }
   if (c == 2u || c == 4u || c == 5u) { corner.y = 1.0; }
-  let half = size * 0.5 + 4.0;
+  var half = size * 0.5 + 4.0;
+  if ((sf.y & 16u) != 0u) { half = 0.0; } // hidden: no area
   let center = vec2f(u.plot.x + (x - u.offset) * u.scale, u.laneTop + (lane + 0.5) * u.laneH + dy);
   let px = center + corner * half;
   var o: VOut;
@@ -110,7 +111,8 @@ struct VOut {
     half = vec2f((b - a) * 0.5, h * 0.5);
     center = vec2f((a + b) * 0.5, cy);
   }
-  let ext = half + 3.0;
+  var ext = half + 3.0;
+  if ((f & 16u) != 0u) { ext = vec2f(0.0); } // hidden: no area
   let px = center + corner * ext;
   var o: VOut;
   o.pos = vec4f(px.x / u.canvas.x * 2.0 - 1.0, 1.0 - px.y / u.canvas.y * 2.0, 0.0, 1.0);

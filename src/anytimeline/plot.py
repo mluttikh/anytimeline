@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING, Any, Literal, Self, get_args
 import numpy as np
 
 from anytimeline import data as tables
-from anytimeline import describe, find, grouping, image, page, scene
+from anytimeline import describe, find, grouping, image, page, scene, styling
 from anytimeline import notes as notelist
 from anytimeline import summary as summaries
 from anytimeline.data import NotFoundError
@@ -133,6 +133,19 @@ def _toolbar(value: Any, name: str) -> bool | str | list[str]:
             listed = ", ".join(repr(o) for o in TOOLBAR_BUTTONS)
             raise ValueError(f"{name}'s buttons must be among {listed}, got {b!r}")
     return list(value)
+
+
+def _hidden(value: Any, name: str) -> dict[str, list[str]]:
+    """Hidden categories: a color column's name → the categories to hide (as the legend names
+    them; ``"missing"``: rows without a value)."""
+    out: dict[str, list[str]] = {}
+    for key, values in mapping(value, name).items():
+        if isinstance(values, str | bytes) or not isinstance(values, Iterable):
+            raise TypeError(f"{name}[{key!r}] must be a list of categories, got {values!r}")
+        labels = list(dict.fromkeys(styling.label(v) for v in values))
+        if labels:
+            out[str(key)] = labels
+    return out
 
 
 def _notes(value: Any, name: str) -> list[Note]:
@@ -272,6 +285,12 @@ class Timeline:
     selection: dict[str, list[int]] = setting({}, mapping)
     """The selected marks: layer name → sorted table rows. Set it to select rows;
     [`selected`][anytimeline.Timeline.selected] gives them as a table."""
+    hidden: dict[str, list[Any]] = setting({}, _hidden)
+    """Categories not drawn: a color column's name → its categories to hide, as the legend
+    names them (``"missing"``: rows without a value), e.g. ``{"level": ["info"]}``. Every
+    layer colored by that column hides them; the axis and the lanes stay as they are. A click
+    on a legend entry hides it, a double-click (or Alt-click) shows only it; the plot sets
+    this then, and the legend shows hidden entries struck through."""
     display: Display = setting("widget", one_of(DISPLAYS), sync=False)
     """How a notebook shows the plot. ``"widget"``: connected to Python, so selections reach
     it and changes made in Python after it is shown reach the plot. ``"html"``: as the page
@@ -1584,6 +1603,7 @@ class Timeline:
             sort=self.sort,
             group_order=self.group_order,
             lane_names=self.lane_names,
+            hidden=self.hidden,
             levels=levels,
             windows=windows,
         )
@@ -1704,9 +1724,14 @@ class Timeline:
             if self._scene is None or not self._scene.detail:
                 spec, buffers = self._spec, self._buffers
             else:
+                # (a page's layout sets the layers' order of rows: the widget's is put back)
+                perms = {name: rec.perm for name, rec in self._layers.items()}
                 full = self._scene.full_bytes() <= page.FULL_BYTES
                 made = self._make(levels=False) if full else self._make(windows=False)
-                spec, buffers = made.spec, made.buffers
+                self._page = scene.with_table_rows(made.spec, made.buffers, self._layers)
+                for name, perm in perms.items():
+                    self._layers[name].perm = perm
+                return self._page
             self._page = scene.with_table_rows(spec, buffers, self._layers)
         return self._page
 
@@ -2023,9 +2048,9 @@ class Timeline:
         pos = summaries.positions(rec, [row])
         if not len(pos):
             raise NotFoundError(f"layer {layer!r} draws no row {row}")
-        inverse = np.empty(len(rec.perm), dtype=np.int64)
-        inverse[rec.perm] = np.arange(len(rec.perm))
-        i = int(inverse[pos[0]])
+        i = int(common.mark_index(rec)[pos[0]])
+        if i < 0:
+            raise NotFoundError(f"layer {layer!r} hides row {row} (plot.hidden)")
         lay = self._laid[layer]
         if isinstance(rec, vl.ValuesRecord):
             value = float(rec.values[pos[0]])
@@ -2180,7 +2205,9 @@ class Timeline:
             self._update_spec()
         if self._snappable is None:
             order = self._scene.order if self._scene is not None else None
-            self._snappable = find.marks_of(self._layers, self._laid, self._ranks, order, True)
+            self._snappable = find.marks_of(
+                self._layers, self._laid, self._ranks, order, True, self._drawn
+            )
         marks = self._snappable
         lane, at, scale = int(content["lane"]), float(content["at"]), str(content.get("scale"))
         if "forward" in content:
@@ -2193,7 +2220,7 @@ class Timeline:
         if self._scene is None:
             self._update_spec()
         if self._findable is None:
-            self._findable = find.marks_of(self._layers, self._laid, self._ranks)
+            self._findable = find.marks_of(self._layers, self._laid, self._ranks, drawn=self._drawn)
         assert self._findable is not None
         return self._findable
 
@@ -2379,6 +2406,40 @@ class Timeline:
         if self._scene is not None:
             self._notes = self._notes_of()
 
+    def _drawn(self, name: str) -> np.ndarray | None:
+        """Which of a layer's marks (in the browser's order) are drawn: not those of hidden
+        categories (``hidden``); None: all of them."""
+        rec = self._layers[name]
+        if not scene.hideable(rec) or rec.color.legend is None:
+            return None
+        labels = set(self.hidden.get(rec.color.legend["title"], ()))
+        names = rec.color.extra["names"]
+        gone = [i for i, label in enumerate(names) if label in labels]
+        if not gone:
+            return None
+        keep = ~np.isin(rec.color.extra["codes"][rec.perm], gone)
+        return None if keep.all() else keep
+
+    @observes("hidden")
+    def _hidden_changed(self, change: dict[str, Any]) -> None:
+        """The browser hides categories by itself; a layer sent as levels (bins mix
+        categories) is laid out again from the rows shown."""
+        if self._scene is None:
+            return
+        old, new = change["old"] or {}, change["new"] or {}
+        changed = {k for k in {*old, *new} if old.get(k) != new.get(k)}
+        relay = any(
+            name in self._scene.detail
+            and scene.relaid(rec)
+            and (rec.color.legend or {}).get("title") in changed
+            for name, rec in self._layers.items()
+        )
+        if relay:
+            self._update_spec()
+        else:
+            self._findable = self._snappable = None
+            self._description = self.alt or describe.describe(self)
+
     @observes("alt")
     def _alt_changed(self, change: dict[str, Any]) -> None:
         if self._scene is not None:
@@ -2410,10 +2471,8 @@ class Timeline:
             rec = self._layers.get(name)
             if rec is None or not len(rows) or not len(rec.perm):
                 continue
-            pos = summaries.positions(rec, rows)
-            inverse = np.empty(len(rec.perm), dtype=np.int64)
-            inverse[rec.perm] = np.arange(len(rec.perm))
-            marks[name] = np.sort(inverse[pos]).astype("<i4").tobytes()
+            index = common.mark_index(rec)[summaries.positions(rec, rows)]
+            marks[name] = np.sort(index[index >= 0]).astype("<i4").tobytes()
         return marks
 
     def _marked_of(self, marks: Mapping[str, bytes]) -> dict[str, bytes]:
@@ -2485,6 +2544,7 @@ class Timeline:
                     (x0, x1),
                     lanes,
                     ranks=self._ranks.get(name) if by_rank else None,
+                    drawn=self._drawn(name),
                 )
                 if rows:
                     out[name] = rows

@@ -6,6 +6,16 @@ All notable changes to anytimeline. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Hide categories from the legend**: a click on a color's entry hides its marks at once,
+  a double-click (or Alt-click) shows only it, and Space and Alt+Enter do the same from the
+  keyboard. The browser does it, so it is instant and works in saved HTML pages too.
+  `plot.hidden` (e.g. `{"level": ["info"]}`) holds it, synced both ways; every layer
+  colored by that column hides them (trees of bars too), the axis, the lanes and the order
+  stay, find and box selection pass over them, pictures leave them out, and `describe()`
+  says what is hidden.
+
 ## [0.7.0] - 2026-11-28
 
 A better first impression: anytimeline's own color palette, tested contrast in light, dark
