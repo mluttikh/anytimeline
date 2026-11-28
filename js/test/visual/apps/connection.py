@@ -67,7 +67,9 @@ def _(get_selection, json, mo, plot, runs):
 
 @app.cell
 def _(plot):
-    get_click = anytimeline.marimo.clicked(plot)
+    from anytimeline import marimo as atl_marimo
+
+    get_click = atl_marimo.clicked(plot)
     return (get_click,)
 
 
