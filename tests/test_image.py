@@ -12,7 +12,7 @@ import numpy as np
 import pytest
 from kinds import every_kind
 
-from anytimeline import Timeline, View, levels
+from anytimeline import Timeline, View, gantt, image, levels
 from anytimeline.synthetic import instants, service_log
 
 SVG = "{http://www.w3.org/2000/svg}"
@@ -175,3 +175,52 @@ def test_wrong_arguments_say_what_is_wrong(tmp_path: Path) -> None:
 def test_the_same_plot_gives_the_same_picture() -> None:
     plot = KINDS["intervals_packed"]
     assert plot.to_svg() == plot.to_svg()
+
+
+def test_text_is_never_cut_off() -> None:
+    size = 11.0
+    gap = 10.0
+    # a milestone's text right of it, or left at the plot's right edge, or cut, or left out
+    assert image.beside_milestone("Release", 100, gap, 0, 500, size) == ("Release", 110)
+    text, x = image.beside_milestone("Release", 480, gap, 0, 500, size) or ("", 0)
+    assert text == "Release"
+    assert x + image.text_width("Release", size) == pytest.approx(470)
+    cut = image.beside_milestone("Release candidate", 60, gap, 0, 130, size)
+    assert cut is not None
+    assert cut[0].endswith("…")
+    assert len(cut[0]) - 1 >= image.MIN_CUT
+    assert image.beside_milestone("Release candidate", 20, gap, 0, 40, size) is None
+    # text in bars keeps 4 letters or is left out; text that fits stays whole
+    assert image._fit("Requirements", 30, size) == ""
+    assert image._fit("QA", 30, size) == "QA"
+    # a bar with no progress yet is its pale tint: dark text on light, white on dark
+    assert image.ink_for([(84, 162, 75)]) == image.INK_DARK  # mid green: 5.1:1, white 3.1:1
+    assert image.ink_for([(42, 120, 214)]) == image.INK_LIGHT  # the palette's blue
+    assert image.ink_for([(18, 23, 29)]) == image.INK_LIGHT
+
+
+def test_a_milestone_at_the_right_edge_keeps_its_name_on_its_left() -> None:
+    plan = {
+        "task": ["Build", "Release"],
+        "start": np.array(["2026-09-01", "2026-09-30"], dtype="datetime64[D]"),
+        "end": np.array(["2026-09-25", "2026-09-30"], dtype="datetime64[D]"),
+    }
+    svg = gantt(plan, text="{task}").to_svg(width=600)
+    root = parse(svg)
+    # the label beside the diamond (not the lane's name, which is right-aligned)
+    label = next(
+        e
+        for e in root.iter(f"{SVG}text")
+        if e.text == "Release" and e.get("fill") != "none" and e.get("text-anchor") != "end"
+    )
+    # the diamond: its path starts at its top, above its middle
+    diamond = next(
+        e
+        for e in root.iter(f"{SVG}path")
+        if re.match(r"M[\d.]+ [\d.]+L", e.get("d", "")) and e.get("fill") == "#2775d4"
+    )
+    top = re.match(r"M([\d.]+)", diamond.get("d", ""))
+    assert top is not None
+    middle = float(top.group(1))
+    end = float(label.get("x", "0")) + image.text_width("Release", 11)
+    assert end <= middle  # left of the diamond: right of it there is no room

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { besideMilestone, inkFor, progressTint } from "../src/core/bars";
 import { TimeCamera } from "../src/core/camera";
 import { dodge, MIN_STEP, rowOffset, rowsFor, spacing } from "../src/core/dodge";
 import { lowerBound, stepped, toStep, upperBound } from "../src/core/scene";
@@ -331,5 +332,30 @@ describe("the palette's steps for light and dark backgrounds", () => {
     expect(stepped("#2A78D6", steps, true)).toBe("#3987e5");
     expect(stepped("#2a78d6", steps, false)).toBe("#2a78d6");
     expect(stepped("#123456", steps, true)).toBe("#123456");
+  });
+});
+
+describe("text that is never cut off", () => {
+  const width = (t: string) => t.length * 7;
+  const cut = (t: string, room: number) => {
+    for (let n = t.length; n >= 4; n--) if ((n + 1) * 7 <= room) return t.slice(0, n) + "…";
+    return "";
+  };
+  it("puts a milestone's text right of it, or left at the plot's right edge", () => {
+    expect(besideMilestone("Release", 100, 10, 0, 500, width, cut)).toEqual({ text: "Release", x: 110 });
+    // 7 letters (49 px) do not fit between 490 and 500: left of the diamond
+    expect(besideMilestone("Release", 480, 10, 0, 500, width, cut)).toEqual({ text: "Release", x: 421 });
+  });
+  it("cuts it on the side with more room when it fits on neither, or leaves it out", () => {
+    expect(besideMilestone("Release candidate", 60, 10, 0, 130, width, cut)).toEqual({ text: "Release…", x: 70 });
+    expect(besideMilestone("Release candidate", 20, 10, 0, 40, width, cut)).toBeNull();
+  });
+  it("picks dark or white text by the colors under it", () => {
+    expect(inkFor([[42, 120, 214]])).toBe("#ffffff"); // the palette's blue
+    expect(inkFor([[237, 161, 0]])).toBe("#1b2430"); // yellow
+    // a green bar with no progress yet is its pale tint: dark text, not white
+    const green = [84, 162, 75];
+    expect(inkFor([progressTint(green, [255, 255, 255])])).toBe("#1b2430");
+    expect(inkFor([progressTint(green, [18, 23, 29])])).toBe("#ffffff");
   });
 });

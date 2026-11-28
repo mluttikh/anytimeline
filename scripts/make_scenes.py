@@ -44,6 +44,7 @@ def write(name: str, plot: Timeline, **traits: object) -> None:
         "font_size": plot.font_size,
         "_marks": {k: base64.b64encode(v).decode() for k, v in plot._marks.items()},
         "_zoom": plot._zoom,
+        "_notes": plot._notes,  # annotations, lines, measures (gantt's "today")
         **traits,
     }
     buffers = {k: base64.b64encode(v).decode() for k, v in plot._buffers.items()}
@@ -263,7 +264,7 @@ def main() -> None:
     looks.measure(start(2), end(2), "{time:s.2}", label="end", extend="lanes", at="header")
     looks.measure(start(3), end(3), "hidden until hover", label="hover", at="footer")
     looks.measure(start(0), end(3), "{a.task} to {b.task}: {time}", label="on", at="header")
-    write("measure_looks", looks, _notes=looks._notes)
+    write("measure_looks", looks)
 
     # measures by rule: the gaps on each machine, each job against a budget (red when over),
     # a chain on one level and a baseline a level apart
@@ -282,7 +283,7 @@ def main() -> None:
     rules.measure_each(rows=[3, 4, 5], at="bottom", limit="50min", text="{a.job} {time:min}")
     rules.measure_chain([start(0), end(0), end(1), end(2)], at="header", ends="ticks")
     rules.measure_from(start(6), [end(6), end(7), end(8)], at="footer", text="{time:min}")
-    write("measure_rules", rules, _notes=rules._notes)
+    write("measure_rules", rules)
 
     # measures of a change between samples: the time with ΔY, the change, and both (an L)
     hours = np.arange(13)
@@ -296,7 +297,7 @@ def main() -> None:
     changes.measure(start(0, "temp"), start(3, "temp"), at="header")  # the time, with ΔY
     changes.measure(start(3, "temp"), start(6, "temp"), kind="value", text="{change:+.1f} °C")
     changes.measure(start(7, "temp"), start(10, "temp"), kind="both", ends="ticks")
-    write("measure_values", changes, _notes=changes._notes)
+    write("measure_values", changes)
 
     # a machine schedule: jobs that overlap on a machine are packed into sub-rows
     rng = np.random.default_rng(5)

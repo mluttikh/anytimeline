@@ -137,10 +137,60 @@ def _ellipsize(text: str, width: float, size: float, bold: bool = False) -> str:
     return text[:lo] + "…"
 
 
+MIN_CUT = 4
+"""The fewest letters text in bars cut with … keeps (``MIN_CUT``)."""
+
+INK_DARK, INK_LIGHT = "#1b2430", "#ffffff"
+"""Text on bars: dark, or white (``INK_DARK``, ``INK_LIGHT``)."""
+
+
 def _fit(text: str, width: float, size: float) -> str:
-    """As ``_ellipsize``, but "" when not one letter fits (bars' ``fit``)."""
+    """As ``_ellipsize``, but "" when fewer than ``MIN_CUT`` letters would be left (bars'
+    ``fit``)."""
     cut = _ellipsize(text, width, size)
-    return "" if cut == "…" else cut
+    return "" if cut != text and len(cut) - 1 < MIN_CUT else cut
+
+
+def _luminance(rgb: Sequence[float]) -> float:
+    """WCAG relative luminance of an sRGB color (0–255)."""
+
+    def lin(v: float) -> float:
+        c = v / 255
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+    return 0.2126 * lin(rgb[0]) + 0.7152 * lin(rgb[1]) + 0.0722 * lin(rgb[2])
+
+
+def ink_for(under: Sequence[Sequence[float]]) -> str:
+    """The text color that reads best on every color under the text: dark or white,
+    whichever has the higher lowest WCAG contrast; dark on a tie (``inkFor``)."""
+    dark = _luminance((0x1B, 0x24, 0x30))
+    on_dark = on_light = math.inf
+    for c in under:
+        lum = _luminance(c)
+        on_dark = min(on_dark, (max(dark, lum) + 0.05) / (min(dark, lum) + 0.05))
+        on_light = min(on_light, 1.05 / (lum + 0.05))
+    return INK_LIGHT if on_light > on_dark else INK_DARK
+
+
+def beside_milestone(
+    text: str, x: float, gap: float, left: float, right: float, size: float
+) -> tuple[str, float] | None:
+    """Where a milestone's text goes: right of the diamond, or left of it when it would
+    cross the plot's right edge; cut on the side with more room when it fits on neither
+    (``besideMilestone``). None: not even a cut fits."""
+    w = text_width(text, size)
+    if x + gap + w <= right:
+        return text, x + gap
+    if x - gap - w >= left:
+        return text, x - gap - w
+    room_right, room_left = right - (x + gap), x - gap - left
+    shown = _fit(text, max(room_right, room_left), size)
+    if not shown:
+        return None
+    if room_right >= room_left:
+        return shown, x + gap
+    return shown, x - gap - text_width(shown, size)
 
 
 # ---------------------------------------------------------------------- SVG
@@ -828,9 +878,9 @@ class _Picture:
             if x < px - 1 or x > px + pw:
                 continue
             s.rect(round(x), 4, 1, ax.js_round(f.fs * 1.17), t.muted)
-            room = px + pw - (x + 4)
-            if room > 8:
-                s.text(_ellipsize(c.label, room, size), x + 4, y, size, t.muted)
+            # whole or not at all: "Nove" at the right edge reads as a word of its own
+            if x + 4 + text_width(c.label, size) <= px + pw:
+                s.text(c.label, x + 4, y, size, t.muted)
 
     def _lanes(self, l0: int, l1: int) -> None:
         f, t, s = self.f, self.theme, self.svg
@@ -1810,7 +1860,8 @@ class _Picture:
                     right = min(x1, px + pw) - 5
                     if milestone or (text and text[i]) or h < 9 or right - w < max(x0, px) + 5:
                         continue
-                    self.svg.text(label, right - w, cy, size, self._ink_on(b, i), middle=True)
+                    ink = self._ink_on(b, i, x0, x1, right - w, right)
+                    self.svg.text(label, right - w, cy, size, ink, middle=True)
                     continue
                 self.svg.text(label, x, cy, size, t.muted, middle=True)
         if not text:
@@ -1823,17 +1874,11 @@ class _Picture:
             if not py <= cy <= py + ph:
                 continue
             if milestone:
-                x = x0 + h * 0.62 + 4
-                if px <= x < px + pw:
-                    self.svg.text(
-                        _ellipsize(label, px + pw - x, size),
-                        x,
-                        cy,
-                        size,
-                        t.text,
-                        middle=True,
-                        halo=t.bg,
-                    )
+                if not px <= x0 <= px + pw:
+                    continue
+                placed = beside_milestone(label, x0, h * 0.62 + 4, px, px + pw, size)
+                if placed:
+                    self.svg.text(placed[0], placed[1], cy, size, t.text, middle=True, halo=t.bg)
                 continue
             left = max(x0, px) + 4
             room = min(x1, px + pw) - 4 - left
@@ -1841,14 +1886,28 @@ class _Picture:
                 continue
             fitted = _fit(label, room, size)
             if fitted:
-                self.svg.text(fitted, left, cy, size, self._ink_on(b, i), middle=True)
+                ink = self._ink_on(b, i, x0, x1, left, left + text_width(fitted, size))
+                self.svg.text(fitted, left, cy, size, ink, middle=True)
 
-    def _ink_on(self, b: dict[str, Any], i: int) -> str:
+    def _ink_on(
+        self, b: dict[str, Any], i: int, x0: float, x1: float, start: float, end: float
+    ) -> str:
+        """Text color on bar i (from ``x0`` to ``x1``) for text from ``start`` to ``end``:
+        by the colors under it, the bar's and past its progress the lighter tint
+        (``BarLayer.inkOn``)."""
         c = b["color"][i]
         if c[3] < 150:
             return self.theme.text
-        lum = (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255
-        return "#1b2430" if lum > 0.55 else "#ffffff"
+        rgb = c[:3].tolist()
+        p = b["progress"][i] if b["progress"] is not None else -1
+        cut = x0 + p * (x1 - x0) if p >= 0 else math.inf
+        under = []
+        if start < cut:
+            under.append(rgb)
+        if end > cut:
+            bg = _rgb(self.theme.bg)
+            under.append([ax.js_round(v * 0.45 + bg[k] * 0.55) for k, v in enumerate(rgb)])
+        return ink_for(under)
 
     # -- values
 
