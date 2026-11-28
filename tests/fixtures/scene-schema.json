@@ -37,9 +37,20 @@
         },
         "color": {
           "additionalProperties": false,
+          "description": "`codes`: each mark's color category (its legend item; 0xFFFF: none), by which the browser hides categories (Timeline.hidden); null: not colored by categories.",
           "properties": {
             "alpha": {
               "type": "number"
+            },
+            "codes": {
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/BufferRef"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "legend": {
               "anyOf": [
@@ -365,12 +376,20 @@
     "CategoryLegend": {
       "additionalProperties": false,
       "properties": {
+        "hideable": {
+          "description": "Its categories can be hidden (a click on an entry); not in a flame chart.",
+          "type": "boolean"
+        },
         "items": {
+          "description": "`count`: the layer's marks of the category (the header counts those drawn).",
           "items": {
             "additionalProperties": false,
             "properties": {
               "color": {
                 "type": "string"
+              },
+              "count": {
+                "type": "number"
               },
               "label": {
                 "type": "string"
@@ -461,9 +480,20 @@
       "properties": {
         "color": {
           "additionalProperties": false,
+          "description": "`codes`: each mark's color category (its legend item; 0xFFFF: none), by which the browser hides categories (Timeline.hidden); null: not colored by categories.",
           "properties": {
             "alpha": {
               "type": "number"
+            },
+            "codes": {
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/BufferRef"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "legend": {
               "anyOf": [
@@ -831,9 +861,20 @@
         },
         "color": {
           "additionalProperties": false,
+          "description": "`codes`: each mark's color category (its legend item; 0xFFFF: none), by which the browser hides categories (Timeline.hidden); null: not colored by categories.",
           "properties": {
             "alpha": {
               "type": "number"
+            },
+            "codes": {
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/BufferRef"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "legend": {
               "anyOf": [
@@ -1178,6 +1219,17 @@
       "additionalProperties": false,
       "description": "One level: per lane (lane_starts), its bins that hold events, in order.",
       "properties": {
+        "cats": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/BufferRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Each bin's categories: bit c for category c (31: 31 and up); null: no categories."
+        },
         "count": {
           "type": "number"
         },
@@ -1549,8 +1601,18 @@
         },
         "runs": {
           "additionalProperties": false,
-          "description": "Runs: one line each (a lane's series): their first samples (count + 1), lanes, colors.",
+          "description": "`code`: each run's color category (as an event's), or null.",
           "properties": {
+            "code": {
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/BufferRef"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "color": {
               "$ref": "#/definitions/BufferRef"
             },
@@ -1759,8 +1821,18 @@
         },
         "runs": {
           "additionalProperties": false,
-          "description": "Runs: one line each (a lane's series): their first samples (count + 1), lanes, colors.",
+          "description": "`code`: each run's color category (as an event's), or null.",
           "properties": {
+            "code": {
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/BufferRef"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "color": {
               "$ref": "#/definitions/BufferRef"
             },

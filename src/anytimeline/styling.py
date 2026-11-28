@@ -270,9 +270,19 @@ def colors(
         lookup = {k: rgba(c) for k, c in mapped.items()}
         table = np.array([lookup[k] for k in cats] + [rgba(MISSING_COLOR)], dtype=np.uint8)
         table[:, 3] = (table[:, 3].astype(np.uint16) * alpha // 255).astype(np.uint8)
-        items = [{"label": label(k), "color": hex_of(lookup[k])} for k in cats]
+        # (each with its count: the browser counts the marks drawn when some are hidden)
+        items = [
+            {"label": label(k), "color": hex_of(lookup[k]), "count": int(counts[code_of[k]])}
+            for k in cats
+        ]
         if missing.any():
-            items.append({"label": "missing", "color": MISSING_COLOR})
+            items.append(
+                {
+                    "label": "missing",
+                    "color": MISSING_COLOR,
+                    "count": int((codes == len(cats)).sum()),
+                }
+            )
         legend = {"kind": "categories", "title": title, "items": items}
         names = [label(k) for k in cats] + ["missing"]
         extra = {"codes": codes, "palette": table, "names": names}
@@ -283,6 +293,18 @@ def colors(
         return Encoding(values=table[codes], legend=legend, extra=extra)
     out[:, 3] = (out[:, 3].astype(np.uint16) * alpha // 255).astype(np.uint8)
     return Encoding(values=out, legend=legend)
+
+
+NO_CATEGORY = 0xFFFF
+"""A mark's category in the browser when it has none of its own (never hidden)."""
+
+
+def category_codes(color: Encoding) -> np.ndarray | None:
+    """Each row's color category (its legend item; ``"missing"`` last) as uint16 for the
+    browser, which hides categories by it; None: not colored by categories."""
+    if "codes" not in color.extra or not color.legend or color.legend["kind"] != "categories":
+        return None
+    return np.minimum(color.extra["codes"], NO_CATEGORY - 1).astype(np.uint16)
 
 
 def named_palette(palette: str | Sequence[str]) -> list[str]:

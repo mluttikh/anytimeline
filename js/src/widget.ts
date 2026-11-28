@@ -222,6 +222,10 @@ function render({ model, el }: { model: AnyModel; el: HTMLElement }): () => void
       model.set("dodge", on);
       model.save_changes();
     },
+    onHidden: (hidden: Record<string, string[]>) => {
+      model.set("hidden", hidden);
+      model.save_changes();
+    },
     renderer: (model.get("renderer") ?? "auto") as RendererPreference,
   });
   s.views.add(view);
@@ -243,6 +247,7 @@ function render({ model, el }: { model: AnyModel; el: HTMLElement }): () => void
   const onSummary = () => view.setSummary((model.get("_summary") ?? []) as LayerSummary[]);
   const onHover = () => view.setHover(Boolean(model.get("hover")));
   const onAnimate = () => view.setAnimate(model.get("animate") !== false);
+  const onHidden = () => view.setHidden((model.get("hidden") ?? {}) as Record<string, string[]>);
   const onLegend = () => view.setLegend(Boolean(model.get("legend")));
   const onToolbar = () => view.setToolbar((model.get("toolbar") ?? true) as ToolbarShow);
   const onMode = () => view.setSelectionMode(String(model.get("selection_mode") ?? "none"));
@@ -279,6 +284,7 @@ function render({ model, el }: { model: AnyModel; el: HTMLElement }): () => void
     ["change:_notes", onNotes],
     ["change:hover", onHover],
     ["change:animate", onAnimate],
+    ["change:hidden", onHidden],
     ["change:legend", onLegend],
     ["change:toolbar", onToolbar],
     ["change:selection_mode", onMode],
@@ -297,6 +303,7 @@ function render({ model, el }: { model: AnyModel; el: HTMLElement }): () => void
   onHeight();
   onHover();
   onAnimate();
+  onHidden();
   onLegend();
   onToolbar();
   onMode();

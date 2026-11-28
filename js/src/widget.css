@@ -609,6 +609,32 @@ body.vscode-high-contrast:not(.vscode-high-contrast-light) .atl-root,
 .atl-legend-more {
   color: var(--atl-muted);
 }
+/* a category that can be hidden: a click hides it, a double-click shows only it */
+.atl-legend-row[role="checkbox"] {
+  cursor: pointer;
+  border-radius: 3px;
+  margin: 0 -3px;
+  padding: 0 3px;
+  user-select: none;
+}
+.atl-legend-row[role="checkbox"]:hover {
+  background: var(--atl-band);
+}
+.atl-legend-row[role="checkbox"]:focus-visible {
+  outline: 2px solid var(--atl-accent);
+  outline-offset: -1px;
+}
+.atl-legend-off {
+  color: var(--atl-muted);
+  text-decoration: line-through;
+}
+/* its icon gray (set here, so the row changes in place) */
+.atl-legend-off svg [fill]:not([fill="none"]) {
+  fill: var(--atl-muted);
+}
+.atl-legend-off svg [stroke] {
+  stroke: var(--atl-muted);
+}
 .atl-legend-bar {
   width: 120px;
   height: 8px;

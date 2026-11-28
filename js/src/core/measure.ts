@@ -12,6 +12,7 @@
 // page, copying it as Python. Each change goes to Python (onNoteChange), which replaces the
 // note; a page changes its own.
 
+import { hiddenAt } from "./hiding";
 import { globalIndex, type Hit } from "./common";
 import { askText, between, changeOf, changeText, isSelected, laneLevels, type MeasureChange, type MeasureLaid, type MeasurePlace, type NoteEnd, type NoteMeasure, type Side } from "./notes";
 import { lowerBound, upperBound } from "./scene";
@@ -99,7 +100,7 @@ function edgesIn(view: TimelineView, lane: number, lo: number, hi: number): { at
     const src = view.xsrc(l);
     const i0 = lowerBound(src, lo, starts[lane], starts[lane + 1]);
     const i1 = upperBound(src, hi, i0, starts[lane + 1]);
-    for (let i = i0; i < i1; i++) out.push({ at: src[i], edge: eventEdge(view, li, i, "start") });
+    for (let i = i0; i < i1; i++) if (!hiddenAt(l.data.hide, l.data.codes, i)) out.push({ at: src[i], edge: eventEdge(view, li, i, "start") });
   });
   view.bars.forEach((b, k) => {
     const d = b.data;
@@ -110,6 +111,7 @@ function edgesIn(view: TimelineView, lane: number, lo: number, hi: number): { at
     const i0 = lowerBound(s, lo - reach, starts[lane], starts[lane + 1]);
     const i1 = upperBound(s, hi, i0, starts[lane + 1]);
     for (let i = i0; i < i1; i++) {
+      if (hiddenAt(d.hide, d.codes, i)) continue;
       for (const side of ["start", "end"] as const) {
         const at = side === "start" ? s[i] : e[i];
         if (at < lo || at > hi) continue;
@@ -124,7 +126,7 @@ function edgesIn(view: TimelineView, lane: number, lo: number, hi: number): { at
       const d = v.data;
       const xs = order ? v.xs(vv) : d.time;
       for (let run = 0; run < d.runLane.length; run++) {
-        if (d.runLane[run] !== lane) continue;
+        if (d.runLane[run] !== lane || hiddenAt(d.hide, d.runCode, run)) continue;
         const i0 = lowerBound(xs, lo, d.runStarts[run], d.runStarts[run + 1]);
         const i1 = upperBound(xs, hi, i0, d.runStarts[run + 1]);
         for (let i = i0; i < i1; i++) if (!Number.isNaN(d.value[i])) out.push({ at: xs[i], edge: sampleEdge(view, k, i, lane) });

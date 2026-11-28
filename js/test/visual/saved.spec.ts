@@ -44,3 +44,27 @@ test("a saved page exports PNG only: there is no Python to draw an SVG", async (
   const [png] = await Promise.all([page.waitForEvent("download"), page.locator('.atl-export-menu button[data-how="png"]').click()]);
   expect(png.suggestedFilename()).toMatch(/\.png$/);
 });
+
+test("a saved page hides categories from its legend, without Python", async ({ page }) => {
+  await page.goto(pathToFileURL(file).href);
+  await expect(page.locator(".anytimeline-embed")).toHaveAttribute("data-state", "ready", { timeout: 15_000 });
+  const bars = () =>
+    page.locator(".atl-root").evaluate(
+      (root: any) => new Promise<number>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(root.__view.bars.reduce((n: number, b: any) => n + b.draw.visibleCount, 0))))),
+    );
+  const all = await bars();
+  const entry = page.locator(".atl-legend-row[role=checkbox]", { hasText: "gateway" }); // the roots, drawn folded
+  await entry.click();
+  await expect(entry).toHaveAttribute("aria-checked", "false");
+  const fewer = await bars();
+  expect(fewer).toBeLessThan(all);
+  await entry.dblclick(); // only it: the roots again
+  expect(await bars()).toBe(all);
+  await expect(page.locator(".atl-legend-row[aria-checked=true]")).toHaveCount(1);
+  const api = page.locator(".atl-legend-row[role=checkbox]", { hasText: "api" });
+  await api.click({ modifiers: ["Alt"] }); // only api: no root
+  expect(await bars()).toBe(0);
+  await page.screenshot({ path: "test-results/shots/saved_hidden.png" });
+  await api.click({ modifiers: ["Alt"] }); // all again
+  expect(await bars()).toBe(all);
+});

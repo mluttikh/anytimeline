@@ -69,6 +69,14 @@ def texts(table: Any, template: str, rows: np.ndarray) -> list[str]:
     return out
 
 
+def mark_index(rec: Record) -> np.ndarray:
+    """Each of the layer's rows (a position in ``rec.rows``): its mark's index in the browser,
+    or -1 where it has none (a category hidden with ``plot.hidden``)."""
+    index = np.full(len(rec.rows), -1, dtype=np.int64)
+    index[rec.perm] = np.arange(len(rec.perm))
+    return index
+
+
 def clicked(rec: Record, index: int) -> set[int] | None:
     """The table row of the mark the browser has at ``index``; None: not selectable."""
     if not rec.select or not 0 <= index < len(rec.perm):
@@ -82,6 +90,7 @@ def in_box(
     x: tuple[float, float],
     lanes: tuple[int, int] | Sequence[int],
     ranks: np.ndarray | None = None,
+    drawn: np.ndarray | None = None,
 ) -> set[int]:
     """The table rows of the marks that reach into a box: from ``x[0]`` to ``x[1]`` (ticks,
     or ranks with ``ranks``: the order scale), over the lanes ``lanes`` (first and last, or
@@ -94,6 +103,8 @@ def in_box(
     else:
         in_lanes = np.isin(lay.lanes, np.asarray(lanes, dtype=np.int64))
     inside = np.flatnonzero((hi >= x[0]) & (lo <= x[1]) & in_lanes)
+    if drawn is not None:  # not the marks of hidden categories
+        inside = inside[drawn[inside]]
     return {int(r) for r in rec.rows[rec.perm[inside]]}
 
 

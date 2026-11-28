@@ -41,8 +41,8 @@ def test_events_are_sorted_by_lane_then_time():
     # ranks: the order of all events by time (ties by table order)
     assert buffer(plot, layer["rank"]).tolist() == [0.0, 2.0, 1.0, 3.0]
     assert layer["color"]["legend"]["items"] == [
-        {"label": "x", "color": "#2a78d6"},
-        {"label": "y", "color": "#eb6834"},
+        {"label": "x", "color": "#2a78d6", "count": 2},
+        {"label": "y", "color": "#eb6834", "count": 2},
     ]
     # on a dark background the browser draws them in their dark steps
     assert layer["color"]["steps"] == [["#2a78d6", "#3987e5"], ["#eb6834", "#d95926"]]
