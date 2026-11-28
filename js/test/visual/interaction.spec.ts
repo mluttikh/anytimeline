@@ -1770,3 +1770,31 @@ test("legend: where it goes (right, top, bottom, or above a narrow plot), with c
   await expect.poll(where).toBe("top");
   await page.screenshot({ path: "test-results/shots/legend_narrow.png" });
 });
+
+test("legend: many categories have a search box that finds the others; found ones hide too", async ({ page }) => {
+  await open(page, "many_categories");
+  const rows = page.locator(".atl-legend-row[role=checkbox]");
+  await expect(rows).toHaveCount(16);
+  await expect(page.locator(".atl-legend-more")).toHaveText("+24 more");
+  const search = page.locator(".atl-legend-search");
+  await expect(search).toHaveAttribute("placeholder", "Find among 40");
+  await search.fill("host-3");
+  await expect(rows).toHaveCount(10); // host-30 … host-39
+  await expect(rows.first()).toContainText("host-30");
+  // the plot's keys do not see what is typed (l would hide the legend)
+  await search.press("l");
+  await expect(page.locator(".atl-legend")).toBeVisible();
+  await expect(search).toHaveValue("host-3l");
+  await search.fill("host-3");
+  // a found entry hides, and stays hidden when the search changes
+  await rows.first().click();
+  await expect.poll(() => state(page, "hidden")).toEqual({ host: ["host-30"] });
+  await search.fill("host-30");
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toHaveAttribute("aria-checked", "false");
+  await search.fill("nothing");
+  await expect(page.locator(".atl-legend-more")).toHaveText("No match");
+  await page.screenshot({ path: "test-results/shots/legend_search.png" });
+  await search.press("Escape");
+  await expect(rows).toHaveCount(16);
+});

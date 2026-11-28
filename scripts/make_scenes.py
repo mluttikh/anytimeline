@@ -535,6 +535,24 @@ def main() -> None:
         ),
     )
 
+    # a legend of many categories: a search box finds them
+    hosts = np.array([f"host-{i:02d}" for i in range(40)], dtype=object)
+    picked = np.random.default_rng(11).integers(0, 40, 800)
+    write(
+        "many_categories",
+        Timeline(title="40 hosts", height=420).events(
+            {
+                "time": np.datetime64("2026-10-12T08:00", "ns")
+                + (np.arange(800) * 4.5e9).astype("timedelta64[ns]"),
+                "lane": np.where(picked < 20, "east", "west"),
+                "host": hosts[picked],
+            },
+            time="time",
+            lane="lane",
+            color="host",
+        ),
+    )
+
     # a page of its own (save_html), for the test that opens it from disk
     saved = Timeline(title="Saved traces")
     saved.spans(tr.spans, color="service", tooltip=["service", "status"], expand=1)

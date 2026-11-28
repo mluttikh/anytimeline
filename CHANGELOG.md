@@ -8,6 +8,8 @@ All notable changes to anytimeline. The format follows
 
 ### Added
 
+- **A search box in the legend** of a color with more than 16 categories: type to find
+  the others, then click one to hide it or show only it.
 - **The legend's place**: `legend="right" | "top" | "bottom"`; with `True` it goes above the
   plot when the plot is too narrow for a column beside it, instead of over the marks.
   `legend_counts=True` writes each category's count beside its entry. Pictures follow.
