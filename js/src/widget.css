@@ -123,6 +123,26 @@ body.vscode-high-contrast:not(.vscode-high-contrast-light) .atl-root,
   gap: 4px 6px;
   margin-left: auto;
 }
+.atl-group[hidden],
+.atl-toolbar-none > .atl-group,
+.atl-toolbar-none > .atl-button,
+.atl-toolbar-none > .atl-popover-anchor > .atl-button {
+  display: none;
+}
+/* toolbar="hover": shown while the pointer is over the plot or it has the focus */
+.atl-toolbar-hover {
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.atl-root:hover .atl-toolbar-hover,
+.atl-root:focus-within .atl-toolbar-hover {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .atl-toolbar-hover {
+    transition: none;
+  }
+}
 .atl-group {
   display: inline-flex;
 }

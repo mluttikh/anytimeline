@@ -96,3 +96,15 @@ Python.
 
 Each button's tip (its name, key and gestures) shows when the pointer rests on it for a
 moment, or when it gets the keyboard's focus. A grayed button's tip says why it is grayed.
+
+`Timeline(toolbar=...)` chooses the toolbar: `True` (the default), `"hover"` (shown while the
+pointer is over the plot or it has the focus), `False` (none), or a list of the buttons to
+show:
+
+```python
+Timeline(toolbar=["pan", "zoom", "home"])  # "select", "measure", "scale" (Time and Order),
+                                           # "clear", "fullscreen", "menu" (⋯)
+```
+
+The keys work in every case, and their menus (such as the Export menu, ++e++) open where
+the ⋯ button would be.

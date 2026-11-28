@@ -1203,3 +1203,37 @@ test("the ⋯ menu: arrow keys move, Esc closes, entries act, Mouse and keys nam
   await choose(page, "Mouse and keys");
   await expect(page.locator(".atl-help-foot")).toContainText("Drawn with");
 });
+
+test("toolbar=: some buttons, none (the keys still work), or shown on hover", async ({ page }) => {
+  await open(page, "service_routes"); // has a selection: Clear shows
+  const set = (value: unknown) =>
+    page.evaluate((v) => {
+      (window as any).__model.state.toolbar = v;
+      (window as any).__model.emit("change:toolbar");
+    }, value);
+  const visible = () =>
+    page.locator(".atl-toolbar button").evaluateAll((bs) => bs.filter((b) => (b as HTMLElement).offsetParent && !b.closest(".atl-popover")).map((b) => b.getAttribute("aria-label")));
+  expect(await visible()).toEqual(["Pan", "Zoom", "Select", "Measure", "Time", "Order", "Whole timeline", "Clear the selection", "Full screen", "More"]);
+  await set(["pan", "zoom", "home"]);
+  expect(await visible()).toEqual(["Pan", "Zoom", "Whole timeline"]);
+  // the last tool shown keeps the group's rounded end
+  await expect(page.locator('.atl-toolbar button[aria-label="Zoom"]')).toHaveClass(/atl-last/);
+  await set(false);
+  expect(await visible()).toEqual([]);
+  await view(page).click({ position: { x: 4, y: 4 } });
+  await page.keyboard.press("z");
+  expect(await state(page, "tool")).toBe("zoom");
+  await page.keyboard.press("e"); // the Export menu still opens
+  await expect(page.locator(".atl-export-menu")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await set("hover");
+  await page.mouse.move(5, 700); // away, and the focus elsewhere
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  const opacity = () => page.locator(".atl-toolbar").evaluate((el) => getComputedStyle(el).opacity);
+  await expect.poll(opacity).toBe("0");
+  const box = (await page.locator(".atl-stage").boundingBox())!;
+  await page.mouse.move(box.x + 100, box.y + 50);
+  await expect.poll(opacity).toBe("1");
+  await set(true);
+  expect(await visible()).toContain("More");
+});
