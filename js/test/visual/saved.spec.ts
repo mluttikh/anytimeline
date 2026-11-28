@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { choose } from "./menu";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -37,7 +38,7 @@ test("a saved page draws from disk, fills the window, has tooltips and folds", a
 test("a saved page exports PNG only: there is no Python to draw an SVG", async ({ page }) => {
   await page.goto(pathToFileURL(file).href);
   await expect(page.locator(".anytimeline-embed")).toHaveAttribute("data-state", "ready", { timeout: 15_000 });
-  await page.locator('.atl-toolbar button[aria-label="Export image"]').click();
+  await choose(page, "Export image");
   const hows = await page.locator(".atl-export-menu button").evaluateAll((bs) => bs.map((b) => (b as HTMLElement).dataset.how));
   expect(hows.filter((h) => h !== "copy")).toEqual(["png"]);
   const [png] = await Promise.all([page.waitForEvent("download"), page.locator('.atl-export-menu button[data-how="png"]').click()]);

@@ -17,6 +17,8 @@ export const ICONS = {
   time: svg('<path d="M1.75 13.25h12.5"/><path d="M2.75 3v7.5M4.75 3v7.5M8 3v7.5M13.25 3v7.5"/>'),
   /** Order: events on an axis, evenly spaced. */
   order: svg('<path d="M1.75 13.25h12.5"/><path d="M2.75 3v7.5M6.25 3v7.5M9.75 3v7.5M13.25 3v7.5"/>'),
+  /** More: three dots, a menu with the rest. */
+  more: svg('<g fill="currentColor" stroke="none"><circle cx="3.5" cy="8" r="1.35"/><circle cx="8" cy="8" r="1.35"/><circle cx="12.5" cy="8" r="1.35"/></g>'),
   /** Display (text size, mark size, spreading): three sliders. */
   display: svg('<path d="M2 4h12M2 8h12M2 12h12"/><g fill="currentColor"><circle cx="5" cy="4" r="1.6"/><circle cx="10.5" cy="8" r="1.6"/><circle cx="7" cy="12" r="1.6"/></g>'),
   /** Text size: a large and a small A. */

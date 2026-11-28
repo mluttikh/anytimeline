@@ -630,8 +630,8 @@ export function key(view: TimelineView, e: KeyboardEvent): void {
       view.root.classList.add("atl-space");
       break;
     case "Escape":
-      if (view.exportOpen) {
-        view.toggleExport(false);
+      if (view.toolbarMenuOpen) {
+        view.closeMenus();
         view.root.focus({ preventScroll: true });
       } else if (view.helpEl) view.toggleHelp();
       else if (view.drag) cancelDrag(view);

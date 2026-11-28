@@ -124,7 +124,7 @@ plot.measure(atl.end(3), atl.start(4), label="above", ends="ticks", extend="lane
 atl.set_defaults(measure={"ends": "ticks", "label": "above"})  # every measure from now on
 ```
 
-In the plot, choose the **Measure** tool (the ruler in the toolbar, or `plot.tool =
+In the plot, choose the **Measure** tool (in the toolbar, or `plot.tool =
 "measure"`) and drag from one mark to another: each end takes the start or end of a mark (or
 a sample) under the pointer (a tick shows which), or with <kbd>Shift</kbd> the time there. A
 double-click on a bar measures its length. Without the tool, <kbd>m</kbd> with the pointer at

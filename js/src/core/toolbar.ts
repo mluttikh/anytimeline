@@ -1,6 +1,8 @@
-// The header: title, counts, the hint for the active tool, and the toolbar (tools, scale,
-// view, selection, legend, display, export, full screen, help). One row of icon buttons; a narrow plot wraps
-// to a second row rather than hiding buttons.
+// The header: title, counts, and the toolbar of icon buttons: the tools and Time/Order, the
+// whole timeline, clearing the selection, full screen, and a
+// menu (⋯) with the rest (previous view, legend, display, export, mouse and keys), each
+// with its key. The hint for the active tool shows when the tool changes and when the plot
+// first gets the focus, then fades: the pressed button and the cursor say the rest.
 
 import type { ExportEntry, ExportHow } from "./export";
 import { ICONS } from "./icons";
@@ -59,6 +61,9 @@ export interface ToolbarState {
   hasMeasures: boolean;
 }
 
+/** How long the hint stays after the tool changes (ms) before it fades. */
+export const HINT_MS = 2600;
+
 export const FONT_SIZES = { min: 8, max: 24, default: 12 };
 /** The mark sizes the Display panel steps through (factors of the layers' own sizes). */
 export const MARK_SCALES = [0.5, 0.75, 1, 1.25, 1.5, 2];
@@ -77,6 +82,39 @@ export const HINTS: Record<Tool, string> = {
   select: "Drag: select a box · Shift: add · Alt: remove",
   measure: "Drag: measure between edges · Shift: a free time · double-click: a bar's length",
 };
+
+/** An entry of the ⋯ menu: its name and its key. */
+function menuItem(text: string, label: string, key: string, onClick: () => void, role = "menuitem"): HTMLButtonElement {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "atl-button atl-menu-item";
+  b.setAttribute("role", role);
+  b.setAttribute("aria-label", label);
+  const name = document.createElement("span");
+  name.className = "atl-menu-name";
+  name.textContent = text;
+  const k = document.createElement("kbd");
+  k.className = "atl-menu-key";
+  k.textContent = key;
+  b.append(name, k);
+  b.addEventListener("click", (e) => {
+    e.stopPropagation();
+    onClick();
+  });
+  return b;
+}
+
+/** Arrow keys move between a menu's entries (Esc closes it: the view handles that). */
+function arrowKeys(menu: HTMLElement): void {
+  menu.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    e.preventDefault();
+    e.stopPropagation();
+    const items = [...menu.querySelectorAll<HTMLButtonElement>("button:not(:disabled)")].filter((b) => !b.hidden);
+    const i = items.indexOf(document.activeElement as HTMLButtonElement);
+    items[(i + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length]?.focus();
+  });
+}
 
 function button(icon: string, label: string, tip: string, onClick: () => void): HTMLButtonElement {
   const b = document.createElement("button");
@@ -117,10 +155,11 @@ export class Toolbar {
   private readonly clear: HTMLButtonElement;
   private readonly legend: HTMLButtonElement;
   private readonly full: HTMLButtonElement;
-  private readonly textButton: HTMLButtonElement;
+  private readonly moreButton: HTMLButtonElement;
+  private readonly moreMenu: HTMLDivElement;
   private readonly popover: HTMLDivElement;
-  private readonly exportButton: HTMLButtonElement;
   private readonly exportMenu: HTMLDivElement;
+  private hintTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly actions: ToolbarActions;
   private readonly sizeLabel: HTMLSpanElement;
   private readonly markLabel: HTMLSpanElement;
@@ -131,15 +170,42 @@ export class Toolbar {
   private fontSize = FONT_SIZES.default;
   private markScale = 1;
 
+  /** A press outside the menus closes them. */
   private closePopover = (e: Event): void => {
-    if (!this.popover.hidden && !this.popover.parentElement?.contains(e.target as Node)) this.togglePopover(false);
-    if (!this.exportMenu.hidden && !this.exportMenu.parentElement?.contains(e.target as Node)) this.toggleExport(false);
+    if (this.menuOpen && !this.moreButton.parentElement?.contains(e.target as Node)) this.closeMenus();
   };
 
+  /** Whether the ⋯ menu, the Display panel or the Export menu is open. */
+  get menuOpen(): boolean {
+    return !this.moreMenu.hidden || !this.popover.hidden || !this.exportMenu.hidden;
+  }
+
+  /** Close the ⋯ menu, the Display panel and the Export menu. */
+  closeMenus(): void {
+    // the focus in a menu that closes goes back to the plot, where the keys work
+    const menus = [this.moreMenu, this.popover, this.exportMenu];
+    if (menus.some((m) => !m.hidden && m.contains(document.activeElement))) {
+      this.element.closest<HTMLElement>(".atl-root")?.focus({ preventScroll: true });
+    }
+    this.moreMenu.hidden = true;
+    this.popover.hidden = true;
+    this.exportMenu.hidden = true;
+    this.moreButton.setAttribute("aria-expanded", "false");
+  }
+
+  /** Open or close the ⋯ menu. */
+  toggleMore(open = this.moreMenu.hidden): void {
+    this.closeMenus();
+    this.moreMenu.hidden = !open;
+    this.moreButton.setAttribute("aria-expanded", String(open));
+    if (open) this.moreMenu.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus({ preventScroll: true });
+  }
+
+  /** Open or close the Display panel (from the ⋯ menu). */
   togglePopover(open = this.popover.hidden): void {
+    this.closeMenus();
     this.popover.hidden = !open;
-    this.textButton.setAttribute("aria-expanded", String(open));
-    if (open) this.toggleExport(false);
+    this.moreButton.setAttribute("aria-expanded", String(open));
   }
 
   /** Whether the Export menu is open. */
@@ -147,12 +213,12 @@ export class Toolbar {
     return !this.exportMenu.hidden;
   }
 
-  /** Open or close the Export menu (its button, key e): its entries are what works now. */
+  /** Open or close the Export menu (from the ⋯ menu, key e): its entries are what works now. */
   toggleExport(open = this.exportMenu.hidden): void {
+    this.closeMenus();
     this.exportMenu.hidden = !open;
-    this.exportButton.setAttribute("aria-expanded", String(open));
+    this.moreButton.setAttribute("aria-expanded", String(open));
     if (!open) return;
-    this.togglePopover(false);
     const items = this.actions.exportEntries().map((entry) => {
       const b = document.createElement("button");
       b.type = "button";
@@ -176,7 +242,15 @@ export class Toolbar {
     items[0]?.focus({ preventScroll: true });
   }
 
+  /** Show the hint for a while (the tool changed, or the plot got the focus), then fade it. */
+  flashHint(): void {
+    clearTimeout(this.hintTimer);
+    this.hint.classList.add("atl-shown");
+    this.hintTimer = setTimeout(() => this.hint.classList.remove("atl-shown"), HINT_MS);
+  }
+
   destroy(): void {
+    clearTimeout(this.hintTimer);
     document.removeEventListener("pointerdown", this.closePopover, true);
   }
 
@@ -188,6 +262,7 @@ export class Toolbar {
     this.element.setAttribute("aria-label", "Plot tools");
     this.hint = document.createElement("span");
     this.hint.className = "atl-hint";
+    this.hint.setAttribute("aria-hidden", "true"); // the buttons' names and tips say it
 
     this.toolGroup = document.createElement("div");
     this.toolGroup.className = "atl-group";
@@ -207,41 +282,47 @@ export class Toolbar {
     };
     scale.append(this.scaleButtons.time, this.scaleButtons.order);
 
-    this.back = button(ICONS.previous, "Previous view", "Previous view · Backspace", actions.previous);
     this.home = button(ICONS.home, "Whole timeline", "The whole timeline · key 0, or double-click with Pan", actions.home);
     this.clear = button(ICONS.close, "Clear the selection", "Clear the selection · Esc", actions.clear);
     this.clear.classList.add("atl-clear");
-    this.legend = button(ICONS.legend, "Legend", "Show or hide the legend · key l", actions.legend);
     this.full = button(ICONS.expand, "Full screen", "Full screen · key f, Esc to leave", actions.fullscreen);
-    const help = button(ICONS.help, "Mouse and keys", "Mouse and keys · key ?", actions.help);
-    // Export: a button that opens copy, download and save (built when opened)
-    const exporter = document.createElement("div");
-    exporter.className = "atl-popover-anchor";
-    this.exportButton = button(ICONS.image, "Export image", "Export an image: copy, download or save, e.g. for slides · key e", () => this.toggleExport());
-    this.exportButton.setAttribute("aria-haspopup", "menu");
-    this.exportButton.setAttribute("aria-expanded", "false");
+
+    // ⋯: a menu with the rest; Display and Export open under it, in its place
+    const more = document.createElement("div");
+    more.className = "atl-popover-anchor";
+    this.moreButton = button(ICONS.more, "More", "More: previous view, legend, display, export, mouse and keys", () => this.toggleMore());
+    this.moreButton.setAttribute("aria-haspopup", "menu");
+    this.moreButton.setAttribute("aria-expanded", "false");
+    const pick = (act: () => void) => () => {
+      this.closeMenus();
+      act();
+    };
+    this.back = menuItem("Previous view", "Previous view", "Backspace", pick(actions.previous));
+    this.legend = menuItem("Legend", "Legend", "l", pick(actions.legend), "menuitemcheckbox");
+    const display = menuItem("Display…", "Display", "", () => this.togglePopover(true));
+    display.setAttribute("aria-haspopup", "true");
+    const exporting = menuItem("Export image…", "Export image", "e", () => this.toggleExport(true));
+    exporting.setAttribute("aria-haspopup", "menu");
+    const help = menuItem("Mouse and keys", "Mouse and keys", "?", pick(actions.help));
+    this.moreMenu = document.createElement("div");
+    this.moreMenu.className = "atl-popover atl-toolbar-menu";
+    this.moreMenu.hidden = true;
+    this.moreMenu.setAttribute("role", "menu");
+    this.moreMenu.setAttribute("aria-label", "More");
+    this.moreMenu.append(this.back, this.legend, display, exporting, help);
+    this.moreMenu.addEventListener("pointerdown", (e) => e.stopPropagation());
+    arrowKeys(this.moreMenu);
+
+    // Export: copy, download and save (its entries are built when it opens)
     this.exportMenu = document.createElement("div");
-    this.exportMenu.className = "atl-popover atl-export-menu";
+    this.exportMenu.className = "atl-popover atl-toolbar-menu atl-export-menu";
     this.exportMenu.hidden = true;
     this.exportMenu.setAttribute("role", "menu");
     this.exportMenu.setAttribute("aria-label", "Export image");
     this.exportMenu.addEventListener("pointerdown", (e) => e.stopPropagation());
-    this.exportMenu.addEventListener("keydown", (e) => {
-      // arrow keys move between the entries; Esc closes (handled by the view)
-      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-      e.preventDefault();
-      e.stopPropagation();
-      const items = [...this.exportMenu.querySelectorAll<HTMLButtonElement>("button")];
-      const i = items.indexOf(document.activeElement as HTMLButtonElement);
-      items[(i + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length]?.focus();
-    });
-    exporter.append(this.exportButton, this.exportMenu);
+    arrowKeys(this.exportMenu);
 
-    // Display: a button that opens text size, mark size (− value + Reset), spreading and
-    // measures shown
-    const text = document.createElement("div");
-    text.className = "atl-popover-anchor";
-    this.textButton = button(ICONS.display, "Display", "Display: text size, mark size, spreading, measures", () => this.togglePopover());
+    // Display: text size, mark size (− value + Reset), spreading and measures shown
     this.popover = document.createElement("div");
     this.popover.className = "atl-popover";
     this.popover.hidden = true;
@@ -286,10 +367,10 @@ export class Toolbar {
       this.measuresRow,
     );
     this.popover.addEventListener("pointerdown", (e) => e.stopPropagation());
-    text.append(this.textButton, this.popover);
+    more.append(this.moreButton, this.moreMenu, this.popover, this.exportMenu);
     document.addEventListener("pointerdown", this.closePopover, true);
 
-    this.element.append(this.toolGroup, scale, this.back, this.home, this.clear, this.legend, text, exporter, this.full, help);
+    this.element.append(this.toolGroup, scale, this.home, this.clear, this.full, more);
   }
 
   update(s: ToolbarState): void {
@@ -311,13 +392,12 @@ export class Toolbar {
       ? "Order: events in the order they happened, evenly spaced · key t"
       : "Order: off, samples (values layers) have no order of events";
     this.back.disabled = !s.canGoBack;
-    this.back.dataset.tip = s.canGoBack ? "Previous view · Backspace" : "Previous view · Backspace (none yet: zoom or pan first)";
     this.home.disabled = !s.zoomed;
     this.home.dataset.tip = s.zoomed ? "The whole timeline · key 0, or double-click with Pan" : "The whole timeline · key 0 (shown already)";
     this.clear.hidden = s.selected === 0;
     this.clear.dataset.tip = `Clear the selection (${s.selected} selected) · Esc`;
     this.legend.hidden = !s.hasLegend;
-    this.legend.setAttribute("aria-pressed", String(s.legend));
+    this.legend.setAttribute("aria-checked", String(s.legend));
     this.full.hidden = !s.fullscreenAvailable;
     this.full.innerHTML = s.fullscreen ? ICONS.collapse : ICONS.expand;
     this.full.setAttribute("aria-label", s.fullscreen ? "Leave full screen" : "Full screen");
@@ -331,6 +411,5 @@ export class Toolbar {
     this.dodgeRow.hidden = !s.dodges;
     this.measuresBox.checked = s.measures;
     this.measuresRow.hidden = !s.hasMeasures;
-    this.textButton.dataset.tip = `Display: text ${s.fontSize} px, marks ×${Number(s.markScale.toFixed(2))}${s.dodges ? `, spreading ${s.dodge ? "on" : "off"}` : ""}`;
   }
 }

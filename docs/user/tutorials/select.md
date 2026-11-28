@@ -31,7 +31,7 @@ print(plot._embed_html())  # markdown-exec: hide
 
 In your notebook:
 
-1. Click the **Select** tool in the toolbar (the dashed box), or press **s**.
+1. Click **Select** in the toolbar, or press **s**.
 2. **Click** an event to select it, or **drag a box** around several, in one lane or across
    lanes. Hold **Shift** to add to the selection, **Alt** to remove from it.
 3. The other events fade; the selected ones get a ring.

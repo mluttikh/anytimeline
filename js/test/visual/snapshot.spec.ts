@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { choose } from "./menu";
 import { writeFileSync, mkdirSync } from "node:fs";
 
 // Save as PNG: the picture has the title, the bars (also from the GPU canvas) and the legend.
@@ -57,7 +58,7 @@ test("the Export menu lists what works here and opens with the key e", async ({ 
   expect(hows).toEqual(["copy", "copy-svg", "png", "svg", "save-png", "save-svg"]);
   await page.keyboard.press("Escape");
   await expect(menu(page)).toBeHidden();
-  await page.locator('.atl-toolbar button[aria-label="Export image"]').click();
+  await choose(page, "Export image");
   await expect(menu(page)).toBeVisible();
   await page.mouse.click(5, 600); // outside: closes
   await expect(menu(page)).toBeHidden();
@@ -65,7 +66,7 @@ test("the Export menu lists what works here and opens with the key e", async ({ 
 
 test("Download PNG and Download SVG save files named after the title", async ({ page }) => {
   await ready(page);
-  const exportButton = page.locator('.atl-toolbar button[aria-label="Export image"]');
+  const exportButton = { click: () => choose(page, "Export image") };
   await exportButton.click();
   const [png] = await Promise.all([page.waitForEvent("download"), entry(page, "png").click()]);
   expect(png.suggestedFilename()).toBe("one-trace.png");
@@ -86,13 +87,13 @@ test("Download PNG and Download SVG save files named after the title", async ({ 
 
 test("Save next to the notebook sends the PNG to Python, and says where it went", async ({ page }) => {
   await ready(page);
-  await page.locator('.atl-toolbar button[aria-label="Export image"]').click();
+  await choose(page, "Export image");
   await entry(page, "save-png").click();
   await expect(page.locator(".atl-notice")).toContainText("Saved as /notebooks/one-trace.png");
   const saved = await page.evaluate(() => (window as any).__log.filter((m: any) => m.type === "save-image"));
   expect(saved[0].name).toBe("one-trace.png");
   expect(saved[0].bytes).toBeGreaterThan(1000); // the PNG went with it
-  await page.locator('.atl-toolbar button[aria-label="Export image"]').click();
+  await choose(page, "Export image");
   await entry(page, "save-svg").click();
   await expect(page.locator(".atl-notice")).toContainText("Saved as /notebooks/one-trace.svg");
 });
@@ -100,7 +101,7 @@ test("Save next to the notebook sends the PNG to Python, and says where it went"
 test("Copy image and Copy as vector put pictures on the clipboard", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await ready(page);
-  const exportButton = page.locator('.atl-toolbar button[aria-label="Export image"]');
+  const exportButton = { click: () => choose(page, "Export image") };
   const types = () => page.evaluate(async () => (await navigator.clipboard.read()).flatMap((item) => [...item.types]));
   await exportButton.click();
   await entry(page, "copy").click();

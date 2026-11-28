@@ -136,7 +136,8 @@ test.describe("in JupyterLab", () => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(String(e)));
     await openNotebook(page);
-    await expect(page.locator(".atl-info").first()).toContainText("webgl2");
+    await expect(page.locator(".atl-info").first()).toContainText("events");
+    await expect.poll(() => page.locator(".atl-root").first().evaluate((r: any) => r.__view.renderer?.kind)).toBe("webgl2");
     const root = page.locator(".atl-root").first();
     await root.scrollIntoViewIfNeeded();
     const pos = await root.evaluate((r) => {

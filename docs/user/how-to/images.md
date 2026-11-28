@@ -6,8 +6,7 @@ day.
 
 ## Export what you see
 
-Click the **Export** button in the plot's toolbar (the arrow into a tray), or press ++e++,
-and choose:
+Choose **Export image…** in the toolbar's ⋯ menu, or press ++e++, and choose:
 
 | Entry | What you get |
 | --- | --- |

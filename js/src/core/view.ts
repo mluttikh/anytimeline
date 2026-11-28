@@ -284,6 +284,12 @@ export class TimelineView implements DetailView {
     this.stage.append(this.back, this.front, this.tooltip, this.notice, this.finder.el);
     this.root.append(this.header, this.stage);
     this.tips = new Tips(this.root, this.header);
+    // the hint for the active tool, for the first seconds the plot has the focus
+    this.root.addEventListener("focus", () => {
+      if (this.hintShown) return;
+      this.hintShown = true;
+      this.toolbar.flashHint();
+    });
     host.append(this.root);
     this.theme = this.readTheme();
     input.bindInput(this);
@@ -974,6 +980,9 @@ export class TimelineView implements DetailView {
 
   // ------------------------------------------------------------------ layout
 
+  /** Whether the hint has shown on the first focus. */
+  private hintShown = false;
+
   /** Size the canvases to the plot; `dpr`: draw at this many pixels per CSS px (a snapshot). */
   layout(dpr = window.devicePixelRatio || 1): void {
     const width = Math.max(120, Math.round(this.root.clientWidth || this.host.clientWidth || 600));
@@ -1313,6 +1322,7 @@ export class TimelineView implements DetailView {
     this.stage.dataset.tool = next;
     input.cancelDrag(this);
     this.updateToolbar();
+    this.toolbar.flashHint();
     if (fromUser) this.callbacks.onTool?.(next);
   }
 
@@ -1413,7 +1423,7 @@ export class TimelineView implements DetailView {
       this.root.focus({ preventScroll: true });
       return;
     }
-    this.helpEl = buildHelp(this.offeredTools(), this.isFullscreen(), () => this.toggleHelp(), !!this.spec?.lanes.tree);
+    this.helpEl = buildHelp(this.offeredTools(), this.isFullscreen(), () => this.toggleHelp(), !!this.spec?.lanes.tree, this.renderer?.description);
     this.root.append(this.helpEl);
     this.helpEl.focus({ preventScroll: true });
   }
@@ -1507,14 +1517,19 @@ export class TimelineView implements DetailView {
     };
   }
 
-  /** Open or close the Export menu (its button, key e). */
+  /** Open or close the Export menu (the ⋯ menu, key e). */
   toggleExport(open?: boolean): void {
     this.toolbar.toggleExport(open);
   }
 
-  /** Whether the Export menu is open. */
-  get exportOpen(): boolean {
-    return this.toolbar.exportOpen;
+  /** Whether the ⋯ menu, the Display panel or the Export menu is open. */
+  get toolbarMenuOpen(): boolean {
+    return this.toolbar.menuOpen;
+  }
+
+  /** Close the ⋯ menu, the Display panel and the Export menu. */
+  closeMenus(): void {
+    this.toolbar.closeMenus();
   }
 
   /**

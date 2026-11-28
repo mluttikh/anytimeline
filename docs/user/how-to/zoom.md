@@ -10,8 +10,8 @@ plot.zoom_to(np.datetime64("2026-10-12T08:30"), np.datetime64("2026-10-12T08:31"
 
 On the Order scale the plot shows the events in that time range.
 
-A `zoom_to` before the plot is shown applies when it is shown. **Back** in the toolbar (or
-Backspace) returns to the view before.
+A `zoom_to` before the plot is shown applies when it is shown. **Previous view** in the toolbar's
+⋯ menu (or Backspace) returns to the view before.
 
 ## What the plot shows
 

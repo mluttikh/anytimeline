@@ -42,6 +42,12 @@ All notable changes to anytimeline. The format follows
   (`#2775d4`, `#3987e5` on dark), and the selection's rings are in the text color instead of
   orange, so they show around marks of any color. The colors of a trace comparison come from
   the palette too: added green, removed red, slower yellow, faster blue.
+- **A quieter header.** Previous view,
+  Legend, Display, Export image and Mouse and keys move into a ⋯ menu, each with
+  its key; the keys are unchanged. The counts no longer end with the renderer's name (the
+  Mouse and keys panel and `plot.dev.perf` have it), and shorten before the toolbar wraps.
+  The hint for the active tool shows under the toolbar for a few seconds when the tool
+  changes and when the plot first gets the focus, then fades.
 - **Text that is never cut off.** A milestone's name goes left of it when it would cross the
   plot's right edge, and is shortened only when it fits on neither side. A month or other
   context label at the axis's right end is shown whole or not at all (no more "Nove"). Text
