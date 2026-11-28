@@ -47,6 +47,14 @@ All notable changes to anytimeline. The format follows
 
 ### Changed
 
+- **Contrast in every theme**, tested: text at least 4.5:1 and lines, rings and the
+  selection at least 3:1, on the background and the lane bands, light and dark. On light backgrounds
+  rows **without a color value** are a darker gray (`#878d94`, 3.3:1 on white; it was 2.3:1
+  and nearly vanished), and categories past the palette's colors ("other") a darker one still
+  (`#4b525a`), so the two stay apart; on dark both keep their colors. The Display panel's text size steps down to **11 px** (it went to 8;
+  `font_size=` still takes 8 and up). In **Windows high contrast** (forced colors) the plot
+  takes the system's colors for its background, text, lines and focus, and the data keep
+  their own, in the legend too.
 - **A finer axis and focus**: a tick at a larger unit's start (midnight, the 1st, January)
   is in the text color and medium weight and the others are muted, in the plot and in
   pictures; the axis draws digits of equal width, so the date pinned at its left does not

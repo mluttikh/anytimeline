@@ -29,7 +29,7 @@ NORMAL_MIN = 15.0
 def css_variables() -> dict[str, dict[str, str]]:
     """The theme's colors in widget.css: the light block, then the first dark block."""
     css = (Path(__file__).parents[1] / "js/src/widget.css").read_text(encoding="utf-8")
-    blocks = re.findall(r"\{([^{}]*--atl-bg:[^{}]*)\}", css)
+    blocks = re.findall(r"\{([^{}]*--atl-bg:\s*#[^{}]*)\}", css)  # not forced colors
     light, dark = (dict(re.findall(r"--atl-([a-z]+):\s*(#[0-9a-f]{6})", b)) for b in blocks[:2])
     return {"light": light, "dark": dark}
 
@@ -78,9 +78,16 @@ def test_the_theme_colors_agree_with_the_palette(mode: str) -> None:
 
 
 def test_other_and_missing_are_two_grays() -> None:
-    assert distance(styling.OTHER_COLOR, styling.MISSING_COLOR) >= NORMAL_MIN
-    for bg in (LIGHT_BG, DARK_BG):
-        assert contrast(styling.OTHER_COLOR, bg) >= 3.0
+    # each with a step per background: apart, and neither vanishing (3:1)
+    for other, missing, bg in (
+        (styling.OTHER_COLOR, styling.MISSING_COLOR, LIGHT_BG),
+        (styling.OTHER_DARK, styling.MISSING_DARK, DARK_BG),
+    ):
+        assert distance(other, missing) >= NORMAL_MIN
+        assert contrast(other, bg) >= 3.0
+        assert contrast(missing, bg) >= 3.0
+    assert styling.DARK_STEPS[styling.OTHER_COLOR] == styling.OTHER_DARK
+    assert styling.DARK_STEPS[styling.MISSING_COLOR] == styling.MISSING_DARK
 
 
 def test_the_colors_of_a_trace_comparison_stay_apart() -> None:

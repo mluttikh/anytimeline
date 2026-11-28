@@ -69,7 +69,10 @@ export interface ToolbarState {
 /** How long the hint stays after the tool changes (ms) before it fades. */
 export const HINT_MS = 2600;
 
-export const FONT_SIZES = { min: 8, max: 24, default: 12 };
+/** The plot's text sizes in px: `least` is what Python's font_size takes (8, for small
+ * multiples); the Display panel's steps go no lower than `min` (smaller text is hard to
+ * read), and never up when stepping down from a smaller size. */
+export const FONT_SIZES = { least: 8, min: 11, max: 24, default: 12 };
 /** The mark sizes the Display panel steps through (factors of the layers' own sizes). */
 export const MARK_SCALES = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
@@ -347,7 +350,10 @@ export class Toolbar {
       r.append(label, ...items);
       return r;
     };
-    const step = (delta: number) => () => actions.fontSize(Math.max(FONT_SIZES.min, Math.min(FONT_SIZES.max, this.fontSize + delta)));
+    const step = (delta: number) => () => {
+      const to = Math.min(FONT_SIZES.max, this.fontSize + delta);
+      if (to >= FONT_SIZES.min || delta > 0) actions.fontSize(Math.max(to, Math.min(this.fontSize, FONT_SIZES.min)));
+    };
     this.sizeLabel = document.createElement("span");
     this.sizeLabel.className = "atl-size";
     const markStep = (delta: number) => () => {

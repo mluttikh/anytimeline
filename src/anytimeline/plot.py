@@ -240,7 +240,8 @@ class Timeline:
     ``s``."""
     font_size: int = setting(12, between(*FONT_SIZES, kind=whole, unit=" pixels"))
     """The size of the plot's text in pixels (8 to 24): lane names, the time axis, labels,
-    legend, tooltips. Also in the toolbar's Display panel."""
+    legend, tooltips. Also in the toolbar's Display panel, whose steps go down to 11 (smaller
+    text is hard to read; below 11 is for small multiples)."""
     mark_scale: float = setting(1.0, between(0.25, 4))
     """The size of event marks, as a factor of the sizes the layers give them (0.25 to 4):
     smaller marks overlap less in dense data. Also in the toolbar's Display panel."""
