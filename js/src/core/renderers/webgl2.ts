@@ -62,7 +62,7 @@ void main() {
   vec3 rgb = v_color.rgb;
   float a = v_color.a;
   if (v_symbol < 4.5) rgb = mix(rgb, u_bg, smoothstep(-1.8, -0.7, d) * 0.4);
-  if (u_fade > 0.5 && !selected) a *= 0.2;
+  if ((u_fade > 0.5 && !selected) || (flags & 32) != 0) a *= 0.2; // unselected, or dimmed
   vec4 col = vec4(rgb * a * fill, a * fill);
   if (selected || hovered) {
     float ring = 1.0 - smoothstep(0.9 - u_aa, 0.9 + u_aa, abs(d - 2.0));
@@ -158,7 +158,7 @@ void main() {
   if (!milestone && v_local.x > v_prog) rgb = mix(rgb, u_bg, 0.55);
   if ((f & 8) != 0) a *= clamp((v_half.x - v_local.x) / 48.0, 0.12, 1.0);
   bool selected = (f & 1) != 0;
-  if (u_fade > 0.5 && !selected) a *= 0.22;
+  if ((u_fade > 0.5 && !selected) || (f & 32) != 0) a *= 0.22; // unselected, or dimmed
   vec4 col = vec4(rgb * a * fill, a * fill);
   if (selected) {
     float ring = 1.0 - smoothstep(0.9 - u_aa, 0.9 + u_aa, abs(d - 1.8));

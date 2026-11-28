@@ -14,7 +14,7 @@ import { BarLayer, decodeBars, fit } from "./bars";
 import { TimeCamera } from "./camera";
 import { GLIDE_MS, glidePath, type GlideState, MORPH_MARKS, MORPH_MS } from "./motion";
 import { buildHelp } from "./help";
-import { type Hidden, type Hide, setHide } from "./hiding";
+import { type Focus, type Hidden, type Hide, noHide, setDim, setHide } from "./hiding";
 import { buildLegend } from "./legend";
 import { type FindAsk, Finder, type Match, reveal, revealLane, type StepAsk, stepHeld } from "./find";
 import { buildSummary, type LayerSummary } from "./summary";
@@ -922,7 +922,7 @@ export class TimelineView implements DetailView {
   hideFor(name: string): Hide {
     let h = this.hides.get(name);
     if (!h) {
-      h = { codes: null, bits: 0, version: 0 };
+      h = noHide();
       this.hides.set(name, h);
     }
     return h;
@@ -939,6 +939,7 @@ export class TimelineView implements DetailView {
    * entries (changed in place, so the focus stays) and the counts (`now`: and the frame). */
   private applyHidden(now = true): void {
     for (const l of this.spec?.layers ?? []) setHide(this.hideFor(l.name), l.color.legend, this.hidden);
+    this.applyFocus();
     for (const l of this.layers) l.dodged = null;
     for (const row of this.legendEl?.querySelectorAll<HTMLElement>(".atl-legend-row[data-label]") ?? []) {
       const off = (this.hidden[row.dataset.title ?? ""] ?? []).includes(row.dataset.label ?? "");
@@ -949,6 +950,25 @@ export class TimelineView implements DetailView {
     this.infoText = this.countText();
     this.updateToolbar();
     this.requestRender();
+  }
+
+  /** The legend entry under the pointer (or the keyboard's): the other categories dim. */
+  legendFocus: Focus | null = null;
+
+  /** An entry of the legend came into focus (null: none is): dim the other categories. */
+  focusCategory(focus: Focus | null): void {
+    const was = this.legendFocus;
+    if (was?.title === focus?.title && was?.label === focus?.label) return;
+    this.legendFocus = focus;
+    this.applyFocus();
+    this.requestRender();
+  }
+
+  /** Dim every category but the one in focus; none for a hidden one (nothing would stay). */
+  private applyFocus(): void {
+    const f = this.legendFocus;
+    const focus = f && !(this.hidden[f.title] ?? []).includes(f.label) ? f : null;
+    for (const l of this.spec?.layers ?? []) setDim(this.hideFor(l.name), l.color.legend, focus);
   }
 
   /** A click on a legend entry: hide or show the category, or show only it (as Plotly does:
@@ -983,7 +1003,9 @@ export class TimelineView implements DetailView {
   private rebuildLegend(): void {
     const old = this.legendEl;
     const act = (title: string, label: string, how: "toggle" | "only") => this.hideCategory(title, label, how);
-    this.legendEl = this.spec ? buildLegend(this.spec.layers, this.theme, act, this.hidden) : null;
+    this.legendFocus = null; // (its entry is gone)
+    this.applyFocus();
+    this.legendEl = this.spec ? buildLegend(this.spec.layers, this.theme, act, this.hidden, (f) => this.focusCategory(f)) : null;
     if (!this.legendEl) {
       old?.remove();
       return;

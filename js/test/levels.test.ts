@@ -1,3 +1,4 @@
+import { noHide } from "../src/core/hiding";
 import { describe, expect, it } from "vitest";
 import { type BinsData, BinsLayer } from "../src/core/levels";
 import { FLAG_SELECTED } from "../src/core/renderers/renderer";
@@ -27,7 +28,7 @@ function bins(scale: "time" | "order" = "time"): BinsData {
     symbol: new Uint8Array(4),
     size: new Float32Array(4).fill(8),
     cats: null,
-    hide: { codes: null, bits: 0, version: 0 },
+    hide: noHide(),
   };
 }
 

@@ -15,6 +15,9 @@ export const FLAG_SELECTED = 1;
 export const FLAG_HOVERED = 2;
 /** Not drawn: a hidden category (Timeline.hidden). The same bit in a bar's flags. */
 export const FLAG_HIDDEN = 16;
+/** Drawn faded: another category than the legend's entry under the pointer. The same bit in
+ * a bar's flags. */
+export const FLAG_DIM = 32;
 
 export interface MarkLayerDraw {
   /** Identity of the layer's data (GPU caches are keyed by it). */

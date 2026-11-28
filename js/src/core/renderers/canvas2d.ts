@@ -3,7 +3,7 @@
 // spaced subset and reports it.
 
 import type { RendererKind } from "../types";
-import { BAR_MILESTONE, BAR_OPEN, barBox, FLAG_HOVERED, FLAG_SELECTED, type BarLayerDraw, type FrameDraw, type Renderer, type RendererOptions } from "./renderer";
+import { BAR_MILESTONE, BAR_OPEN, barBox, FLAG_DIM, FLAG_HOVERED, FLAG_SELECTED, type BarLayerDraw, type FrameDraw, type Renderer, type RendererOptions } from "./renderer";
 import { isOpen, tracePath } from "./symbols";
 
 export const MAX_MARKS = 40_000;
@@ -81,7 +81,7 @@ export class Canvas2DRenderer implements Renderer {
         const y = layer.laneTop + (layer.lane.data[i] + 0.5) * layer.laneHeight + layer.dy.data[i];
         const r = layer.size.data[i] / 2;
         const flags = sf[4 * i + 1];
-        const faded = layer.fade && !(flags & FLAG_SELECTED);
+        const faded = (layer.fade && !(flags & FLAG_SELECTED)) || (flags & FLAG_DIM) !== 0;
         const a = (col[4 * i + 3] / 255) * (faded ? 0.2 : 1);
         const key = `${col[4 * i]},${col[4 * i + 1]},${col[4 * i + 2]},${a.toFixed(2)}`;
         const target = isOpen(sf[4 * i]) ? open : filled;
@@ -128,7 +128,7 @@ export class Canvas2DRenderer implements Renderer {
       const x1 = plot.x + (xs[2 * i + 1] - layer.offset) * layer.scale;
       const { cy, h } = barBox(g[4 * i], g[4 * i + 1], g[4 * i + 2], layer.laneTop, layer.laneHeight, layer.fill, layer.maxBar, g[4 * i + 3]);
       const flags = fl[4 * i];
-      const faded = layer.fade && !(flags & FLAG_SELECTED);
+      const faded = (layer.fade && !(flags & FLAG_SELECTED)) || (flags & FLAG_DIM) !== 0;
       const a = (col[4 * i + 3] / 255) * (faded ? 0.22 : 1);
       const rgb = [col[4 * i], col[4 * i + 1], col[4 * i + 2]];
       ctx.fillStyle = `rgba(${rgb.join(",")},${a})`;
