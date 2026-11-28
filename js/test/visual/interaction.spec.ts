@@ -1450,10 +1450,24 @@ test("Loading… shows while levels or windows are on their way, not for a momen
       v.layers[0].detail = { waiting: on, changed: false, frame: () => "raw" };
       v.requestRender();
     }, on);
+  // when it shows, measured in the page (a slow machine's round trips do not count)
+  await page.evaluate(() => {
+    const w = window as any;
+    w.__waitFrom = performance.now();
+    w.__shownAt = null;
+    new MutationObserver((_, obs) => {
+      const el = document.querySelector(".atl-loading") as HTMLElement | null;
+      if (el && !el.hidden) {
+        w.__shownAt = performance.now();
+        obs.disconnect();
+      }
+    }).observe(document.querySelector(".atl-stage")!, { subtree: true, childList: true, attributes: true });
+  });
   await waiting(true);
-  await page.waitForTimeout(100);
-  await expect(loading).toHaveCount(0); // not yet: a quick answer shows nothing
   await expect(loading).toBeVisible();
+  // not at once: a quick answer shows nothing
+  const after = await page.evaluate(() => (window as any).__shownAt - (window as any).__waitFrom);
+  expect(after).toBeGreaterThanOrEqual(300);
   await expect(loading).toHaveText("Loading…");
   await expect(page.locator(".atl-empty")).toHaveCount(0); // waiting is not empty
   await waiting(false);
@@ -1493,28 +1507,31 @@ test("motion: jumps glide to where they go; the wheel stops a glide; reduced mot
   await open(page, "service_time");
   const cam = () => view(page).evaluate((root: any) => ({ left: root.__view.camera.left, span: root.__view.camera.span, gliding: root.__view.isGliding }));
   const home = await cam();
-  // a range: the view glides there, and is there in the end
+  // a range: the view glides there, and is there in the end (each jump and what follows it
+  // in one call in the page: a slow machine's round trips would outlast a glide)
   const target = await view(page).evaluate((root: any) => {
     const v = root.__view;
     const a = v.camera.left + v.camera.span * 0.4;
     const b = a + v.camera.span * 0.1;
     v.zoomTo([a, b]);
-    return { a, b };
+    return { a, b, gliding: v.isGliding, span: v.camera.span };
   });
-  const first = await cam();
-  expect(first.gliding).toBe(true);
-  expect(first.span).toBeGreaterThan((target.b - target.a) * 1.5); // not there at once
+  expect(target.gliding).toBe(true);
+  expect(target.span).toBeGreaterThan((target.b - target.a) * 1.5); // not there at once
   await expect.poll(async () => (await cam()).gliding).toBe(false);
   const end = await cam();
   expect(end.left).toBeCloseTo(target.a, 3);
   expect(end.span).toBeCloseTo(target.b - target.a, 3);
   // Home glides back; the wheel takes over: the glide stops where it is
-  await page.locator('.atl-toolbar button[aria-label="Whole timeline"]').click();
-  expect((await cam()).gliding).toBe(true);
-  // (dispatched in the page: WebKit delivers Playwright's wheel after it returns)
-  await page.locator(".atl-stage").evaluate((el) => el.dispatchEvent(new WheelEvent("wheel", { deltaY: 0, bubbles: true, cancelable: true })));
-  const stopped = await cam();
-  expect(stopped.gliding).toBe(false);
+  const stopped = await view(page).evaluate((root: any) => {
+    const v = root.__view;
+    v.resetView();
+    const gliding = v.isGliding;
+    v.stage.dispatchEvent(new WheelEvent("wheel", { deltaY: 0, bubbles: true, cancelable: true }));
+    return { gliding, after: v.isGliding, span: v.camera.span };
+  });
+  expect(stopped.gliding).toBe(true);
+  expect(stopped.after).toBe(false);
   expect(stopped.span).toBeLessThan(home.span * 0.999);
   // animate=False: a cut
   await page.evaluate(() => {
