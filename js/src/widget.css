@@ -66,6 +66,7 @@ body.vscode-high-contrast:not(.vscode-high-contrast-light) .atl-root,
   min-height: 30px;
   padding: 2px 8px;
   box-sizing: border-box;
+  position: relative; /* the hint, under it */
 }
 .atl-title {
   font-weight: 600;
@@ -74,22 +75,44 @@ body.vscode-high-contrast:not(.vscode-high-contrast-light) .atl-root,
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* the counts give way first: they shorten (with an ellipsis) before the toolbar wraps */
 .atl-info {
   color: var(--atl-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  flex: 0 1 auto;
+  flex: 1 1 0;
   min-width: 0;
 }
-/* the hint gives way first: it shrinks (with an ellipsis) before the toolbar wraps */
+/* the hint for the active tool: under the toolbar, for a few seconds (flashHint), then it
+   fades; it takes no room in the header */
 .atl-hint {
+  position: absolute;
+  top: calc(100% + 2px);
+  right: 8px;
+  z-index: 5;
+  max-width: calc(100% - 16px);
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: var(--atl-bg);
+  border: 1px solid var(--atl-border);
   color: var(--atl-muted);
+  font-size: 11px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  min-width: 0;
-  flex: 1 1 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+.atl-hint.atl-shown {
+  opacity: 1;
+  transition-duration: 0.12s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .atl-hint {
+    transition: none;
+  }
 }
 .atl-toolbar {
   flex: none;
@@ -137,6 +160,21 @@ body.vscode-high-contrast:not(.vscode-high-contrast-light) .atl-root,
 }
 .atl-button[hidden] {
   display: none;
+}
+/* the tools and Time/Order: icons, or words when the toolbar has room (atl-words) */
+.atl-word {
+  display: none;
+}
+.atl-words .atl-word-button {
+  width: auto;
+  padding: 0 9px;
+  line-height: normal;
+}
+.atl-words .atl-word-button .atl-icon {
+  display: none;
+}
+.atl-words .atl-word-button .atl-word {
+  display: inline;
 }
 .atl-button:hover:not(:disabled) {
   border-color: var(--atl-muted);
@@ -211,11 +249,12 @@ body.vscode-high-contrast:not(.vscode-high-contrast-light) .atl-root,
   margin: 0;
   accent-color: var(--atl-accent);
 }
-/* the Export menu: one entry per row, its name and what it gives */
-.atl-export-menu {
+/* the ⋯ and Export menus: one entry per row, its name and its key or what it gives */
+.atl-toolbar-menu {
   gap: 2px;
   padding: 4px;
 }
+.atl-menu-item,
 .atl-export-item {
   display: flex;
   justify-content: space-between;
@@ -227,9 +266,24 @@ body.vscode-high-contrast:not(.vscode-high-contrast-light) .atl-root,
   border-color: transparent;
   text-align: left;
 }
+.atl-menu-item:hover:not(:disabled),
+.atl-menu-item:focus-visible,
 .atl-export-item:hover,
 .atl-export-item:focus-visible {
   background: var(--atl-band);
+}
+.atl-menu-key {
+  font: inherit;
+  font-size: 11px;
+  color: var(--atl-muted);
+}
+/* the legend's entry: a check when it shows */
+.atl-menu-item[role="menuitemcheckbox"] .atl-menu-name::after {
+  content: "";
+  margin-left: 6px;
+}
+.atl-menu-item[aria-checked="true"] .atl-menu-name::after {
+  content: "✓";
 }
 .atl-export-note {
   color: var(--atl-muted);
@@ -352,6 +406,11 @@ body.vscode-high-contrast:not(.vscode-high-contrast-light) .atl-root,
   min-width: 112px;
   color: var(--atl-text);
   font-weight: 500;
+}
+.atl-help-foot {
+  margin-top: 10px;
+  color: var(--atl-muted);
+  font-size: 11px;
 }
 .atl-canvas {
   position: absolute;

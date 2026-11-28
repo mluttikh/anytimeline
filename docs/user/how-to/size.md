@@ -1,6 +1,6 @@
 # Text and mark size, height and full screen
 
-The toolbar's **Display** panel (the sliders button) sets the text size, the mark size and
+The **Display** panel (in the toolbar's ⋯ menu) sets the text size, the mark size and
 whether overlapping events spread; each is also a setting in Python, and a change in the
 panel shows in Python. Its **Show measures** hides the measures for a while (they stay in
 `plot.notes`).
@@ -56,9 +56,9 @@ to move apart, so they overlap less ([why](../explanation/dodging.md)).
 
 ## Full screen
 
-The full-screen button in the toolbar (or **f**) shows the plot on the whole screen. It keeps
+**Full screen** in the toolbar's ⋯ menu (or **f**) shows the plot on the whole screen. It keeps
 the time range you were looking at, so the extra width shows more detail; the lanes fill the
-screen's height, and bursts of events spread out. **Esc** (or the button) leaves full screen.
+screen's height, and bursts of events spread out. **Esc** (or **Leave full screen** in the menu) leaves full screen.
 
 The button is not shown where the browser does not allow full screen, for example in a frame
 that does not permit it.

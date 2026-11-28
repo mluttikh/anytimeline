@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { choose } from "./menu";
 
 // Tools, gestures, keys and full screen: what reaches the model (the harness logs what the
 // plot sets and sends) and what the view shows.
@@ -42,6 +43,7 @@ test("Select: a click selects an event, a drag selects a box", async ({ page }) 
   await page.locator('.atl-toolbar button[aria-label="Select"]').click();
   expect(await state(page, "tool")).toBe("select");
   await expect(page.locator(".atl-hint")).toContainText("select a box");
+  await expect(page.locator(".atl-hint")).toHaveClass(/atl-shown/); // for a few seconds
   const p = await eventAt(page, 0, 3);
   await page.mouse.click(p.x, p.y);
   const a = await eventAt(page, 0, 0);
@@ -110,7 +112,7 @@ test("Clear, Esc, the legend switch and help", async ({ page }) => {
   await view(page).click({ position: { x: 4, y: 4 } });
   await page.keyboard.press("Escape");
   expect((await picks(page)).filter((p: any) => p.kind === "clear").length).toBe(2);
-  await page.locator('.atl-toolbar button[aria-label="Legend"]').click();
+  await choose(page, "Legend");
   expect(await state(page, "legend")).toBe(false);
   await expect(page.locator(".atl-legend")).toBeHidden();
   await page.keyboard.press("?");
@@ -133,7 +135,7 @@ test("full screen: the plot fills the screen, lanes fill its height, the time ra
   await open(page, "service_time");
   await page.waitForTimeout(300);
   const before = await view(page).evaluate((root: any) => ({ span: root.__view.camera.span, laneH: root.__view.laneH }));
-  await page.locator('.atl-toolbar button[aria-label="Full screen"]').click();
+  await choose(page, "Full screen");
   await expect.poll(() => view(page).evaluate((root) => root.matches(":fullscreen"))).toBe(true);
   await page.waitForTimeout(300);
   const viewport = page.viewportSize()!;
@@ -147,21 +149,21 @@ test("full screen: the plot fills the screen, lanes fill its height, the time ra
   expect(inside.laneH).toBeGreaterThan(before.laneH * 2);
   expect(inside.span).toBeCloseTo(before.span, -2); // the same time range
   await page.locator(".atl-root").screenshot({ path: "test-results/shots/service_time-fullscreen.png" });
-  await page.locator('.atl-toolbar button[aria-label="Leave full screen"]').click();
+  await choose(page, "Leave full screen");
   await expect.poll(() => view(page).evaluate((root) => root.matches(":fullscreen"))).toBe(false);
   await page.waitForTimeout(300);
   const after = await view(page).evaluate((root: any) => root.__view.laneH);
   expect(after).toBeCloseTo(before.laneH, 3); // back as it was
 });
 
-test("Time and Order are icons; the text size changes all text and reaches Python", async ({ page }) => {
+test("Time and Order; the text size changes all text and reaches Python", async ({ page }) => {
   await open(page, "service_time");
   await page.locator('.atl-toolbar button[aria-label="Order"]').click();
   expect(await state(page, "xscale")).toBe("order");
   await expect(page.locator('.atl-toolbar button[aria-label="Order"]')).toHaveAttribute("aria-pressed", "true");
   const axis = () => view(page).evaluate((root: any) => root.__view.axisH);
   expect(await axis()).toBe(44);
-  await page.locator('.atl-toolbar button[aria-label="Display"]').click();
+  await choose(page, "Display");
   const larger = page.locator('.atl-popover button[aria-label="Larger text"]');
   for (let i = 0; i < 4; i++) await larger.click();
   await expect(page.locator(".atl-popover .atl-size").first()).toHaveText("16 px");
@@ -427,7 +429,7 @@ test("Display: mark size and spreading reach the plot and Python; the key d swit
     });
   const before = await marks();
   expect(before.spread).toBeGreaterThan(0);
-  await page.locator('.atl-toolbar button[aria-label="Display"]').click();
+  await choose(page, "Display");
   await page.locator('.atl-popover button[aria-label="Smaller marks"]').click();
   await expect(page.locator(".atl-popover .atl-size").nth(1)).toHaveText("×0.75");
   expect(await state(page, "mark_scale")).toBe(0.75);
@@ -567,7 +569,7 @@ test("Story: long titles wrap within the box width", async ({ page }) => {
 
 test("Story: the Display panel has no spreading switch, the plot no column of lane names", async ({ page }) => {
   await open(page, "story_incident");
-  await page.locator('.atl-toolbar button[aria-label="Display"]').click();
+  await choose(page, "Display");
   await expect(page.getByRole("checkbox", { name: "Spread overlapping events" })).toBeHidden();
   expect(await view(page).evaluate((root: any) => root.__view.gutter)).toBe(12);
 });
@@ -941,7 +943,7 @@ test("Measure: moved by its line, its menu and keys; hidden from the Display pan
   await input.press("Enter");
   expect((await changes()).slice(5)).toEqual([{ id: 0, text: "queue {time}" }]);
   // the Display panel hides them all, and the bands with them
-  await page.locator('.atl-toolbar button[aria-label="Display"]').click();
+  await choose(page, "Display");
   const show = page.getByRole("checkbox", { name: "Show measures" });
   await expect(show).toBeChecked();
   await show.uncheck();
@@ -1154,4 +1156,55 @@ test.describe("touch", () => {
     await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
     expect(await picks(page)).toEqual([]);
   });
+});
+
+test("the header: counts without the renderer, words when wide, icons when narrow", async ({ page }) => {
+  await open(page, "service_time");
+  const info = page.locator(".atl-info");
+  await expect(info).not.toContainText("webgl2");
+  const toolbar = page.locator(".atl-toolbar");
+  await expect(toolbar).toHaveClass(/atl-words/);
+  await expect(page.locator('.atl-toolbar button[aria-label="Pan"] .atl-word')).toBeVisible();
+  // the header stays one row
+  const header = page.locator(".atl-header");
+  expect((await header.boundingBox())!.height).toBeLessThan(36);
+  const width = (w: number) => page.evaluate((px) => (document.getElementById("plot")!.style.width = `${px}px`), w);
+  await width(560);
+  await expect(toolbar).not.toHaveClass(/atl-words/);
+  await expect(page.locator('.atl-toolbar button[aria-label="Pan"] .atl-icon')).toBeVisible();
+  expect((await header.boundingBox())!.height).toBeLessThan(36);
+  await width(900);
+  await expect(toolbar).toHaveClass(/atl-words/);
+});
+
+test("the hint shows when the tool changes, then fades", async ({ page }) => {
+  await open(page, "service_time");
+  const hint = page.locator(".atl-hint");
+  await expect(hint).not.toHaveClass(/atl-shown/);
+  await page.keyboard.press("z"); // the plot has no focus yet: click into it first
+  await view(page).click({ position: { x: 4, y: 4 } });
+  await page.keyboard.press("z");
+  await expect(hint).toHaveClass(/atl-shown/);
+  await expect(hint).toContainText("zoom to a time range");
+  await expect(hint).not.toHaveClass(/atl-shown/, { timeout: 4000 });
+});
+
+test("the ⋯ menu: arrow keys move, Esc closes, entries act, Mouse and keys names the renderer", async ({ page }) => {
+  await open(page, "service_time");
+  const more = page.locator('.atl-toolbar button[aria-label="More"]');
+  const menu = page.locator('.atl-toolbar-menu[aria-label="More"]');
+  await more.click();
+  await expect(menu).toBeVisible();
+  await expect(more).toHaveAttribute("aria-expanded", "true");
+  // Previous view is grayed (no zoom yet): focus starts on the next entry
+  await expect(menu.locator('button[aria-label="Previous view"]')).toBeDisabled();
+  await expect(menu.locator('button[aria-label="Legend"]')).toBeFocused();
+  await expect(menu.locator('button[aria-label="Legend"]')).toHaveAttribute("aria-checked", "true");
+  await page.keyboard.press("ArrowDown");
+  await expect(menu.locator('button[aria-label="Display"]')).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  await expect(more).toHaveAttribute("aria-expanded", "false");
+  await choose(page, "Mouse and keys");
+  await expect(page.locator(".atl-help-foot")).toContainText("Drawn with");
 });

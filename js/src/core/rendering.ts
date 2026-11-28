@@ -14,7 +14,7 @@ import type { TimelineView } from "./view";
 
 export function renderFrame(view: TimelineView): void {
   const t0 = performance.now();
-  view.info.textContent = [view.infoText, view.renderer?.kind ?? ""].filter(Boolean).join(" · ");
+  view.info.textContent = view.infoText; // the renderer is in the help panel and plot.dev
   const plot = view.plot();
   const backCtx = view.back.getContext("2d")!;
   const frontCtx = view.front.getContext("2d")!;
