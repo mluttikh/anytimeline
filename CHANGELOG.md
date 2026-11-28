@@ -8,6 +8,9 @@ All notable changes to anytimeline. The format follows
 
 ### Added
 
+- **Point at a legend entry to bring its category forward**: the marks of the other
+  categories fade (their text, routes, links, lines and story boxes too) while the pointer
+  or the keyboard's focus is on it.
 - **Hide categories from the legend**: a click on a color's entry hides its marks at once,
   a double-click (or Alt-click) shows only it, and Space and Alt+Enter do the same from the
   keyboard. The browser does it, so it is instant and works in saved HTML pages too.

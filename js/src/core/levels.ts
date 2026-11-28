@@ -10,9 +10,9 @@
 // with Layer.index the index of each among the layer's).
 
 import { BarLayer, type BarView, decodeBars } from "./bars";
-import { type BarLayerDraw, barBox, FLAG_HIDDEN, FLAG_SELECTED, type MarkLayerDraw } from "./renderers/renderer";
+import { type BarLayerDraw, barBox, FLAG_DIM, FLAG_HIDDEN, FLAG_SELECTED, type MarkLayerDraw } from "./renderers/renderer";
 import { decodeEvents, type EventsData, fillSolid, lowerBound, specBufferIds, SYMBOLS, type Tint, toStep, upperBound, view as bytes } from "./scene";
-import { binHidden, type Hide, SHOWN } from "./hiding";
+import { binDimmed, binHidden, type Hide, SHOWN } from "./hiding";
 import type { Sequence } from "./sequence";
 import type { BarLevelsSpec, ColorSteps, DataSource, EventsLayerSpec, IntervalsLayerSpec, LevelSpec, LevelsSpec, ValueLevelsSpec, ValuesLayerSpec, WindowAnswer, XScale } from "./types";
 import { decodeValues, type ValuesData } from "./values";
@@ -102,7 +102,7 @@ export class BinsLayer {
   readonly markBin: Uint32Array;
   /** Per bin: its bar (≥ 0) or its mark (−1 − index). */
   private readonly instance: Int32Array;
-  /** The version of data.hide its flags show (FLAG_HIDDEN). */
+  /** The stamp of data.hide its flags show (FLAG_HIDDEN, FLAG_DIM). */
   private hideSeen = -1;
   /** How many events the bins in view hold (set by cull). */
   inView = 0;
@@ -229,9 +229,9 @@ export class BinsLayer {
    * each, as Python sends them), so that a selection fades the others. */
   select(marked: Float64Array | undefined): void {
     const d = this.data;
-    if (marked === this.markedFor && this.hideSeen === d.hide.version) return;
+    if (marked === this.markedFor && this.hideSeen === d.hide.stamp) return;
     this.markedFor = marked;
-    this.hideSeen = d.hide.version;
+    this.hideSeen = d.hide.stamp;
     const held = new Uint8Array(d.count);
     const starts = d.laneStarts;
     const at = d.scale === "order" ? 1 : 0;
@@ -243,8 +243,9 @@ export class BinsLayer {
       if (i < starts[lane + 1] && d.lo[i] <= x) held[i] = 1;
     }
     const bf = this.bars.flags.data;
-    // (and the bins of hidden categories only, not drawn)
-    const flag = (i: number) => (held[i] ? FLAG_SELECTED : 0) | (binHidden(d.hide, d.cats, i) ? FLAG_HIDDEN : 0);
+    // (and the bins of hidden categories only, not drawn; those without the category in
+    // focus, dimmed)
+    const flag = (i: number) => (held[i] ? FLAG_SELECTED : 0) | (binHidden(d.hide, d.cats, i) ? FLAG_HIDDEN : 0) | (binDimmed(d.hide, d.cats, i) ? FLAG_DIM : 0);
     for (let j = 0; j < this.barBin.length; j++) bf[4 * j] = flag(this.barBin[j]);
     const sf = this.marks.sf.data;
     for (let j = 0; j < this.markBin.length; j++) sf[4 * j + 1] = flag(this.markBin[j]);

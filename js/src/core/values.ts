@@ -7,7 +7,7 @@
 // falls between (its time interpolated between theirs).
 
 import { fillSolid, lowerBound, type Tint, toStep, upperBound, view } from "./scene";
-import { type Hide, hiddenAt, SHOWN } from "./hiding";
+import { dimmedAt, type Hide, hiddenAt, SHOWN } from "./hiding";
 import type { ValueDetail } from "./levels";
 import type { Sequence } from "./sequence";
 import type { DataSource, ValuesLayerSpec } from "./types";
@@ -178,12 +178,15 @@ export class ValueLayer {
       const pts = this.points(xs, i0, i1, v, y, kind === "step");
       if (!pts.length) continue;
       const color = this.color(k);
+      // a dimmed run (another category than the legend's in focus) is faint
+      const faint = dimmedAt(d.hide, d.runCode, k) ? 0.2 : 1;
+      ctx.globalAlpha = faint;
       if (kind === "area") {
         const lo = d.ylim[2 * lane];
         const hi = d.ylim[2 * lane + 1];
         const base = y(lo <= 0 && hi >= 0 ? 0 : lo);
         ctx.fillStyle = color;
-        ctx.globalAlpha = 0.22;
+        ctx.globalAlpha = 0.22 * faint;
         for (const line of pts) {
           ctx.beginPath();
           ctx.moveTo(line[0], base);
@@ -192,7 +195,7 @@ export class ValueLayer {
           ctx.closePath();
           ctx.fill();
         }
-        ctx.globalAlpha = 1;
+        ctx.globalAlpha = faint;
       }
       ctx.strokeStyle = color;
       ctx.beginPath();

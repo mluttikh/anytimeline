@@ -1,7 +1,7 @@
 // Building a frame: the events in view culled and dodged, routes as segments, and what
 // the renderer draws; then the front canvas.
 
-import { flagHidden, hiddenAt } from "./hiding";
+import { dimmedAt, flagMarks, hiddenAt } from "./hiding";
 import { drawNotes } from "./notes";
 import { dodge, rowsFor, spacing } from "./dodge";
 import type { FrameDraw, SegmentDraw } from "./renderers/renderer";
@@ -211,9 +211,9 @@ export function cull(view: TimelineView, l: Layer, l0: number, l1: number, width
   const b = view.camera.left + width / view.camera.scale + margin;
   const vis = l.draw.visible;
   const { hide, codes } = l.data;
-  if (l.hideSeen !== hide.version) {
-    l.hideSeen = hide.version;
-    flagHidden(l.draw.sf.data, 1, l.data.count, (i) => hiddenAt(hide, codes, i));
+  if (l.hideSeen !== hide.stamp) {
+    l.hideSeen = hide.stamp;
+    flagMarks(l.draw.sf.data, 1, l.data.count, (i) => hiddenAt(hide, codes, i), (i) => dimmedAt(hide, codes, i));
     l.draw.sf.version++;
   }
   let n = 0;
@@ -310,7 +310,8 @@ export function segments(view: TimelineView, l: Layer, plot: { x: number; y: num
       colors[4 * n + 1] = color[4 * i + 1];
       colors[4 * n + 2] = color[4 * i + 2];
     }
-    colors[4 * n + 3] = 140;
+    // (fainter to or from a dimmed event: another category than the legend's in focus)
+    colors[4 * n + 3] = dimmedAt(l.data.hide, l.data.codes, i) || dimmedAt(l.data.hide, l.data.codes, j) ? 30 : 140;
     n++;
   }
   return { count: n, coords, colors, width: route.width };

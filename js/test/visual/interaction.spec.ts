@@ -1670,3 +1670,54 @@ test("legend: a story hides the boxes of hidden events with their marks", async 
   expect(after.length).toBeGreaterThan(0);
   await page.screenshot({ path: "test-results/shots/story_hidden.png" });
 });
+
+test("legend: hovering an entry dims the other categories; leaving, or hiding it, undims", async ({ page }) => {
+  await open(page, "service_time");
+  const entry = (label: string) => page.locator(".atl-legend-row[role=checkbox]", { hasText: label });
+  // per category, how many of the layer's events are dimmed (FLAG_DIM), in the frame after
+  const dimmed = () =>
+    view(page).evaluate(
+      (root: any) =>
+        new Promise<Record<string, number>>((done) =>
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => {
+              const v = root.__view;
+              const l = v.layers[0];
+              const items = v.spec.layers[0].color.legend.items;
+              const out: Record<string, number> = {};
+              for (let i = 0; i < l.data.count; i++) {
+                const label = items[l.data.codes[i]].label;
+                out[label] = (out[label] ?? 0) + ((l.draw.sf.data[4 * i + 1] & 32) !== 0 ? 1 : 0);
+              }
+              done(out);
+            }),
+          ),
+        ),
+    );
+  expect(Object.values(await dimmed()).every((n) => n === 0)).toBe(true);
+  await entry("error").hover();
+  const on = await dimmed();
+  expect(on.error).toBe(0);
+  expect(on.info).toBeGreaterThan(0);
+  expect(on.warning).toBeGreaterThan(0);
+  await page.screenshot({ path: "test-results/shots/legend_hover.png" });
+  // a click hides it: nothing is dimmed (it would leave nothing bright)
+  await entry("error").click();
+  expect(Object.values(await dimmed()).every((n) => n === 0)).toBe(true);
+  await entry("error").click();
+  // the pointer leaves: nothing is dimmed
+  await page.mouse.move(5, 5);
+  expect(Object.values(await dimmed()).every((n) => n === 0)).toBe(true);
+  // the keyboard's focus dims as the pointer does
+  await entry("info").focus();
+  const keys = await dimmed();
+  expect(keys.info).toBe(0);
+  expect(keys.error).toBeGreaterThan(0);
+});
+
+test("legend: hovering an entry of a story dims the other boxes", async ({ page }) => {
+  await open(page, "story_incident");
+  await page.locator(".atl-legend-row[role=checkbox]", { hasText: "action" }).hover();
+  await page.waitForTimeout(100);
+  await page.screenshot({ path: "test-results/shots/story_hover.png" });
+});
