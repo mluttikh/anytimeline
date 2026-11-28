@@ -28,6 +28,8 @@ def gantt(
     text: str | None = None,
     tooltip: Sequence[str] | None = None,
     title: str = "",
+    subtitle: str = "",
+    caption: str = "",
     height: int = 0,
     today: Any = None,
 ) -> Timeline:
@@ -51,13 +53,15 @@ def gantt(
         text: Written in each bar where it fits (a column or a template).
         tooltip: Columns shown when hovering a task.
         title: Shown above the chart.
+        subtitle: A line under the title.
+        caption: A line under the chart: its source, a note.
         height: Height in pixels; 0 sizes the chart to its tasks.
         today: A time to mark with a line labeled "today" (e.g. ``datetime.now()``).
 
     Returns:
         The chart: show it as the last expression of a cell.
     """
-    plot = Timeline(title=title, height=height, sort="table")
+    plot = Timeline(title=title, subtitle=subtitle, caption=caption, height=height, sort="table")
     plot.intervals(
         data,
         start=start,
@@ -95,6 +99,8 @@ def story(
     stems: Stem | StemShape | bool = True,
     tooltip: str | Sequence[str] | None = None,
     title: str = "",
+    subtitle: str = "",
+    caption: str = "",
     height: int = 420,
     today: Any = None,
 ) -> Timeline:
@@ -119,13 +125,22 @@ def story(
             crowd), or a [`Stem`][anytimeline.Stem] with the widest a box gets.
         tooltip: Columns shown when hovering an event or its box.
         title: Shown above the timeline.
+        subtitle: A line under the title.
+        caption: A line under the chart: its source, a note.
         height: Height in pixels.
         today: A time to mark with a line labeled "today" (e.g. ``datetime.now()``).
 
     Returns:
         The timeline: show it as the last expression of a cell.
     """
-    plot = Timeline(title=title, height=height, lane_names=lane is not None, sort="table")
+    plot = Timeline(
+        title=title,
+        subtitle=subtitle,
+        caption=caption,
+        height=height,
+        lane_names=lane is not None,
+        sort="table",
+    )
     plot.events(
         data,
         time=time,
@@ -155,6 +170,8 @@ def compare_traces(
     by: Sequence[str] | None = None,
     threshold: float = 0.1,
     title: str = "",
+    subtitle: str = "",
+    caption: str = "",
     height: int = 0,
 ) -> Timeline:
     """Two traces compared span by span: the second's waterfall, each span colored by what
@@ -176,6 +193,8 @@ def compare_traces(
         threshold: How much longer (as a fraction: 0.1 is 10%) a span must take to be
             "slower"; as much shorter, "faster".
         title: Shown above the chart.
+        subtitle: A line under the title.
+        caption: A line under the chart: its source, a note.
         height: Height in pixels; 0 sizes the chart to its spans.
 
     Returns:
@@ -185,7 +204,7 @@ def compare_traces(
         before, after, id=id, parent=parent, start=start, end=end, by=by, threshold=threshold
     )
     names = [c for c in ("service", "name") if c in diff] if by is None else list(by)
-    plot = Timeline(title=title, height=height)
+    plot = Timeline(title=title, subtitle=subtitle, caption=caption, height=height)
     # the first trace's spans, behind the second's
     plot.intervals(
         diff,

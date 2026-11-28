@@ -35,6 +35,8 @@ def write(name: str, plot: Timeline, **traits: object) -> None:
     state = {
         "_spec": plot._spec,
         "title": plot.title,
+        "subtitle": plot.subtitle,
+        "caption": plot.caption,
         "height": plot.height,
         "xscale": plot.xscale,
         "hover": plot.hover,
@@ -244,6 +246,8 @@ def main() -> None:
         color="phase",
         text="{task}",
         title="Project plan",
+        subtitle="Release 2.0, as of 12 October",
+        caption="Source: the project's tracker. Lighter bars: work still to do.",
         today="2026-10-12",
         palette={"plan": "#4c78a8", "build": "#f58518", "ship": "#54a24b"},
     )

@@ -74,6 +74,8 @@ class TimelineWidget(anywidget.AnyWidget):
     renderer = traitlets.Unicode("auto").tag(sync=True)
     height = traitlets.Int(0).tag(sync=True)
     title = traitlets.Unicode("").tag(sync=True)
+    subtitle = traitlets.Unicode("").tag(sync=True)
+    caption = traitlets.Unicode("").tag(sync=True)
     xscale = traitlets.Unicode("time").tag(sync=True)
     hover = traitlets.Bool(True).tag(sync=True)
     legend = traitlets.Bool(True).tag(sync=True)

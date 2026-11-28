@@ -24,6 +24,12 @@ export const HOVER_PX = 9;
 /** The most lanes a states layer's tooltip lists. */
 export const STATE_TIP_LANES = 16;
 export const LABEL_BUDGET = 3000;
+
+/** The heights of the title's, the subtitle's and the caption's bands in a picture of the
+ * plot (PNG, and Python's SVG: `image.bands`), each 0 without its text. */
+export function bands(fs: number, title: string, subtitle: string, caption: string): [number, number, number] {
+  return [title ? Math.round(fs * 2.4) : 0, subtitle ? Math.round(fs * 1.7) : 0, caption ? Math.round(fs * 2.2) : 0];
+}
 export const ROUTE_BUDGET = 60_000;
 /** Break marks of long gaps (Order scale) at least this far apart (px); the longest win. */
 export const GAP_PX = 28;

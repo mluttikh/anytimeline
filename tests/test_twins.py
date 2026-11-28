@@ -179,3 +179,8 @@ def test_number_formats() -> None:
 def test_text_colors_on_bars() -> None:
     for under, want in TWINS["inks"]:
         assert image.ink_for(under) == want, under
+
+
+def test_title_subtitle_and_caption_bands() -> None:
+    for (fs, title, subtitle, caption), want in TWINS["bands"]:
+        assert list(image.bands(fs, title, subtitle, caption)) == want, fs

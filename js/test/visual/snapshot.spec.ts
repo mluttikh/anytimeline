@@ -26,14 +26,21 @@ for (const renderer of ["webgpu", "webgl2", "canvas2d"] as const) {
       const k = bmp.width / v.width;
       const titleH = Math.round(v.fs * 2.4);
       const px = ctx.getImageData(Math.round(p.x * k), Math.round((p.y + titleH) * k), 1, 1).data;
+      // the front canvas (axis, lane names, text) is in it too: dark pixels of the names
+      const names = ctx.getImageData(0, Math.round((titleH + v.axisH) * k), Math.round(v.gutter * k), Math.round(v.plot().h * k)).data;
+      let ink = 0;
+      for (let i = 0; i < names.length; i += 4) if (names[i] + names[i + 1] + names[i + 2] < 300) ink++;
       const bytes = new Uint8Array(await blob.arrayBuffer());
       let bin = "";
       for (const b of bytes) bin += String.fromCharCode(b);
-      return { w: bmp.width, h: bmp.height, cssW: v.width, px: Array.from(px), png: btoa(bin) };
+      return { w: bmp.width, h: bmp.height, cssW: v.width, px: Array.from(px), ink, png: btoa(bin) };
     });
     mkdirSync("test-results/shots", { recursive: true });
     writeFileSync(`test-results/shots/snapshot-${renderer}.png`, Buffer.from(result.png, "base64"));
     expect(result.w).toBeGreaterThanOrEqual(result.cssW * 2);
+    // drawn at twice the screen's resolution, the front canvas was once cleared before it
+    // was copied: no lane names, axis or text in the picture
+    expect(result.ink).toBeGreaterThan(200);
     // the root span is magenta (gateway, #e87ba4), not the background
     const [r, g, b] = result.px;
     expect(Math.abs(r - 232) + Math.abs(g - 123) + Math.abs(b - 164)).toBeLessThan(60);

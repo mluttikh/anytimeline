@@ -19,6 +19,7 @@ import { type MeasureGeom, type MeasureLabel, placeMeasures } from "../src/core/
 import { BIN_FILL, BIN_PX, barsLevel, eventsLevel, MERGE_PX, valuesLevel } from "../src/core/levels";
 import { SYMBOLS } from "../src/core/scene";
 import { inkFor, progressTint } from "../src/core/bars";
+import { bands } from "../src/core/common";
 import { clusterHidden, levelOffset, levelsFor, placeStems, type StemItem, wrapText } from "../src/core/stems";
 import { fmtNumber, formatDuration, niceStep, TimeAxis } from "../src/core/time";
 import type { TimeSpec } from "../src/core/types";
@@ -302,6 +303,9 @@ function inkAnswers(): [number[][], string][] {
 function answers() {
   return {
     inks: inkAnswers(),
+    bands: [8, 11, 12, 13, 16, 24].flatMap((fs) =>
+      [["T", "", ""], ["", "S", ""], ["", "", "C"], ["T", "S", "C"]].map(([t, s, c]) => [[fs, t, s, c], bands(fs, t, s, c)]),
+    ),
     constants: { PAD_RIGHT, PAD_BOTTOM, MIN_LANE, AUTO_LANE, LABEL_BUDGET, ROUTE_BUDGET, GAP_PX, BIN_PX, BIN_FILL, MERGE_PX, MAX_ROWS, MIN_STEP, LEGEND_ITEMS: MAX_ITEMS, SYMBOLS },
     axis: axisAnswers(),
     numbers: numberAnswers(),
