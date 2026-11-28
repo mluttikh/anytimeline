@@ -88,7 +88,7 @@ export interface LevelsSpec {
   raw: number;
   /** Python serves windows (else, in a page, the levels are all there is). */
   windows: boolean;
-  /** The colour categories' names (what a bin's tooltip counts), or null. */
+  /** The color categories' names (what a bin's tooltip counts), or null. */
   categories: string[] | null;
   time: LevelScale;
   order: LevelScale;
@@ -115,7 +115,7 @@ export interface LevelSpec {
   n: BufferRef;
   /** Each bin's representative event (the most important, else the first): its index. */
   top: BufferRef;
-  /** Each bin's colour (its most frequent category's, else its representative's), symbol
+  /** Each bin's color (its most frequent category's, else its representative's), symbol
    * and size; null: the layer's one value. */
   rgba: BufferRef | null;
   symbol: BufferRef | null;
@@ -206,7 +206,7 @@ export interface ValuesLayerSpec {
   time: BufferRef;
   /** float32; NaN: a gap in the line. */
   value: BufferRef;
-  /** Runs: one line each (a lane's series): their first samples (count + 1), lanes, colours. */
+  /** Runs: one line each (a lane's series): their first samples (count + 1), lanes, colors. */
   runs: { starts: BufferRef; lane: BufferRef; color: BufferRef; count: number };
   /** The series of each run, or null. */
   series: string[] | null;

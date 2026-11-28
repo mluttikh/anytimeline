@@ -272,7 +272,7 @@ export class BarLayer {
     this.draw.visibleCount = n;
   }
 
-  /** Where bar i is drawn (CSS px): its left and right ends, centre y and height. */
+  /** Where bar i is drawn (CSS px): its left and right ends, center y and height. */
   box(i: number, v: BarView): { x0: number; x1: number; cy: number; h: number; milestone: boolean } {
     const [lo, hi] = this.ends(v.sequence);
     const x0 = v.plot.x + (lo[i] - v.left) * v.scale;
@@ -365,8 +365,8 @@ export class BarLayer {
     }
   }
 
-  /** Text colour on bar i: dark or white by its colour; a faint bar (a tint) takes the
-   * plot's text colour, as the background shows through it. */
+  /** Text color on bar i: dark or white by its color; a faint bar (a tint) takes the
+   * plot's text color, as the background shows through it. */
   private inkOn(i: number, ink: string): string {
     const c = this.data.color;
     if (c[4 * i + 3] < 150) return ink;

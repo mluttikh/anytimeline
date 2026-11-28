@@ -44,7 +44,7 @@ print(chart._embed_html())  # markdown-exec: hide
 | `color=` | a category to color it by (a phase, a team), or one color | the theme's color |
 
 `palette=` given as a dict sets the colors **and** the order of the legend. `text=` writes in
-each bar where it fits (here the task's name again). `today=` draws a line labelled "today";
+each bar where it fits (here the task's name again). `today=` draws a line labeled "today";
 give it `datetime.now()` for a live plan.
 
 ## Read it

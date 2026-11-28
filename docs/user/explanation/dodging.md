@@ -14,14 +14,14 @@ middle), not while you pan.
 
 The sub-rows are **as far apart as the lane allows**. When there is room, a mark and a pixel
 apart, so marks do not overlap at all; when the rows the events need do not fit that way,
-they close up, down to 0.6 of a mark, where neighbouring rows overlap a little. A margin at
-the lane's edges keeps the columns of neighbouring lanes apart. All lanes of a layer use the
+they close up, down to 0.6 of a mark, where neighboring rows overlap a little. A margin at
+the lane's edges keeps the columns of neighboring lanes apart. All lanes of a layer use the
 same spacing, so a column's height compares between lanes: twice as tall, about twice as
 many events.
 
 A taller plot, or full screen, gives each lane room for more sub-rows, further apart: the
 extra height shows more, not only bigger. In a full-screen plot of the example log, the burst
-of requests went from almost every event overlapping a neighbour to none.
+of requests went from almost every event overlapping a neighbor to none.
 
 Smaller marks need less room (`mark_scale=`, or the Display panel). To keep every event on
 its lane's line, switch spreading off: `dodge=False`, the Display panel, or the key **d**

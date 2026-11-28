@@ -1,4 +1,4 @@
-// The legend: colours, symbols and sizes of each layer, as HTML from the spec alone.
+// The legend: colors, symbols and sizes of each layer, as HTML from the spec alone.
 
 import { fmtNumber } from "./time";
 import { SYMBOLS } from "./scene";

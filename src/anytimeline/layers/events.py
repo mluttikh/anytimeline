@@ -142,7 +142,7 @@ def build(
     color_is_column = color is not None and color in names
     if color is not None and not color_is_column and not styling.is_color(color):
         raise tables.NotFoundError(
-            f"color={color!r} is neither a column nor a colour; columns: {names}"
+            f"color={color!r} is neither a column nor a color; columns: {names}"
         )
     color_enc = styling.colors(
         pick(col(color)) if color_is_column else None,
@@ -243,9 +243,9 @@ def layout(
     base: TimeBase | None,
     lane_index: Mapping[Any, int],
     *,
-    levelled: bool = False,
+    leveled: bool = False,
 ) -> Layout:
-    """Sort the events by lane, time and order, and encode their buffers (``levelled``: none;
+    """Sort the events by lane, time and order, and encode their buffers (``leveled``: none;
     the plot sends levels, and the events in windows)."""
     n = len(rec.rows)
     ticks = base.ticks(rec.times) if (base is not None and rec.times is not None) else None
@@ -267,7 +267,7 @@ def layout(
         groups=rec.groups[perm] if rec.route is not None and rec.groups is not None else None,
     )
     n_lanes = max(lane_index.values(), default=-1) + 1
-    rows = np.zeros(0, dtype=np.int64) if levelled else None
+    rows = np.zeros(0, dtype=np.int64) if leveled else None
     spec, buffers = encode_marks(rec, marks, n_lanes, rows, has_time=ticks is not None)
     return Layout(
         spec,

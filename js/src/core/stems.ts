@@ -212,7 +212,7 @@ export interface StemCluster {
   x1: number;
 }
 
-/** Group the events that got no box: neighbours closer than `gap` px go together, unless an
+/** Group the events that got no box: neighbors closer than `gap` px go together, unless an
  * event with a box (at `boxed`, px) lies between them. */
 export function clusterHidden(hidden: { index: number; x: number }[], gap: number, boxed: number[] = []): StemCluster[] {
   const sorted = [...hidden].sort((a, b) => a.x - b.x);

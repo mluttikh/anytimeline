@@ -89,7 +89,7 @@ test.describe("in marimo", () => {
     expect(files.length).toBeGreaterThan(0);
   });
 
-  test("a bin's tooltip counts its events by colour, from Python", async ({ page }) => {
+  test("a bin's tooltip counts its events by color, from Python", async ({ page }) => {
     await open(page);
     await expect.poll(async () => (await drawn(page)).bins).not.toBeNull();
     const pos = await page.locator(".atl-root").evaluate((root) => {

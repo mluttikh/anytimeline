@@ -100,7 +100,7 @@ def build(
     color_is_column = color is None or color in names
     if color is not None and not color_is_column and not styling.is_color(color):
         raise tables.NotFoundError(
-            f"color={color!r} is neither a column nor a colour; columns: {names}"
+            f"color={color!r} is neither a column nor a color; columns: {names}"
         )
     column = state if color is None else color
     color_enc = styling.colors(
