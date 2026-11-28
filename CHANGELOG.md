@@ -8,6 +8,13 @@ All notable changes to anytimeline. The format follows
 
 ### Added
 
+- **Tooltips from a template**: `tooltip="{request} · {bytes:,} B\n{user}"`, Python's
+  format fields, in every layer (a list of columns works as before).
+- **Tooltips read better**: the mark's text or lane on top, its time as precise as the view
+  tells apart, a bar's duration in the units measures use, and what its color stands for
+  with a chip of the color. Numbers are grouped and set right. The first tooltip waits
+  0.2 s; from one mark to the next it follows at once.
+
 - **An overview strip** under the lanes once you zoom in: the density of all marks over
   the whole time range, with a window that is the view. Drag the window to pan, an edge to
   zoom, elsewhere to show that range; a click goes there and a double-click shows

@@ -18,9 +18,7 @@ from os import PathLike
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-import numpy as np
-
-from anytimeline.styling import label
+from anytimeline import tooltips
 
 if TYPE_CHECKING:
     from anytimeline.plot import Timeline
@@ -194,30 +192,29 @@ def data(plot: Timeline) -> str:
 
 
 def tooltip_tables(plot: Timeline) -> dict[str, dict[str, Any]]:
-    """Per layer, its tooltip columns as text in the order the browser has the events,
-    for pages without Python; left out for layers larger than TOOLTIP_CELLS."""
+    """Per layer, its tooltip as text in the order the browser has the events, for pages
+    without Python: ``columns`` and their ``values``, and which are ``numbers`` (set right);
+    a template is one column without a name, filled in. Left out for layers larger than
+    TOOLTIP_CELLS."""
     out: dict[str, dict[str, Any]] = {}
     for name, rec in plot._layers.items():
         if not rec.tooltip or len(rec.perm) * len(rec.tooltip) > TOOLTIP_CELLS:
             continue
+        template = getattr(rec, "tooltip_template", None)
+        if template is not None:
+            out[name] = {
+                "columns": [""],
+                "values": [[tooltips.rows(rec.tooltip, template, int(p))[0][1] for p in rec.perm]],
+                "numbers": [False],
+            }
+            continue
+        cells = [[tooltips.cell(v) for v in values[rec.perm]] for values in rec.tooltip.values()]
         out[name] = {
             "columns": list(rec.tooltip),
-            "values": [
-                [text(v) for v in values[rec.perm].tolist()] for values in rec.tooltip.values()
-            ],
+            "values": [[text for text, _ in column] for column in cells],
+            "numbers": [bool(column) and all(n or t == "–" for t, n in column) for column in cells],
         }
     return out
-
-
-def text(value: Any) -> str:
-    """A table value as a tooltip shows it."""
-    if value is None:
-        return "–"
-    if isinstance(value, np.datetime64):
-        return str(value)
-    if isinstance(value, float | np.floating):
-        return "–" if value != value else f"{float(value):.6g}"
-    return label(value)
 
 
 def script() -> str:

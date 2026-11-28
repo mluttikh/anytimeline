@@ -68,3 +68,40 @@ test("a saved page hides categories from its legend, without Python", async ({ p
   await api.click({ modifiers: ["Alt"] }); // all again
   expect(await bars()).toBe(all);
 });
+
+test("tooltips: the lane on top, a chip for the color, a template's text, numbers set right", async ({ page }) => {
+  await page.goto(pathToFileURL(resolve(dirname(file), "saved_template.html")).href);
+  const hosts = page.locator(".anytimeline-embed");
+  await expect(hosts.first()).toHaveAttribute("data-state", "ready", { timeout: 15_000 });
+  await expect(hosts.nth(1)).toHaveAttribute("data-state", "ready", { timeout: 15_000 });
+  // hover an event of the n-th plot
+  const hover = async (n: number) => {
+    const root = page.locator(".atl-root").nth(n);
+    const p = await root.evaluate((r: any) => {
+      const v = r.__view;
+      const d = v.layers[0].data;
+      const pl = v.plot();
+      const i = Math.floor(d.count / 2);
+      return { x: pl.x + (d.time[i] - v.camera.left) * v.camera.scale, y: pl.y + (d.lane[i] + 0.5) * v.laneH - v.scrollY, lane: v.spec.lanes.names[d.lane[i]] };
+    });
+    const stage = (await root.locator(".atl-stage").boundingBox())!;
+    await page.mouse.move(stage.x + p.x, stage.y + p.y);
+    const tip = root.locator(".atl-tooltip.atl-show");
+    await expect(tip).toBeVisible();
+    return { tip, lane: p.lane };
+  };
+  const { tip, lane } = await hover(0);
+  await expect(tip.locator(".atl-tip-title")).toHaveText(lane); // no text: the lane on top
+  const level = tip.locator(".atl-tip-row", { hasText: "level" });
+  await expect(level.locator(".atl-tip-chip")).toHaveCount(1);
+  expect(await level.locator(".atl-tip-chip").evaluate((e) => getComputedStyle(e).backgroundColor)).toMatch(/^rgb/);
+  // the template, filled in by Python when the page was saved: its own lines
+  const line = tip.locator(".atl-tip-line:not(.atl-tip-title):not(.atl-tip-gap)");
+  await expect(line).toHaveText(/^r\d+ · [\d,]+ B\nu\d+$/);
+  await page.screenshot({ path: "test-results/shots/tooltip_template.png" });
+  // columns: a number set right, as wide as its column
+  const second = await hover(1);
+  const bytes = second.tip.locator(".atl-tip-row.atl-tip-num", { hasText: "bytes" }).locator(".atl-tip-value");
+  await expect(bytes).toHaveCSS("text-align", "right");
+  await expect(second.tip.locator(".atl-tip-row", { hasText: "request" })).not.toHaveClass(/atl-tip-num/);
+});
