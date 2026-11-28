@@ -1478,7 +1478,7 @@ class _Picture:
             i1 = i0 + int(np.searchsorted(x[i0:s1], f.right, "right"))
             items = []
             for i in range(i0, i1):
-                if not text[i]:
+                if not text[i] or (data["hidden"] is not None and data["hidden"][i]):
                     continue
                 parts = text[i].split("\n")
                 head = parts[0] if len(parts) > 1 else None

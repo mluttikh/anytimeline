@@ -1,6 +1,7 @@
 // The front canvas: the time axis, lane names and bands' text, labels, stems and their
 // boxes, gaps, value scales, the hover ring and the zoom or selection box.
 
+import { hiddenAt } from "./hiding";
 import type { BarView } from "./bars";
 import { FLAG_SELECTED } from "./renderers/renderer";
 import { clusterHidden, levelOffset, levelsFor, placeStems, type StemItem, type StemPlaced, type StemShape, wrapText } from "./stems";
@@ -331,7 +332,8 @@ export function drawStems(view: TimelineView, ctx: CanvasRenderingContext2D, plo
     // the widest a box gets: label_width, or 16 × the text size; 0: no limit
     const maxW = spec.label_width === 0 ? Infinity : spec.label_width ?? 16 * view.fs;
     const src = view.xsrc(l);
-    const key = [cam.scale, view.laneH, view.fs, view.xscale, shape, maxW, view.laneAt.length, l0, l1].join(":");
+    // (and what the layer hides: a hidden event has no box)
+    const key = [cam.scale, view.laneH, view.fs, view.xscale, shape, maxW, view.laneAt.length, l0, l1, l.data.hide.version].join(":");
     let cache = view.stemCache.get(l);
     if (!cache || cache.key !== key || cam.left < cache.a || cam.right > cache.b) {
       const span = cam.span;
@@ -352,7 +354,7 @@ export function drawStems(view: TimelineView, ctx: CanvasRenderingContext2D, plo
         const i1 = upperBound(src, b, i0, starts[lane + 1]);
         const items: StemItem[] = [];
         for (let i = i0; i < i1; i++) {
-          if (!text[i]) continue;
+          if (!text[i] || hiddenAt(l.data.hide, l.data.codes, i)) continue;
           // a first line of two or more is the box's head (e.g. the time); the rest is the
           // title, wrapped to at most two lines within the box's width
           const parts = text[i].split("\n");

@@ -1645,3 +1645,28 @@ test("legend: a click hides a category at once, a double-click or Alt-click show
   });
   await expect(entry("info")).toHaveAttribute("aria-checked", "true");
 });
+
+test("legend: a story hides the boxes of hidden events with their marks", async ({ page }) => {
+  await open(page, "story_incident");
+  // the boxes drawn, by each one's category (in the frame after)
+  const boxes = () =>
+    view(page).evaluate(
+      (root: any) =>
+        new Promise<string[]>((done) =>
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => {
+              const v = root.__view;
+              const legend = v.spec.layers[0].color.legend;
+              done(v.stemHits.map((h: any) => legend.items[v.layers[h.layer].data.codes[h.index]].label));
+            }),
+          ),
+        ),
+    );
+  const all = await boxes();
+  expect(all).toContain("alert");
+  await page.locator(".atl-legend-row[role=checkbox]", { hasText: "alert" }).click();
+  const after = await boxes();
+  expect(after).not.toContain("alert");
+  expect(after.length).toBeGreaterThan(0);
+  await page.screenshot({ path: "test-results/shots/story_hidden.png" });
+});

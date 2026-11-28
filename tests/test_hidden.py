@@ -191,3 +191,19 @@ def test_every_kind_of_plot_hides_its_first_category() -> None:
             plot.describe()
             plot.to_html()
             break
+
+
+def test_a_story_hides_the_boxes_of_hidden_events_too() -> None:
+    from anytimeline import story
+    from anytimeline.synthetic import incident
+
+    data = incident()
+    plot = story(data, "{title}", color="kind")
+    alerts = [t for t, k in zip(data["title"], data["kind"], strict=True) if k == "alert"]
+    others = [t for t, k in zip(data["title"], data["kind"], strict=True) if k != "alert"]
+    shown = plot.to_svg(width=1200, height=600)
+    assert any(f">{t}<" in shown for t in alerts)
+    plot.hidden = {"kind": ["alert"]}
+    svg = plot.to_svg(width=1200, height=600)
+    assert not any(f">{t}<" in svg for t in alerts)  # neither their marks nor their boxes
+    assert any(f">{t}<" in svg for t in others)
