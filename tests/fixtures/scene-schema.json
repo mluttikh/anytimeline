@@ -69,13 +69,24 @@
                 "string",
                 "null"
               ]
+            },
+            "steps": {
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/ColorSteps"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           },
           "required": [
             "rgba",
             "solid",
             "alpha",
-            "legend"
+            "legend",
+            "steps"
           ],
           "type": "object"
         },
@@ -388,6 +399,18 @@
       ],
       "type": "object"
     },
+    "ColorSteps": {
+      "description": "Pairs [light, dark] of the default palette's colors in a layer: on a dark background its marks in a light step are drawn in the dark one (and the legend shows it).",
+      "items": {
+        "items": {
+          "type": "string"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": "array"
+      },
+      "type": "array"
+    },
     "ContinuousLegend": {
       "additionalProperties": false,
       "properties": {
@@ -470,13 +493,24 @@
                 "string",
                 "null"
               ]
+            },
+            "steps": {
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/ColorSteps"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           },
           "required": [
             "rgba",
             "solid",
             "alpha",
-            "legend"
+            "legend",
+            "steps"
           ],
           "type": "object"
         },
@@ -829,13 +863,24 @@
                 "string",
                 "null"
               ]
+            },
+            "steps": {
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/ColorSteps"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           },
           "required": [
             "rgba",
             "solid",
             "alpha",
-            "legend"
+            "legend",
+            "steps"
           ],
           "type": "object"
         },
@@ -1450,12 +1495,23 @@
                 "string",
                 "null"
               ]
+            },
+            "steps": {
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/ColorSteps"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           },
           "required": [
             "solid",
             "alpha",
-            "legend"
+            "legend",
+            "steps"
           ],
           "type": "object"
         },
@@ -1649,12 +1705,23 @@
                 "string",
                 "null"
               ]
+            },
+            "steps": {
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/ColorSteps"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           },
           "required": [
             "solid",
             "alpha",
-            "legend"
+            "legend",
+            "steps"
           ],
           "type": "object"
         },

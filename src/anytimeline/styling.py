@@ -8,7 +8,7 @@ color), ``colormap=``, ``clim=``, ``palette=``, ``opacity=``, ``symbol=``, ``sym
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, get_args
 
@@ -17,14 +17,46 @@ import numpy as np
 from anytimeline.data import is_missing
 from anytimeline.types import Symbol
 
+PALETTE = [
+    "#2a78d6", "#eb6834", "#1baf7a", "#eda100",
+    "#e87ba4", "#008300", "#6250d6", "#e34948",
+]  # fmt: skip
+"""anytimeline's categorical colors, in order: blue, orange, aqua, yellow, magenta, green,
+violet and red, each a step for a light background. The order keeps neighbors apart for
+colorblind readers; ``tests/test_palette.py`` checks it."""
+
+PALETTE_DARK = [
+    "#3987e5", "#d95926", "#199e70", "#c98500",
+    "#d55181", "#0ca30c", "#9085e9", "#e66767",
+]  # fmt: skip
+"""The same eight hues, each a step for a dark background (the browser and ``to_svg`` swap
+them in there)."""
+
+DARK_STEPS = dict(zip(PALETTE, PALETTE_DARK, strict=True))
+
 TAB10 = [
     "#1f77b4", "#ff7f0e", "#2ca02c", "#d62728", "#9467bd",
     "#8c564b", "#e377c2", "#7f7f7f", "#bcbd22", "#17becf",
 ]  # fmt: skip
-"""matplotlib's tab10: the categorical colors, in order."""
+"""matplotlib's tab10: the categorical colors before 0.7, in order."""
+
+OKABE_ITO = ["#e69f00", "#56b4e9", "#009e73", "#f0e442", "#0072b2", "#d55e00", "#cc79a7"]
+"""Okabe and Ito's colors for colorblind readers (2008), without their black."""
+
+PETROFF10 = [
+    "#3f90da", "#ffa90e", "#bd1f01", "#94a4a2", "#832db6",
+    "#a96b59", "#e76300", "#b9ac70", "#717581", "#92dadd",
+]  # fmt: skip
+"""Petroff's ten colors (2021), matplotlib's ``petroff10``."""
+
+PALETTES = {"anytimeline": PALETTE, "tab10": TAB10, "okabe-ito": OKABE_ITO, "petroff10": PETROFF10}
+"""The palettes ``palette=`` takes by name."""
 
 MISSING_COLOR = "#a8adb3"
 """Rows without a color value."""
+
+OTHER_COLOR = "#6b737c"
+"""Categories past the palette's colors (with the default palette: past the eighth)."""
 
 SYMBOLS = get_args(Symbol)
 """The shapes of events; a category column gets them in this order."""
@@ -214,19 +246,23 @@ def colors(
         cats = ordered_categories(
             values, declared, list(palette) if isinstance(palette, Mapping) else None
         )
-        if isinstance(palette, Mapping):
-            mapped = {k: palette[k] for k in cats if k in palette}
-            rest = [k for k in cats if k not in mapped]
-            auto = [c for c in TAB10 if c not in mapped.values()] or TAB10
-            mapped.update({k: auto[i % len(auto)] for i, k in enumerate(rest)})
-        else:
-            pal = list(palette) if palette is not None else TAB10
-            mapped = {k: pal[i % len(pal)] for i, k in enumerate(cats)}
-        lookup = {k: rgba(c) for k, c in mapped.items()}
         # each row's category (its index in the legend; missing values after the others)
         code_of = {k: i for i, k in enumerate(cats)}
         codes = np.array([code_of.get(v, -1) for v in values.tolist()], dtype=np.int32)
         codes[missing | (codes < 0)] = len(cats)
+        counts = np.bincount(codes, minlength=len(cats) + 1)[: len(cats)]
+        if isinstance(palette, Mapping):
+            mapped = {k: palette[k] for k in cats if k in palette}
+            rest = [k for k in cats if k not in mapped]
+            chosen = {hex_of(rgba(c)) for c in mapped.values()}
+            free = [c for c in PALETTE if c not in chosen and DARK_STEPS[c] not in chosen]
+            mapped.update(_assign(rest, [counts[code_of[k]] for k in rest], free))
+        elif palette is None:
+            mapped = _assign(cats, counts.tolist(), PALETTE)
+        else:
+            pal = named_palette(palette)
+            mapped = {k: pal[i % len(pal)] for i, k in enumerate(cats)}
+        lookup = {k: rgba(c) for k, c in mapped.items()}
         table = np.array([lookup[k] for k in cats] + [rgba(MISSING_COLOR)], dtype=np.uint8)
         table[:, 3] = (table[:, 3].astype(np.uint16) * alpha // 255).astype(np.uint8)
         items = [{"label": label(k), "color": hex_of(lookup[k])} for k in cats]
@@ -235,9 +271,47 @@ def colors(
         legend = {"kind": "categories", "title": title, "items": items}
         names = [label(k) for k in cats] + ["missing"]
         extra = {"codes": codes, "palette": table, "names": names}
+        steps = dark_steps(hex_of(c) for c in lookup.values())
+        if steps:
+            extra["steps"] = steps
         return Encoding(values=table[codes], legend=legend, extra=extra)
     out[:, 3] = (out[:, 3].astype(np.uint16) * alpha // 255).astype(np.uint8)
     return Encoding(values=out, legend=legend)
+
+
+def named_palette(palette: str | Sequence[str]) -> list[str]:
+    """A palette's colors: by name (``PALETTES``), or the list itself."""
+    if isinstance(palette, str):
+        if palette not in PALETTES:
+            raise ValueError(
+                f"unknown palette {palette!r}; use one of {list(PALETTES)}, a list of colors "
+                "or a dict of value → color"
+            )
+        return PALETTES[palette]
+    return list(palette)
+
+
+def _assign(cats: list[Any], counts: list[int], free: list[str]) -> dict[Any, str]:
+    """Colors in order for categories: when there are more than colors, the most frequent
+    get the colors but one (still in their order) and the rest the gray of "other". Colors
+    never repeat: two categories in one color would read as one."""
+    if not free:
+        return dict.fromkeys(cats, OTHER_COLOR)
+    if len(cats) <= len(free):
+        return dict(zip(cats, free, strict=False))
+    by_count = sorted(range(len(cats)), key=lambda i: (-counts[i], i))
+    top = sorted(by_count[: len(free) - 1])
+    out = dict.fromkeys(cats, OTHER_COLOR)
+    out.update({cats[i]: free[j] for j, i in enumerate(top)})
+    return out
+
+
+def dark_steps(colors: Iterable[str]) -> list[list[str]]:
+    """Pairs ``[light, dark]`` for the colors of anytimeline's palette among ``colors``,
+    which a dark background shows in their dark step. A pair is left out when its dark
+    step is one of the colors too: swapping back would then change that one."""
+    used = {c.lower() for c in colors}
+    return [[c, d] for c, d in DARK_STEPS.items() if c in used and d not in used]
 
 
 def _limits(values: np.ndarray, clim: Any) -> tuple[float, float]:
