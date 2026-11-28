@@ -306,7 +306,12 @@ def encode_samples(
         "hover": rec.hover,
         "select": False,
         "dropped": rec.dropped,
-        "color": {"solid": c.value, "alpha": c.extra.get("alpha", 255), "legend": c.legend},
+        "color": {
+            "solid": c.value,
+            "alpha": c.extra.get("alpha", 255),
+            "legend": c.legend,
+            "steps": c.extra.get("steps"),
+        },
         "tooltip": list(rec.tooltip),
     }
     if rows is not None and len(rows):

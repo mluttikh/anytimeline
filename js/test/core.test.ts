@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { TimeCamera } from "../src/core/camera";
 import { dodge, MIN_STEP, rowOffset, rowsFor, spacing } from "../src/core/dodge";
-import { lowerBound, upperBound } from "../src/core/scene";
+import { lowerBound, stepped, toStep, upperBound } from "../src/core/scene";
 import { TimeAxis, formatDuration, localToUtc, niceStep, offsetMs } from "../src/core/time";
 import type { TimeSpec } from "../src/core/types";
 import { findGaps } from "../src/core/view";
@@ -302,5 +302,34 @@ describe("story timelines: wrapping and badges", () => {
     const without = placeStems(events, space);
     const withBadge = placeStems([...events, { index: -1, x: 110, w: 30, importance: -Infinity, badge: true }], space);
     expect(withBadge.filter((p) => p.index >= 0)).toEqual(without);
+  });
+});
+
+describe("the palette's steps for light and dark backgrounds", () => {
+  const steps: [string, string][] = [
+    ["#2a78d6", "#3987e5"],
+    ["#eb6834", "#d95926"],
+  ];
+  it("swaps the light steps for the dark ones and back, keeping alpha and other colors", () => {
+    // blue (opaque), orange (half), the gray of missing values
+    const color = new Uint8Array([0x2a, 0x78, 0xd6, 255, 0xeb, 0x68, 0x34, 128, 0xa8, 0xad, 0xb3, 255]);
+    const held = { dark: false };
+    expect(toStep(held, color, steps, true)).toBe(true);
+    expect([...color]).toEqual([0x39, 0x87, 0xe5, 255, 0xd9, 0x59, 0x26, 128, 0xa8, 0xad, 0xb3, 255]);
+    expect(toStep(held, color, steps, true)).toBe(false); // already dark
+    expect(toStep(held, color, steps, false)).toBe(true);
+    expect([...color]).toEqual([0x2a, 0x78, 0xd6, 255, 0xeb, 0x68, 0x34, 128, 0xa8, 0xad, 0xb3, 255]);
+  });
+  it("leaves a layer without steps as it is", () => {
+    const color = new Uint8Array([0x2a, 0x78, 0xd6, 255]);
+    const held = { dark: false };
+    expect(toStep(held, color, null, true)).toBe(false);
+    expect(held.dark).toBe(true);
+    expect([...color]).toEqual([0x2a, 0x78, 0xd6, 255]);
+  });
+  it("gives a legend color its step", () => {
+    expect(stepped("#2A78D6", steps, true)).toBe("#3987e5");
+    expect(stepped("#2a78d6", steps, false)).toBe("#2a78d6");
+    expect(stepped("#123456", steps, true)).toBe("#123456");
   });
 });

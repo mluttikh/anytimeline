@@ -543,6 +543,7 @@ def encode_bars(
             "solid": c.value,
             "alpha": c.extra.get("alpha", 255),
             "legend": c.legend,
+            "steps": c.extra.get("steps"),
         },
         "progress": put(encode(pick(b.progress, np.full(len(g), -1, np.float32)), "float32"))
         if b.progress is not None
