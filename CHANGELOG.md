@@ -42,6 +42,13 @@ All notable changes to anytimeline. The format follows
   (`#2775d4`, `#3987e5` on dark), and the selection's rings are in the text color instead of
   orange, so they show around marks of any color. The colors of a trace comparison come from
   the palette too: added green, removed red, slower yellow, faster blue.
+- **Text that is never cut off.** A milestone's name goes left of it when it would cross the
+  plot's right edge, and is shortened only when it fits on neither side. A month or other
+  context label at the axis's right end is shown whole or not at all (no more "Nove"). Text
+  shortened with … keeps at least four letters; shorter, it is left out and the tooltip has
+  it. Text on a bar is dark or white by its contrast with every color under it, including
+  the lighter part past a task's progress (a task not yet started had white text on a pale
+  bar). The same in `to_svg`.
 - **American spelling** in the documentation, docstrings and messages: color, gray, center,
   labeled. Error messages that said "colour" now say "color"; code that matches on the text
   of an error needs the new word. `"grey"` is still accepted as a color name.

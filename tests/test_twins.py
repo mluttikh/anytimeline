@@ -174,3 +174,8 @@ def test_number_formats() -> None:
     for value, spec, want in TWINS["number_formats"]:
         v = math.nan if value is None else value
         assert measuring.format_number(v, spec) == want, (v, spec)
+
+
+def test_text_colors_on_bars() -> None:
+    for under, want in TWINS["inks"]:
+        assert image.ink_for(under) == want, under

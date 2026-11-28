@@ -3,7 +3,7 @@
 // plot shows which lane, with folded lanes hidden); it passes them in a BarView.
 
 import { BAR_MILESTONE, BAR_OPEN, barBox, type BarLayerDraw, FLAG_SELECTED } from "./renderers/renderer";
-import { decodeStrings, fillSolid, lowerBound, type Tint, toStep, upperBound, view } from "./scene";
+import { decodeStrings, fillSolid, lowerBound, parseHex, type Tint, toStep, upperBound, view } from "./scene";
 import type { BarDetail } from "./levels";
 import type { DataSource, IntervalsLayerSpec } from "./types";
 
@@ -324,6 +324,7 @@ export class BarLayer {
   drawLabels(ctx: CanvasRenderingContext2D, v: BarView, ink: string, bg: string, muted: string, span: (ticks: number) => string): void {
     const text = this.data.text;
     const { plot } = v;
+    const bgRgb = parseHex(bg);
     if (this.data.spec.durations) {
       const { start, end, kind } = this.data;
       ctx.fillStyle = muted;
@@ -342,7 +343,7 @@ export class BarLayer {
           // no room beside it: inside its right end, when the bar is long and has no text
           const right = Math.min(b.x1, plot.x + plot.w) - 5;
           if (b.milestone || text?.[i] || b.h < 9 || right - w < Math.max(b.x0, plot.x) + 5) continue;
-          ctx.fillStyle = this.inkOn(i, ink);
+          ctx.fillStyle = this.inkOn(i, ink, bgRgb, b, right - w, right);
           ctx.fillText(label, right - w, b.cy);
           ctx.fillStyle = muted;
           continue;
@@ -357,11 +358,14 @@ export class BarLayer {
       if (!label) continue;
       const b = this.box(i, v);
       if (b.milestone) {
+        if (b.x0 < plot.x || b.x0 > plot.x + plot.w) continue;
+        const placed = besideMilestone(label, b.x0, b.h * 0.62 + 4, plot.x, plot.x + plot.w, (t) => ctx.measureText(t).width, (t, room) => fit(ctx, t, room));
+        if (!placed) continue;
         ctx.fillStyle = ink;
         ctx.strokeStyle = bg;
         ctx.lineWidth = 3;
-        ctx.strokeText(label, b.x0 + b.h * 0.62 + 4, b.cy);
-        ctx.fillText(label, b.x0 + b.h * 0.62 + 4, b.cy);
+        ctx.strokeText(placed.text, placed.x, b.cy);
+        ctx.fillText(placed.text, placed.x, b.cy);
         continue;
       }
       const left = Math.max(b.x0, plot.x) + 4;
@@ -369,17 +373,24 @@ export class BarLayer {
       if (room < 16 || b.h < 9) continue;
       const fitted = fit(ctx, label, room);
       if (!fitted) continue;
-      ctx.fillStyle = this.inkOn(i, ink);
+      ctx.fillStyle = this.inkOn(i, ink, bgRgb, b, left, left + ctx.measureText(fitted).width);
       ctx.fillText(fitted, left, b.cy);
     }
   }
 
-  /** Text color on bar i: dark or white by its color; a faint bar (a tint) takes the
-   * plot's text color, as the background shows through it. */
-  private inkOn(i: number, ink: string): string {
+  /** Text color on bar i (`b`: its box) for text from x `from` to `to`: dark or white by
+   * the colors under it (the bar's, and past its progress the lighter tint over `bg`); a
+   * faint bar (a tint) takes the plot's text color, as the background shows through it. */
+  private inkOn(i: number, ink: string, bg: readonly number[], b: { x0: number; x1: number }, from: number, to: number): string {
     const c = this.data.color;
     if (c[4 * i + 3] < 150) return ink;
-    return luminance(c[4 * i], c[4 * i + 1], c[4 * i + 2]) > 0.55 ? "#1b2430" : "#ffffff";
+    const rgb = [c[4 * i], c[4 * i + 1], c[4 * i + 2]];
+    const p = this.data.progress?.[i] ?? -1;
+    const cut = p >= 0 ? b.x0 + p * (b.x1 - b.x0) : Infinity;
+    const under: number[][] = [];
+    if (from < cut) under.push(rgb);
+    if (to > cut) under.push(progressTint(rgb, bg));
+    return inkFor(under);
   }
 
   /**
@@ -469,11 +480,46 @@ export class BarLayer {
   }
 }
 
-function luminance(r: number, g: number, b: number): number {
-  return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+/** Text on bars: dark, or white. */
+export const INK_DARK = "#1b2430";
+export const INK_LIGHT = "#ffffff";
+/** The fewest letters text cut with … keeps; shorter, it is left out (the tooltip has it). */
+export const MIN_CUT = 4;
+
+/** WCAG relative luminance of an sRGB color (0–255). */
+function luminance([r, g, b]: readonly number[]): number {
+  const lin = (v: number) => {
+    const c = v / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
 }
 
-/** `text`, cut with … to fit `width` px; "" when not even one letter and … fit. */
+function contrast(a: number, b: number): number {
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+
+/** The text color that reads best on every color under the text (`under`: RGB, 0–255):
+ * dark or white, whichever has the higher lowest contrast; dark on a tie. */
+export function inkFor(under: readonly (readonly number[])[]): string {
+  const dark = luminance([0x1b, 0x24, 0x30]);
+  let onDark = Infinity;
+  let onLight = Infinity;
+  for (const c of under) {
+    const l = luminance(c);
+    onDark = Math.min(onDark, contrast(dark, l));
+    onLight = Math.min(onLight, contrast(1, l));
+  }
+  return onLight > onDark ? INK_LIGHT : INK_DARK;
+}
+
+/** The lighter color of a bar past its progress: the bar's mixed with the background. */
+export function progressTint(rgb: readonly number[], bg: readonly number[]): number[] {
+  return rgb.slice(0, 3).map((v, k) => Math.round(v * 0.45 + bg[k] * 0.55));
+}
+
+/** `text`, cut with … to fit `width` px; "" when it does not fit and fewer than `MIN_CUT`
+ * letters and … would. */
 function fit(ctx: CanvasRenderingContext2D, text: string, width: number): string {
   if (ctx.measureText(text).width <= width) return text;
   let lo = 0;
@@ -483,6 +529,20 @@ function fit(ctx: CanvasRenderingContext2D, text: string, width: number): string
     if (ctx.measureText(text.slice(0, mid) + "…").width <= width) lo = mid;
     else hi = mid - 1;
   }
-  return lo ? text.slice(0, lo) + "…" : "";
+  return lo >= MIN_CUT ? text.slice(0, lo) + "…" : "";
 }
 
+
+/** Where a milestone's text goes: right of the diamond (`gap` px from its middle `x`), or
+ * left of it when it would cross the plot's right edge; cut (`cut`) on the side with more
+ * room when it fits on neither. Null: not even a cut fits. */
+export function besideMilestone(text: string, x: number, gap: number, left: number, right: number, width: (t: string) => number, cut: (t: string, room: number) => string): { text: string; x: number } | null {
+  const w = width(text);
+  if (x + gap + w <= right) return { text, x: x + gap };
+  if (x - gap - w >= left) return { text, x: x - gap - w };
+  const roomRight = right - (x + gap);
+  const roomLeft = x - gap - left;
+  const shown = cut(text, Math.max(roomRight, roomLeft));
+  if (!shown) return null;
+  return roomRight >= roomLeft ? { text: shown, x: x + gap } : { text: shown, x: x - gap - width(shown) };
+}

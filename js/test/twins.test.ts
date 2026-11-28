@@ -18,6 +18,7 @@ import { fillMeasure, formatNumber } from "../src/core/fields";
 import { type MeasureGeom, type MeasureLabel, placeMeasures } from "../src/core/notes";
 import { BIN_FILL, BIN_PX, barsLevel, eventsLevel, MERGE_PX, valuesLevel } from "../src/core/levels";
 import { SYMBOLS } from "../src/core/scene";
+import { inkFor, progressTint } from "../src/core/bars";
 import { clusterHidden, levelOffset, levelsFor, placeStems, type StemItem, wrapText } from "../src/core/stems";
 import { fmtNumber, formatDuration, niceStep, TimeAxis } from "../src/core/time";
 import type { TimeSpec } from "../src/core/types";
@@ -278,8 +279,29 @@ function fieldAnswers() {
   return { fields: out, number_formats: numbers };
 }
 
+/** Text colors on bars: on one color, and on a bar's color and its progress tint (over a
+ * light and a dark background). */
+function inkAnswers(): [number[][], string][] {
+  const colors = [
+    [42, 120, 214], [235, 104, 52], [27, 175, 122], [237, 161, 0], [232, 123, 164], [0, 131, 0],
+    [98, 80, 214], [227, 73, 72], [76, 120, 168], [245, 133, 24], [84, 162, 75], [128, 128, 128],
+    [255, 255, 255], [0, 0, 0], [255, 212, 59], [23, 190, 207],
+  ];
+  const out: [number[][], string][] = [];
+  for (const c of colors) {
+    out.push([[c], inkFor([c])]);
+    for (const bg of [[255, 255, 255], [18, 23, 29]]) {
+      const tint = progressTint(c, bg);
+      out.push([[tint], inkFor([tint])]);
+      out.push([[c, tint], inkFor([c, tint])]);
+    }
+  }
+  return out;
+}
+
 function answers() {
   return {
+    inks: inkAnswers(),
     constants: { PAD_RIGHT, PAD_BOTTOM, MIN_LANE, AUTO_LANE, LABEL_BUDGET, ROUTE_BUDGET, GAP_PX, BIN_PX, BIN_FILL, MERGE_PX, MAX_ROWS, MIN_STEP, LEGEND_ITEMS: MAX_ITEMS, SYMBOLS },
     axis: axisAnswers(),
     numbers: numberAnswers(),

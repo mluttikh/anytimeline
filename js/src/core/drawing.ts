@@ -73,7 +73,8 @@ export function drawAxis(view: TimelineView, ctx: CanvasRenderingContext2D, plot
   for (const c of ticks.context) {
     const x = plot.x + view.camera.toPx(c.x);
     ctx.fillRect(Math.round(x), 4, 1, Math.round(view.fs * 1.17));
-    ctx.fillText(c.label, x + 4, y);
+    // whole or not at all: "Nove" at the right edge reads as a word of its own
+    if (x + 4 + ctx.measureText(c.label).width <= plot.x + plot.w) ctx.fillText(c.label, x + 4, y);
   }
   ctx.restore();
 }
