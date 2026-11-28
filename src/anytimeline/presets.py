@@ -9,7 +9,7 @@ from typing import Any
 from anytimeline import traces
 from anytimeline.parts import Stem
 from anytimeline.plot import Timeline
-from anytimeline.types import StemShape
+from anytimeline.types import PaletteName, StemShape
 
 
 def gantt(
@@ -24,7 +24,7 @@ def gantt(
     parent: str | None = None,
     progress: str | None = None,
     color: str | None = None,
-    palette: Mapping[Any, str] | Sequence[str] | None = None,
+    palette: PaletteName | Mapping[Any, str] | Sequence[str] | None = None,
     text: str | None = None,
     tooltip: Sequence[str] | None = None,
     title: str = "",
@@ -47,7 +47,7 @@ def gantt(
         parent: A column with the task each task is part of (missing for a top task).
         progress: A column of how far each task is done, 0 to 1.
         color: A column to color the bars by (a phase, a team), or one color.
-        palette: Colors for the categories of ``color``.
+        palette: Colors for the categories of ``color``: a palette's name, a list, or a dict.
         text: Written in each bar where it fits (a column or a template).
         tooltip: Columns shown when hovering a task.
         title: Shown above the chart.
@@ -89,7 +89,7 @@ def story(
     *,
     lane: str | None = None,
     color: str | None = None,
-    palette: Mapping[Any, str] | Sequence[str] | None = None,
+    palette: PaletteName | Mapping[Any, str] | Sequence[str] | None = None,
     symbol: str | None = None,
     importance: str | None = None,
     stems: Stem | StemShape | bool = True,
@@ -110,7 +110,7 @@ def story(
         time: The column of times.
         lane: A column of lanes: a story line per lane (by default, one).
         color: A column to color the events by (a kind, a severity), or one color.
-        palette: Colors for the categories of ``color``.
+        palette: Colors for the categories of ``color``: a palette's name, a list, or a dict.
         symbol: A column to give the events' marks shapes by.
         importance: A numeric column: when the boxes do not fit, the more important keep
             theirs.

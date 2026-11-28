@@ -6,7 +6,7 @@
 // On the Order scale samples have no place of their own: each is drawn between the events it
 // falls between (its time interpolated between theirs).
 
-import { fillSolid, lowerBound, upperBound, view } from "./scene";
+import { fillSolid, lowerBound, type Tint, toStep, upperBound, view } from "./scene";
 import type { ValueDetail } from "./levels";
 import type { Sequence } from "./sequence";
 import type { DataSource, ValuesLayerSpec } from "./types";
@@ -23,6 +23,8 @@ export interface ValuesData {
   /** Per lane of the plot: the low and high value of its band. */
   ylim: Float64Array;
   themeColor: boolean;
+  /** Whether `runColor` holds the dark steps of the default palette (see `toStep`). */
+  dark: boolean;
 }
 
 /** What the view tells the values about the frame. */
@@ -53,6 +55,7 @@ export function decodeValues(spec: ValuesLayerSpec, source: DataSource): ValuesD
     runColor,
     ylim: view(spec.ylim, source) as Float64Array,
     themeColor,
+    dark: false,
   };
 }
 
@@ -67,7 +70,7 @@ export class ValueLayer {
 
   constructor(
     public data: ValuesData,
-    private accent: string,
+    private tint: Tint,
   ) {}
 
   /** Draw these samples from now on (a level's or a window's); true when they are others. */
@@ -84,8 +87,8 @@ export class ValueLayer {
     return this.index ? this.index[i] : i;
   }
 
-  recolor(accent: string): void {
-    this.accent = accent;
+  recolor(tint: Tint): void {
+    this.tint = tint;
   }
 
   /** x of each sample on the current scale: its time, or its place between events. */
@@ -136,7 +139,7 @@ export class ValueLayer {
   }
 
   private color(k: number): string {
-    if (this.data.themeColor) return this.accent;
+    if (this.data.themeColor) return this.tint.accent;
     const c = this.data.runColor;
     return `rgba(${c[4 * k]},${c[4 * k + 1]},${c[4 * k + 2]},${(c[4 * k + 3] || 255) / 255})`;
   }
@@ -144,6 +147,7 @@ export class ValueLayer {
   /** Draw the lines of the lanes on rows r0..r1 (the back canvas, clipped to the plot). */
   draw(ctx: CanvasRenderingContext2D, v: ValueView, r0: number, r1: number): void {
     const d = this.data;
+    toStep(d, d.runColor, d.spec.color.steps, this.tint.dark);
     const xs = this.xs(v);
     const right = v.left + v.plot.w / v.scale;
     const kind = d.spec.kind;

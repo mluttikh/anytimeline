@@ -33,12 +33,14 @@ CHANGES = ("added", "removed", "slower", "faster", "same")
 """What ``compare`` says of a span, in the order of its legend."""
 
 CHANGE_COLORS = {
-    "added": "#2ca02c",
-    "removed": "#d62728",
-    "slower": "#ff7f0e",
-    "faster": "#1f77b4",
+    "added": "#008300",
+    "removed": "#e34948",
+    "slower": "#eda100",
+    "faster": "#2a78d6",
     "same": "#a0a0a0",
 }
+"""Colors of the default palette (green, red, yellow, blue) and a gray: of its hues the four
+that stay furthest apart together, also for colorblind readers."""
 
 
 @dataclass

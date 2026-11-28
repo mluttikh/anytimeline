@@ -77,6 +77,7 @@ from anytimeline.types import (
     MeasureKind,
     MeasureLabel,
     MeasurePlace,
+    PaletteName,
     Renderer,
     SelectionMode,
     SpanLayout,
@@ -496,7 +497,7 @@ class Timeline:
         color: str | None = None,
         colormap: str | Sequence[str] | None = None,
         clim: Clim | None = None,
-        palette: Mapping[Any, str] | Sequence[str] | None = None,
+        palette: PaletteName | Mapping[Any, str] | Sequence[str] | None = None,
         opacity: float = 1.0,
         symbol: str | None = None,
         symbols: Mapping[Any, str] | Sequence[str] | None = None,
@@ -527,7 +528,8 @@ class Timeline:
             colormap: For numbers: a colormap name (``"viridis"``, any matplotlib name) or a
                 list of colors, lowest first.
             clim: For numbers: color limits ``(low, high)``, or ``"robust"``.
-            palette: For categories: colors in order, or a dict of value → color.
+            palette: For categories: a palette's name, colors in order, or a dict of
+                value → color.
             opacity: 0 to 1.
             symbol: A column of categories, or one of ``SYMBOLS`` (default ``"circle"``).
             symbols: For a symbol column: symbol names in order, or a dict value → name.
@@ -608,7 +610,7 @@ class Timeline:
         color: str | None = None,
         colormap: str | Sequence[str] | None = None,
         clim: Clim | None = None,
-        palette: Mapping[Any, str] | Sequence[str] | None = None,
+        palette: PaletteName | Mapping[Any, str] | Sequence[str] | None = None,
         opacity: float = 1.0,
         text: str | None = None,
         tooltip: str | Sequence[str] | None = None,
@@ -654,7 +656,8 @@ class Timeline:
             color: A column (categories, or numbers through ``colormap``) or one color.
             colormap: For numbers: a colormap name or a list of colors, lowest first.
             clim: For numbers: color limits ``(low, high)``, or ``"robust"``.
-            palette: For categories: colors in order, or a dict of value → color.
+            palette: For categories: a palette's name, colors in order, or a dict of
+                value → color.
             opacity: 0 to 1.
             text: A column, or a template such as ``"{task}"``, written in each bar where it
                 fits (milestones: next to the diamond).
@@ -718,7 +721,7 @@ class Timeline:
         lane: str | None = None,
         end: Any = None,
         color: str | None = None,
-        palette: Mapping[Any, str] | Sequence[str] | None = None,
+        palette: PaletteName | Mapping[Any, str] | Sequence[str] | None = None,
         opacity: float = 1.0,
         text: str | Literal[True] | None = True,
         tooltip: str | Sequence[str] | None = None,
@@ -745,8 +748,8 @@ class Timeline:
             end: When the lanes' last states end (one time); by default they run to the plot's
                 last time.
             color: Color by another column, or one color; by default by the state.
-            palette: Colors for the states: in order, or a dict of state → color (which also
-                sets their order in the legend).
+            palette: Colors for the states: a palette's name, in order, or a dict of state →
+                color (which also sets their order in the legend).
             opacity: 0 to 1.
             text: What to write in each band where it fits: ``True`` (the state), a column or
                 a template such as ``"{state} ({reason})"``, or ``None``.
@@ -791,7 +794,7 @@ class Timeline:
         lane: str | None = None,
         series: str | None = None,
         color: str | None = None,
-        palette: Mapping[Any, str] | Sequence[str] | None = None,
+        palette: PaletteName | Mapping[Any, str] | Sequence[str] | None = None,
         kind: ValuesKind = "line",
         scale: ValuesScale = "lane",
         ylim: tuple[float, float] | Mapping[Any, tuple[float, float]] | None = None,
@@ -817,7 +820,8 @@ class Timeline:
             series: A column that splits a lane into several lines (p50 and p99, a host).
             color: One color, or a column to color the lines by; by default by ``series``
                 (one color per series), else the theme's.
-            palette: Colors for the series: in order, or a dict of series → color.
+            palette: Colors for the series: a palette's name, in order, or a dict of series →
+                color.
             kind: ``"line"``, ``"area"`` (filled below the line) or ``"step"`` (each value
                 holds until the next sample: gauges, counters).
             scale: ``"lane"``: each lane from its own lowest to highest value; ``"shared"``:
@@ -870,7 +874,7 @@ class Timeline:
         color: str | None = None,
         colormap: str | Sequence[str] | None = None,
         clim: Clim | None = None,
-        palette: Mapping[Any, str] | Sequence[str] | None = None,
+        palette: PaletteName | Mapping[Any, str] | Sequence[str] | None = None,
         opacity: float = 1.0,
         text: str | None = None,
         tooltip: str | Sequence[str] | None = None,
@@ -914,7 +918,8 @@ class Timeline:
             color: A column (the service, the status) or one color.
             colormap: For numbers: a colormap name or a list of colors.
             clim: For numbers: color limits ``(low, high)``, or ``"robust"``.
-            palette: For categories: colors in order, or a dict of value → color.
+            palette: For categories: a palette's name, colors in order, or a dict of
+                value → color.
             opacity: 0 to 1.
             text: Written in each bar where it fits (a column or a template).
             tooltip: Columns shown when hovering a span.
