@@ -173,6 +173,7 @@ function render({ model, el }: { model: AnyModel; el: HTMLElement }): () => void
       model.save_changes();
     },
     onView: (range, lanes, open) => send(model, { type: "view", range, lanes, open }),
+    onPoint: (point) => send(model, { ...point, type: "point", kind: point.type }),
     onFigure: (request) => ask(model, s, { type: "figure", ...request }, [], FIGURE_TIMEOUT_MS).then((msg) => msg.svg as string),
     onSaveImage: async (name, request, png) =>
       ask(model, s, { type: "save-image", name, ...request }, png ? [await png.arrayBuffer()] : [], FIGURE_TIMEOUT_MS).then((msg) => msg.path as string),
@@ -252,6 +253,7 @@ function render({ model, el }: { model: AnyModel; el: HTMLElement }): () => void
   const onSummary = () => view.setSummary((model.get("_summary") ?? []) as LayerSummary[]);
   const onHover = () => view.setHover(Boolean(model.get("hover")));
   const onAnimate = () => view.setAnimate(model.get("animate") !== false);
+  const onListen = () => (view.listen = new Set((model.get("_listen") ?? []) as string[]));
   const onHidden = () => view.setHidden((model.get("hidden") ?? {}) as Record<string, string[]>);
   const onShown = () => view.setShown((model.get("shown") ?? {}) as Record<string, [number, number]>);
   const onLegend = () => view.setLegend(legendSetting(model.get("legend")));
@@ -292,6 +294,7 @@ function render({ model, el }: { model: AnyModel; el: HTMLElement }): () => void
     ["change:hover", onHover],
     ["change:animate", onAnimate],
     ["change:hidden", onHidden],
+    ["change:_listen", onListen],
     ["change:shown", onShown],
     ["change:legend", onLegend],
     ["change:legend_counts", onLegendCounts],
@@ -315,6 +318,7 @@ function render({ model, el }: { model: AnyModel; el: HTMLElement }): () => void
   onLegendCounts();
   onHidden();
   onShown();
+  onListen();
   onLegend();
   onToolbar();
   onMode();

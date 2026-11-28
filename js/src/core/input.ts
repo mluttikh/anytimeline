@@ -445,6 +445,7 @@ export function click(view: TimelineView, p: { x: number; y: number }, e: MouseE
   }
   const selecting = view.selectionMode !== "none";
   const hit = picking.pick(view, p.x, p.y);
+  if (view.tool !== "zoom") view.reportPoint("click", hit, e, p); // Timeline.on_click
   // a bin of a layer sent as levels: a bin of one event is that event; selecting another
   // selects the events in it
   const bins = hit?.bin ? view.layers[hit.layer]?.detail?.shown : null;

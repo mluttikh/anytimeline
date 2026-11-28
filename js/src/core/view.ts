@@ -45,11 +45,25 @@ export type { Gesture, SelectMode } from "./common";
 export { findGaps } from "./common";
 export type { Tool } from "./toolbar";
 
+/** A click or a hover as Python hears of it: the mark (`layer` null: none; `index` −1: a bin
+ * of many or merged bars), the time under the pointer in the spec's ticks (null on the Order
+ * scale), the lane under it (−1: none) and the keys held. */
+export interface Pointed {
+  type: "click" | "hover";
+  layer: string | null;
+  index: number;
+  at: number | null;
+  lane: number;
+  keys: string[];
+}
+
 export interface ViewCallbacks {
   onGesture?: (g: Gesture) => void;
   /** The time range in sight, the names of the lanes in sight (top to bottom), and per lane
    * of the tree whether it is open (1) or folded (0). */
   onView?: (range: [number, number], lanes: string[], open: number[]) => void;
+  /** A click in the plot, or the mark under the pointer changed (Python listens: `listen`). */
+  onPoint?: (p: Pointed) => void;
   /** Python draws an SVG of what the plot shows (the Export menu); without, PNG only. */
   onFigure?: (request: FigureRequest) => Promise<string>;
   /** Python writes a picture next to the notebook: the PNG given, or an SVG it draws for
@@ -112,6 +126,8 @@ let describedIds = 0;
 
 /** How long Python waits to hear of hidden categories after a click (a double-click is three). */
 const HIDDEN_SEND_MS = 300;
+/** Hovers reach Python at most this often (ms). */
+const POINT_MS = 50;
 
 /** Where the legend goes (Timeline.legend, when shown). */
 export type LegendPlace = "auto" | "right" | "top" | "bottom";
@@ -1374,6 +1390,47 @@ export class TimelineView implements DetailView {
       l.draw.x.version = this.baseVersion * 1000 + 1;
     }
     for (const b of this.bars) b.rebase(this.base, this.xscale === "order", this.baseVersion * 1000 + 1);
+  }
+
+  /** What Python listens for (Timeline.on_click, on_hover): "click", "hover". */
+  listen = new Set<string>();
+  private pointSent = "";
+  private pointNext: Pointed | null = null;
+  private pointTimer: ReturnType<typeof setTimeout> | undefined;
+
+  /** Tell Python of a click (any, in the plot) or of the mark under the pointer (`h`; null:
+   * none), when it listens. Hovers: when the mark changes, at most one per POINT_MS (the
+   * last one always reaches it). */
+  reportPoint(type: "click" | "hover", h: Hit | null, e?: MouseEvent, where?: { x: number; y: number }): void {
+    if (!this.listen.has(type) || !this.callbacks.onPoint || !this.spec) return;
+    const mark = h ? picking.markOf(this, h) : null;
+    const p = where ?? this.pointer;
+    const plot = this.plot();
+    const at = p && this.xscale === "time" && this.spec.time.kind !== "order" ? this.camera.fromPx(p.x - plot.x) + this.base : null;
+    const lane = p ? folding.laneAtY(this, p.y) : -1;
+    const keys = e ? (["shift", "alt", "ctrl", "meta"] as const).filter((k) => e[`${k}Key`]) : [];
+    const point: Pointed = { type, layer: mark?.layer ?? null, index: mark?.index ?? -1, at, lane, keys };
+    if (type === "click") {
+      this.callbacks.onPoint(point);
+      return;
+    }
+    const key = `${point.layer}:${point.index}`;
+    if (this.pointTimer !== undefined) {
+      this.pointNext = key === this.pointSent ? null : point;
+      return;
+    }
+    if (key === this.pointSent) return;
+    const send = (q: Pointed) => {
+      this.pointSent = `${q.layer}:${q.index}`;
+      this.callbacks.onPoint?.(q);
+      this.pointTimer = setTimeout(() => {
+        this.pointTimer = undefined;
+        const next = this.pointNext;
+        this.pointNext = null;
+        if (next && `${next.layer}:${next.index}` !== this.pointSent) send(next);
+      }, POINT_MS);
+    };
+    send(point);
   }
 
   reportView(): void {

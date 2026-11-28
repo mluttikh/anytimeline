@@ -24,6 +24,9 @@ it (``Timeline._set(..., shown=True)``).
   bin holds.
 * ``{"type": "view", "range", "lanes", "open"}`` reports the visible time range, the lanes
   in sight and which lanes of the tree are open (debounced), for ``plot.view`` and pictures.
+* ``{"type": "point", "kind", "layer", "index", "at", "lane", "keys"}`` reports a click
+  or the mark under the pointer (``kind``: ``"click"``, ``"hover"``) while Python listens
+  for it (the synced ``_listen``), for ``on_click`` and ``on_hover``.
 * ``{"type": "perf", "update"}`` reports the renderer and timings (``plot.dev.perf``); not a
   synced trait, so in marimo timings re-run no cells. ``{"type": "benchmark"}`` asks for a
   benchmark, whose result comes back as perf.
@@ -110,6 +113,7 @@ class TimelineWidget(anywidget.AnyWidget):
     _notes = traitlets.Dict().tag(sync=True)
     _zoom = traitlets.Dict().tag(sync=True)
     _link = traitlets.Dict().tag(sync=True)
+    _listen = traitlets.List().tag(sync=True)
 
     def __init__(self, plot: Timeline, state: dict[str, Any]) -> None:
         self._plot = plot
@@ -193,6 +197,8 @@ class TimelineWidget(anywidget.AnyWidget):
                 self.send({"type": "notice", "text": f"Not kept: {err}"})
         elif kind == "view":
             plot._shown(content)
+        elif kind == "point":
+            plot._pointed(content)
         elif kind == "image":
             plot._receive_image(content, buffers)
         elif kind == "perf":

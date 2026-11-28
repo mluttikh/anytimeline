@@ -15,7 +15,7 @@ import weakref
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from os import PathLike
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal, Self, get_args
+from typing import TYPE_CHECKING, Any, Literal, Self, TypeVar, get_args
 
 import numpy as np
 
@@ -89,7 +89,7 @@ from anytimeline.types import (
     ValuesScale,
     XScale,
 )
-from anytimeline.view import View
+from anytimeline.view import PointerEvent, View
 
 if TYPE_CHECKING:
     from anytimeline.widget import TimelineWidget
@@ -113,7 +113,10 @@ its bins (all of them once zoomed in to its events)."""
 
 _LAYOUT = ("timezone", "lane_order", "sort", "group_order", "align", "lane_names")
 """Settings that change how the layers are laid out: the plot is laid out again."""
-_NOT_COPIED = ("_widget", "_watchers", "_select_handlers", "_snapshot_paths")
+_F = TypeVar("_F", bound=Callable[..., Any])
+"""A callback (on_select, on_click, on_hover, on_view return it: decorators)."""
+
+_NOT_COPIED = ("_widget", "_watchers", "_handlers", "_snapshot_paths")
 """What a pickled or copied plot leaves out (``__getstate__``)."""
 
 
@@ -379,6 +382,8 @@ class Timeline:
     _zoom: dict[str, Any] = setting({})
     _link: dict[str, Any] = setting({})
     """The group of linked plots: ``{"group": id, "align": "time" | "start"}``, or empty."""
+    _listen: list[str] = setting([])
+    """What the browser tells Python of: ``"click"`` and ``"hover"`` (on_click, on_hover)."""
 
     # removed in 0.5.0: one list of notes; a marker is an annotation across all lanes
     markers = gone("Timeline.markers", "plot.notes (a marker: an Annotation at one time)")
@@ -481,7 +486,8 @@ class Timeline:
         self._snapshot_paths: dict[str, Path] = {}
         self._widget: TimelineWidget | None = None
         self._watchers: dict[str, list[Callable[[dict[str, Any]], None]]] = {}
-        self._select_handlers: list[Callable[[dict[str, list[int]]], Any]] = []
+        self._handlers: dict[str, list[Callable[[Any], Any]]] = _no_handlers()
+        """The callbacks: on_select, on_click, on_hover and on_view's."""
         for name, value in given.items():
             self._settings[name] = self._checked(name, value)
         self._update_spec()
@@ -573,7 +579,7 @@ class Timeline:
     # and its callbacks (on_select); shown, a copy makes a widget of its own
     def __getstate__(self) -> dict[str, Any]:
         state = {k: v for k, v in self.__dict__.items() if k not in _NOT_COPIED}
-        state["_settings"] = {**self._settings, "_link": {}, "_pick": {}}
+        state["_settings"] = {**self._settings, "_link": {}, "_pick": {}, "_listen": []}
         state["_view_shown"] = None
         state["_folds_shown"] = None
         state["_window_buffers"], state["_windows"], state["_page"] = {}, [], None
@@ -583,7 +589,7 @@ class Timeline:
         self.__dict__.update(state)
         self._widget = None
         self._watchers = {}
-        self._select_handlers = []
+        self._handlers = _no_handlers()
         self._snapshot_paths = {}
         self.__dict__.setdefault("_calls", {})  # pickled by 0.5
         self._calling = 0
@@ -1622,6 +1628,7 @@ class Timeline:
         if not (isinstance(r, list) and len(r) == 2):
             return
         lanes = content.get("lanes")
+        was = self._view_shown
         self._view_shown = {
             "range": (float(r[0]), float(r[1])),
             "lanes": [str(n) for n in lanes] if isinstance(lanes, list) else None,
@@ -1629,6 +1636,8 @@ class Timeline:
         folds = content.get("open")
         if isinstance(folds, list):
             self._folds_shown = [bool(o) for o in folds]
+        if self._handlers["view"] and self._view_shown != was:
+            _call_each(self._handlers["view"], self.view)
 
     @property
     def dev(self) -> Dev:
@@ -2405,23 +2414,111 @@ class Timeline:
                 self.selection = was
             finally:
                 self._undoing = False
-            _call_each(self._select_handlers, self.selection)
+            _call_each(self._handlers["select"], self.selection)
             return True
         return False
 
-    def on_select(
-        self, callback: Callable[[dict[str, list[int]]], Any], *, remove: bool = False
-    ) -> None:
+    def on_select(self, callback: _F, *, remove: bool = False) -> _F:
         """Call ``callback(selection)`` after every change of the selection made in the plot.
 
         Pass ``remove=True`` to unregister it. A callback is registered once, however often
         it is passed. One that raises does not stop the others; its error shows in the
-        notebook (else in the ``anytimeline`` log).
+        notebook (else in the ``anytimeline`` log). Returns the callback, so it can be used
+        as a decorator, as the other ``on_`` methods can.
         """
+        return self._register("select", callback, remove)
+
+    def on_click(self, callback: _F, *, remove: bool = False) -> _F:
+        """Call ``callback(event)`` on every click in the plot: a
+        [`PointerEvent`][anytimeline.PointerEvent] with the mark clicked (its layer, its
+        table row and the row's values; none on empty space), the time and the lane under
+        the pointer, and the keys held.
+
+        ```python
+        @plot.on_click
+        def show(event):
+            if event.row is not None:
+                details.value = event.data
+        ```
+
+        Clicks with the Pan and Select tools count; what a click does in the plot (select
+        with Select, or with Shift in Pan) is not changed. A click reaches Python only
+        while a callback is registered, and only from a plot connected to Python (not a
+        saved page). Registered once however often passed; ``remove=True`` unregisters it;
+        returns the callback (a decorator).
+        """
+        return self._register("click", callback, remove)
+
+    def on_hover(self, callback: _F, *, remove: bool = False) -> _F:
+        """Call ``callback(event)`` when the mark under the pointer changes: a
+        [`PointerEvent`][anytimeline.PointerEvent] with the mark, or with ``layer=None``
+        when the pointer has left it. At most 20 a second; the last one always arrives.
+
+        Hovers reach Python only while a callback is registered, and only from a plot
+        connected to Python. Registered once however often passed; ``remove=True``
+        unregisters it; returns the callback (a decorator).
+        """
+        return self._register("hover", callback, remove)
+
+    def on_view(self, callback: _F, *, remove: bool = False) -> _F:
+        """Call ``callback(view)`` when what the plot shows changes (zooming, panning,
+        scrolling, folding), once it settles: the [`View`][anytimeline.View] that
+        [`view`][anytimeline.Timeline.view] reads.
+
+        ```python
+        plot.on_view(lambda view: other.zoom_to(view.start, view.end))
+        ```
+
+        (To keep plots in step, [`link`][anytimeline.Timeline.link] does it in the browser,
+        without a round trip.) Registered once however often passed; ``remove=True``
+        unregisters it; returns the callback (a decorator).
+        """
+        return self._register("view", callback, remove)
+
+    def _register(self, kind: str, callback: _F, remove: bool) -> _F:
+        if not callable(callback):
+            raise TypeError(f"on_{kind} takes a function, got {callback!r}")
+        handlers = self._handlers[kind]
         if remove:
-            self._select_handlers = [f for f in self._select_handlers if f != callback]
-        elif callback not in self._select_handlers:
-            self._select_handlers = [*self._select_handlers, callback]
+            self._handlers[kind] = [f for f in handlers if f != callback]
+        elif callback not in handlers:
+            self._handlers[kind] = [*handlers, callback]
+        listen = [k for k in ("click", "hover") if self._handlers[k]]
+        if listen != self._listen:
+            self._listen = listen
+        return callback
+
+    def _pointed(self, content: Mapping[str, Any]) -> None:
+        """A click or a hover in the browser (``{"type": "point"}``): the callbacks'."""
+        kind = content.get("kind")
+        if kind not in ("click", "hover") or not self._handlers[kind]:
+            return
+        name = content.get("layer")
+        rec = self._layers.get(name) if isinstance(name, str) else None
+        row = None
+        if rec is not None:
+            index = int(content.get("index", -1))
+            if 0 <= index < len(rec.perm):
+                row = int(rec.rows[rec.perm[index]])
+        at = content.get("at")
+        time = None
+        if isinstance(at, int | float) and not isinstance(at, bool):
+            time = self._base.to_value(float(at)) if self._base is not None else float(at)
+        names = self._spec.get("lanes", {}).get("names", [])
+        lane = content.get("lane")
+        keys = content.get("keys") or []
+        event = PointerEvent(
+            kind,
+            layer=rec.name if rec is not None else None,
+            row=row,
+            data=tables.row(self._tables[rec.name], row)
+            if rec is not None and row is not None
+            else None,
+            time=time,
+            lane=str(names[lane]) if isinstance(lane, int) and 0 <= lane < len(names) else None,
+            keys=tuple(str(k) for k in keys if k in ("shift", "alt", "ctrl", "meta")),
+        )
+        _call_each(self._handlers[kind], event)
 
     @validates("selection")
     def _valid_selection(self, value: dict[str, Any], name: str) -> dict[str, list[int]]:
@@ -2554,7 +2651,7 @@ class Timeline:
         selection = {k: sorted(v) for k, v in new.items() if v}
         if selection != self.selection:
             self.selection = selection
-            _call_each(self._select_handlers, self.selection)
+            _call_each(self._handlers["select"], self.selection)
 
     def _resolve(self, pick: Mapping[str, Any]) -> dict[str, set[int]] | None:
         """Table rows per layer that a click or a box picks."""
@@ -2642,6 +2739,10 @@ def _write_new(path: Path, data: bytes) -> Path:
             target = path.with_name(f"{path.stem}-{n}{path.suffix}")
 
 
+def _no_handlers() -> dict[str, list[Callable[[Any], Any]]]:
+    return {"select": [], "click": [], "hover": [], "view": []}
+
+
 def _call_each(callbacks: Sequence[Callable[[Any], Any]], value: Any) -> None:
     """Call each callback with ``value``. One that raises does not stop the others: they
     run from a browser message, where a raised error would reach no one, so its traceback
@@ -2656,7 +2757,7 @@ def _call_each(callbacks: Sequence[Callable[[Any], Any]], value: Any) -> None:
             if shell is not None:
                 shell.showtraceback()
             else:
-                logging.getLogger("anytimeline").exception("an on_select callback failed")
+                logging.getLogger("anytimeline").exception("a callback failed")
 
 
 def _arguments(arguments: Mapping[str, Any]) -> list[Any]:
