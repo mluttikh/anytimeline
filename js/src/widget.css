@@ -645,6 +645,43 @@ body.vscode-high-contrast:not(.vscode-high-contrast-light) .atl-root,
   justify-content: space-between;
   color: var(--atl-muted);
 }
+.atl-legend-ramp {
+  width: 120px;
+}
+/* a category's count (legend_counts) */
+.atl-legend-count {
+  color: var(--atl-muted);
+  font-variant-numeric: tabular-nums;
+  margin-left: 2px;
+}
+/* a band above or below the plot (legend="top" / "bottom", or a narrow plot): its entries
+   in a row that wraps, a layer's blocks one after another */
+.atl-legend.atl-legend-band {
+  position: static;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 12px;
+  max-height: none;
+  overflow: visible;
+  padding: 2px 10px 4px;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+}
+.atl-legend-band .atl-legend-block {
+  display: contents;
+}
+.atl-legend-band .atl-legend-block + .atl-legend-block > :first-child,
+.atl-legend-band .atl-legend-layer ~ .atl-legend-layer {
+  margin-left: 10px;
+}
+.atl-legend-band .atl-legend-title {
+  margin-bottom: 0;
+}
+.atl-legend-band .atl-legend-layer {
+  margin-top: 0;
+}
 
 /* the selection in numbers (Timeline.summary), bottom right over the plot */
 .atl-summary {

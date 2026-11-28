@@ -6,6 +6,11 @@ import type { Focus, Hidden } from "./hiding";
 import type { LayerSpec } from "./types";
 import { tracePath } from "./renderers/symbols";
 
+/** Timeline.legend as the view takes it: true (where it fits), false, or a place. */
+export function legendSetting(value: unknown): boolean | "right" | "top" | "bottom" {
+  return value === "right" || value === "top" || value === "bottom" ? value : value !== false;
+}
+
 /** The most items a block of the legend lists. */
 export const MAX_ITEMS = 16;
 
@@ -120,10 +125,20 @@ function hideable(row: HTMLElement, title: string, label: string, hidden: boolea
   });
 }
 
+/** How the legend is built: its entries as controls (`act`: a click hides, `hover`: focus
+ * dims), what is hidden, and whether categories show their counts. */
+export interface LegendOptions {
+  act?: LegendAct;
+  hover?: LegendHover;
+  hidden?: Hidden;
+  counts?: boolean;
+}
+
 /** The legend of the layers, in the theme's colors (`tint`: its accent, and its background's
- * step of the default palette); `act`: categories can be hidden (Python is there to draw
- * the plot again). */
-export function buildLegend(layers: LayerSpec[], tint: Tint, act?: LegendAct, hidden: Hidden = {}, hover?: LegendHover): HTMLElement | null {
+ * step of the default palette). As a column right of the plot or a band above or below it,
+ * which the view sets with a class (`atl-legend-column`, `atl-legend-band`). */
+export function buildLegend(layers: LayerSpec[], tint: Tint, opts: LegendOptions = {}): HTMLElement | null {
+  const { act, hover, hidden = {}, counts = false } = opts;
   const root = el("div", "atl-legend");
   let any = false;
   for (const layer of layers) {
@@ -139,6 +154,7 @@ export function buildLegend(layers: LayerSpec[], tint: Tint, act?: LegendAct, hi
         const c = stepped(item.color, layer.color.steps, tint.dark);
         const icon = symbol ? symbolIcon(symbol, c) : layer.type === "values" ? lineIcon(c) : barIcon(c);
         row.append(icon, el("span", "", item.label));
+        if (counts && item.count !== undefined) row.append(el("span", "atl-legend-count", fmtNumber(item.count)));
         if (act && color.hideable) hideable(row, color.title, item.label, off.has(item.label), act, hover);
         block.append(row);
       }
@@ -147,11 +163,14 @@ export function buildLegend(layers: LayerSpec[], tint: Tint, act?: LegendAct, hi
     } else if (color?.kind === "continuous") {
       const block = el("div", "atl-legend-block");
       if (color.title) block.append(el("div", "atl-legend-title", color.title));
+      // the bar with its ends under it: one piece (in a band, one entry)
+      const ramp = el("div", "atl-legend-ramp");
       const bar = el("div", "atl-legend-bar");
       bar.style.background = `linear-gradient(to right, ${color.colors.join(", ")})`;
       const ends = el("div", "atl-legend-ends");
       ends.append(el("span", "", fmtNumber(color.clim[0], 3)), el("span", "", fmtNumber(color.clim[1], 3)));
-      block.append(bar, ends);
+      ramp.append(bar, ends);
+      block.append(ramp);
       blocks.push(block);
     }
     if (layer.type !== "events") {

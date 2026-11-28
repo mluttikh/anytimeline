@@ -106,6 +106,23 @@ shown when a notebook is behind it. In a saved page, zoomed out, a bin is left o
 every category in it is hidden; one that mixes hidden and shown categories is still drawn
 whole.
 
+## Place the legend
+
+The legend goes right of the plot when that leaves the plot at least 360 px wide, and in a
+band above it otherwise, so on a narrow plot it never covers marks. Choose its place with
+`legend=`: `"right"`, `"top"` or `"bottom"` (a band under the plot), or `False` for none.
+A band does not take the plot's height: the plot grows by it, as it does for a caption
+(within `height=`, the lanes give it the room). The key `l` and the ⋯ menu hide the legend
+and show it again in its place.
+
+`legend_counts=True` writes each category's count beside its entry:
+
+```python
+plot = Timeline(legend="bottom", legend_counts=True)
+```
+
+Pictures (`to_svg`, `save_image`) place the legend as the plot does.
+
 ## Symbols
 
 `symbol=` takes a category column, or one symbol name. A column gets the symbols in this

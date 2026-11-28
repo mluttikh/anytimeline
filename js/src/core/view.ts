@@ -67,8 +67,8 @@ export interface ViewCallbacks {
   renderer?: RendererPreference;
   /** The user switched the tool (toolbar or key). */
   onTool?: (tool: Tool) => void;
-  /** The user showed or hid the legend. */
-  onLegend?: (on: boolean) => void;
+  /** The user showed (true, or its place) or hid (false) the legend. */
+  onLegend?: (on: boolean | LegendPlace) => void;
   /** The user changed the text size (px). */
   onFontSize?: (px: number) => void;
   /** The user changed the mark size (a factor of the layers' own). */
@@ -110,6 +110,9 @@ let describedIds = 0;
 
 /** How long Python waits to hear of hidden categories after a click (a double-click is three). */
 const HIDDEN_SEND_MS = 300;
+
+/** Where the legend goes (Timeline.legend, when shown). */
+export type LegendPlace = "auto" | "right" | "top" | "bottom";
 
 export class TimelineView implements DetailView {
   readonly root: HTMLDivElement;
@@ -221,6 +224,13 @@ export class TimelineView implements DetailView {
   hoverEnabled = true;
   selectionMode = "multiple";
   private showLegend = true;
+  /** Where the legend goes (Timeline.legend): "auto" is right of the plot when it leaves the
+   * plot room, else above it. */
+  private legendPlace: LegendPlace = "auto";
+  /** Where it went in the last layout. */
+  private legendWhere: "right" | "top" | "bottom" | null = null;
+  /** Categories show their counts (Timeline.legend_counts). */
+  private legendCounts = false;
   theme: Theme;
   private frameRequested = false;
   private viewTimer: ReturnType<typeof setTimeout> | undefined;
@@ -521,11 +531,23 @@ export class TimelineView implements DetailView {
     this.updateToolbar();
   }
 
-  setLegend(on: boolean): void {
-    this.showLegend = on;
-    if (this.legendEl) this.legendEl.style.display = on ? "" : "none";
+  /** Show the legend (true: where it fits), in a place, or not (false: it keeps its place,
+   * for when it is shown again). */
+  setLegend(on: boolean | LegendPlace): void {
+    this.showLegend = on !== false;
+    if (typeof on === "string") this.legendPlace = on;
+    else if (on) this.legendPlace = "auto";
+    if (this.legendEl) this.legendEl.style.display = this.showLegend ? "" : "none";
     this.layout();
     this.updateToolbar();
+  }
+
+  /** Categories show their counts beside them (Timeline.legend_counts). */
+  setLegendCounts(on: boolean): void {
+    if (on === this.legendCounts) return;
+    this.legendCounts = on;
+    this.rebuildLegend();
+    this.layout();
   }
 
   /** The size of all text in the plot (CSS px): canvas text, header, legend, tooltip. */
@@ -1005,14 +1027,20 @@ export class TimelineView implements DetailView {
     const act = (title: string, label: string, how: "toggle" | "only") => this.hideCategory(title, label, how);
     this.legendFocus = null; // (its entry is gone)
     this.applyFocus();
-    this.legendEl = this.spec ? buildLegend(this.spec.layers, this.theme, act, this.hidden, (f) => this.focusCategory(f)) : null;
+    const opts = { act, hidden: this.hidden, hover: (f: Focus | null) => this.focusCategory(f), counts: this.legendCounts };
+    this.legendEl = this.spec ? buildLegend(this.spec.layers, this.theme, opts) : null;
     if (!this.legendEl) {
       old?.remove();
+      this.legendWhere = null;
       return;
     }
     this.legendEl.style.display = this.showLegend ? "" : "none";
-    if (old?.parentNode) old.replaceWith(this.legendEl);
-    else this.stage.append(this.legendEl);
+    if (old?.parentNode) {
+      // where the old one was, as it was (a column, or a band)
+      this.legendEl.className = old.className;
+      this.legendEl.style.top = old.style.top;
+      old.replaceWith(this.legendEl);
+    } else this.stage.append(this.legendEl);
   }
 
   private makeLayer(data: EventsData, index: Uint32Array | null = null): Layer {
@@ -1333,8 +1361,13 @@ export class TimelineView implements DetailView {
   layout(dpr = window.devicePixelRatio || 1): void {
     const width = Math.max(120, Math.round(this.root.clientWidth || this.host.clientWidth || 600));
     const lanes = this.laneAt.length || 1;
-    // the header (title, counts, toolbar, subtitle) and the caption take from a set height
-    const headerH = (this.header.offsetHeight || 30) + (this.captionEl.hidden ? 0 : this.captionEl.offsetHeight);
+    // the legend's place first: a band above or below the stage takes from its height
+    this.width = width;
+    this.gutter = this.measureGutter();
+    this.placeLegend();
+    // the header (title, counts, toolbar, subtitle), the caption and a legend's band take
+    // from a set height
+    const headerH = (this.header.offsetHeight || 30) + (this.captionEl.hidden ? 0 : this.captionEl.offsetHeight) + this.legendBand("top") + this.legendBand("bottom");
     const bands = this.measureBands.head + this.measureBands.foot;
     const auto = this.axisH + bands + PAD_BOTTOM + Math.min(560, Math.max(80, this.autoRows * AUTO_LANE));
     const full = this.isFullscreen();
@@ -1358,8 +1391,6 @@ export class TimelineView implements DetailView {
       this.renderer.canvas.style.height = `${stageH}px`;
       this.renderer.resize(width, stageH, dpr);
     }
-    this.gutter = this.measureGutter();
-    this.placeLegend();
     this.placeSummary();
     this.shareSizes();
     const plot = this.plot();
@@ -1516,16 +1547,37 @@ export class TimelineView implements DetailView {
     }
   }
 
-  /** The legend in a column right of the plot when there is room, else over the plot. */
+  /** The legend where Timeline.legend puts it: in a column right of the plot ("right", or
+   * "auto" when that leaves the plot 360 px), else in a band above it ("top", or "auto") or
+   * below it ("bottom"). A band is outside the stage, as the title and caption are. */
   private placeLegend(): void {
     const legend = this.legendEl;
     this.padRight = PAD_RIGHT;
+    this.legendWhere = null;
     if (!legend || !this.showLegend) return;
-    const w = legend.offsetWidth;
-    const column = this.width - this.gutter - w - 24 >= 360;
-    legend.classList.toggle("atl-legend-column", column);
-    legend.style.top = `${this.axisH}px`;
-    if (column) this.padRight = w + 20;
+    const w = this.legendColumnWidth(legend);
+    const room = this.width - this.gutter - w - 24 >= 360;
+    const where = this.legendPlace === "auto" ? (room ? "right" : "top") : this.legendPlace;
+    this.legendWhere = where;
+    legend.classList.toggle("atl-legend-column", where === "right");
+    legend.classList.toggle("atl-legend-band", where !== "right");
+    if (where === "right") {
+      legend.style.top = `${this.axisH}px`;
+      if (legend.parentNode !== this.stage) this.stage.append(legend);
+      this.padRight = w + 20;
+      return;
+    }
+    legend.style.top = "";
+    const before = where === "top" ? this.stage : this.captionEl;
+    if (legend.nextSibling !== before) this.root.insertBefore(legend, before);
+  }
+
+  /** The legend's width as a column: as it is, or (in a band) its widest entry and padding. */
+  private legendColumnWidth(legend: HTMLElement): number {
+    if (!legend.classList.contains("atl-legend-band")) return legend.offsetWidth;
+    let w = 0;
+    for (const e of legend.querySelectorAll<HTMLElement>(".atl-legend-row, .atl-legend-title, .atl-legend-layer, .atl-legend-more, .atl-legend-ramp")) w = Math.max(w, e.offsetWidth);
+    return Math.ceil(w) + 18; // padding and border
   }
 
   private measureGutter(): number {
@@ -1804,8 +1856,14 @@ export class TimelineView implements DetailView {
   }
 
   toggleLegend(): void {
-    this.setLegend(!this.showLegend);
-    this.callbacks.onLegend?.(this.showLegend);
+    this.setLegend(this.showLegend ? false : this.legendPlace);
+    const place = this.legendPlace === "auto" ? true : this.legendPlace;
+    this.callbacks.onLegend?.(this.showLegend ? place : false);
+  }
+
+  /** The height of the legend's band above or below the stage (0: it is not there). */
+  legendBand(where: "top" | "bottom"): number {
+    return this.showLegend && this.legendEl && this.legendWhere === where ? this.legendEl.offsetHeight : 0;
   }
 
   /**
@@ -1819,14 +1877,19 @@ export class TimelineView implements DetailView {
     const caption = this.captionEl.textContent ?? "";
     const [tH, sH, cH] = bands(this.fs, title, subtitle, caption);
     const titleH = tH + sH; // the stage goes under the title and subtitle
+    // and a legend in a band above or below it (legend="top" / "bottom")
+    const above = this.legendBand("top");
+    const below = this.legendBand("bottom");
+    const stageY = titleH + above;
+    const totalH = this.height + titleH + above + below + cH;
     const scale = Math.max(2, this.dpr);
     const out = document.createElement("canvas");
     out.width = Math.round(this.width * scale);
-    out.height = Math.round((this.height + titleH + cH) * scale);
+    out.height = Math.round(totalH * scale);
     const ctx = out.getContext("2d")!;
     ctx.scale(scale, scale);
     ctx.fillStyle = this.theme.bg;
-    ctx.fillRect(0, 0, this.width, this.height + titleH + cH);
+    ctx.fillRect(0, 0, this.width, totalH);
     ctx.textBaseline = "middle";
     if (title) {
       ctx.font = `600 ${this.fs + 2}px ${fontFamily}`;
@@ -1839,7 +1902,7 @@ export class TimelineView implements DetailView {
       ctx.fillText(fit(ctx, text, this.width - 20), 10, y); // one line, cut with … (as in SVG)
     };
     if (subtitle) line(subtitle, this.fs, tH + sH / 2 + (title ? 0 : 2));
-    if (caption) line(caption, Math.max(6, this.fs - 1), titleH + this.height + cH / 2);
+    if (caption) line(caption, Math.max(6, this.fs - 1), stageY + this.height + below + cH / 2);
     // draw a frame without the hover ring, at the picture's resolution, and copy the canvases
     // in the same task: a WebGPU canvas can only be read in the task that drew it
     const hovered = this.hovered;
@@ -1849,7 +1912,7 @@ export class TimelineView implements DetailView {
     // WebGPU hands the frame's pixels back itself (its canvas cannot be copied everywhere)
     const pixels = this.renderer?.captureNext?.() ?? null;
     this.renderFrame();
-    ctx.drawImage(this.back, 0, titleH, this.width, this.height);
+    ctx.drawImage(this.back, 0, stageY, this.width, this.height);
     let front: HTMLCanvasElement = this.front;
     if (pixels || sharp) {
       // keep the front canvas as drawn, to go on top once the pixels are back, and before
@@ -1859,7 +1922,7 @@ export class TimelineView implements DetailView {
       front.height = this.front.height;
       front.getContext("2d")!.drawImage(this.front, 0, 0);
     }
-    if (!pixels && this.renderer) ctx.drawImage(this.renderer.canvas, 0, titleH, this.width, this.height);
+    if (!pixels && this.renderer) ctx.drawImage(this.renderer.canvas, 0, stageY, this.width, this.height);
     this.hovered = hovered;
     if (sharp) this.layout();
     if (pixels) {
@@ -1872,19 +1935,19 @@ export class TimelineView implements DetailView {
         gpu.width = img.width;
         gpu.height = img.height;
         gpu.getContext("2d")!.putImageData(img, 0, 0);
-        ctx.drawImage(gpu, 0, titleH, this.width, this.height);
+        ctx.drawImage(gpu, 0, stageY, this.width, this.height);
       } else if (this.renderer) {
         // draw the frame again and copy the canvas in the same task (best effort)
         this.hovered = null;
         if (sharp) this.layout(scale);
         this.renderFrame();
-        ctx.drawImage(this.renderer.canvas, 0, titleH, this.width, this.height);
+        ctx.drawImage(this.renderer.canvas, 0, stageY, this.width, this.height);
         this.hovered = hovered;
         if (sharp) this.layout();
       }
     }
-    ctx.drawImage(front, 0, titleH, this.width, this.height);
-    legend?.(ctx, titleH);
+    ctx.drawImage(front, 0, stageY, this.width, this.height);
+    legend?.(ctx, stageY);
     this.requestRender();
     return new Promise((resolve, reject) => out.toBlob((b) => (b ? resolve(b) : reject(new Error("no image"))), "image/png"));
   }
@@ -1894,7 +1957,7 @@ export class TimelineView implements DetailView {
     const [tH, sH, cH] = bands(this.fs, this.titleEl.textContent ?? "", this.subtitleEl.textContent ?? "", this.captionEl.textContent ?? "");
     return {
       width: Math.round(this.width),
-      height: Math.round(this.height + tH + sH + cH),
+      height: Math.round(this.height + tH + sH + cH + this.legendBand("top") + this.legendBand("bottom")),
       range: this.rangeInSight(),
       lanes: folding.lanesInSight(this),
       open: Array.from(this.open),

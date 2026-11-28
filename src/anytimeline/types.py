@@ -24,6 +24,7 @@ __all__ = [
     "EventOverlap",
     "Expand",
     "LaneSort",
+    "LegendPlace",
     "MeasureEnds",
     "MeasureExtend",
     "MeasureKind",
@@ -58,6 +59,8 @@ SelectionMode = Literal["multiple", "single"]
 """What a selection can hold; ``None``: nothing can be selected."""
 Display = Literal["widget", "html"]
 """How a notebook shows a plot: as a widget, connected to Python, or as a page."""
+LegendPlace = Literal["right", "top", "bottom"]
+"""Where the legend goes: a column right of the plot, or a band above or below it."""
 MeasurePlace = Literal["auto", "top", "middle", "bottom", "between", "header", "footer"]
 MeasureLabel = Literal["auto", "on", "above", "below", "start", "end", "hover"]
 MeasureEnds = Literal["arrows", "ticks", "dots", "none"]

@@ -8,6 +8,9 @@ All notable changes to anytimeline. The format follows
 
 ### Added
 
+- **The legend's place**: `legend="right" | "top" | "bottom"`; with `True` it goes above the
+  plot when the plot is too narrow for a column beside it, instead of over the marks.
+  `legend_counts=True` writes each category's count beside its entry. Pictures follow.
 - **Point at a legend entry to bring its category forward**: the marks of the other
   categories fade (their text, routes, links, lines and story boxes too) while the pointer
   or the keyboard's focus is on it.

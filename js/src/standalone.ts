@@ -7,7 +7,8 @@ import type { Notes } from "./core/notes";
 import type { LayerSummary } from "./core/summary";
 import type { DataSource, RendererPreference, SceneSpec, XScale } from "./core/types";
 import type { ToolbarShow } from "./core/toolbar";
-import { type Tool, TimelineView } from "./core/view";
+import { legendSetting } from "./core/legend";
+import { type LegendPlace, type Tool, TimelineView } from "./core/view";
 
 /** The data of one plot, as Timeline writes it (Python: _standalone_data). */
 interface Payload {
@@ -23,7 +24,9 @@ interface Payload {
   caption?: string;
   xscale: XScale;
   tool: Tool;
-  legend: boolean;
+  legend: boolean | LegendPlace;
+  /** Categories show their counts (Timeline.legend_counts). */
+  legend_counts?: boolean;
   /** Timeline.toolbar: shown, on hover, none, or some buttons. */
   toolbar?: ToolbarShow;
   hover: boolean;
@@ -93,7 +96,8 @@ async function show(host: HTMLElement, payload: Payload): Promise<TimelineView> 
   view.setHover(payload.hover !== false);
   view.setAnimate(payload.animate !== false);
   view.setHidden(payload.hidden ?? {});
-  view.setLegend(payload.legend !== false);
+  view.setLegendCounts(payload.legend_counts === true);
+  view.setLegend(legendSetting(payload.legend));
   view.setToolbar(payload.toolbar ?? true);
   view.setSelectionMode("none");
   view.setTool(payload.tool ?? "pan");
