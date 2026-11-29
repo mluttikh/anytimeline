@@ -86,6 +86,11 @@ All notable changes to anytimeline. The format follows
   view, rounded as far as it keeps its place; hidden categories; ranges shown; the
   selection; measures and notes; the tool and text size). `data=` names the tables.
 
+- **Zoom limits**: `Timeline(zoom_min="1min", zoom_max="6 h")` limits the time range the
+  view shows: zooming in and out stop there, and a range outside them keeps its middle.
+  Durations as measures take them, or numbers on a plot of numbers. On the Time scale, and
+  in pictures too.
+
 ### Fixed
 
 - A layer drawn again over the same data with other symbols, sizes, patterns or colors (a

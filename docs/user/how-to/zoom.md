@@ -70,6 +70,27 @@ plot.overview = False
 
 A plot without a set height grows by the strip; with `height=`, the lanes give it room.
 
+## How far the view zooms
+
+`zoom_min=` and `zoom_max=` limit the time range the view shows. Zooming in stops at
+`zoom_min`, and zooming out stops at `zoom_max`. Use them for a year of daily data that
+should not be read at the second, or a long recording that is only legible an hour at a
+time:
+
+```python
+plot = Timeline(zoom_min="1min", zoom_max="6 h")
+plot.zoom_max = None  # zoom out as far as you like again
+```
+
+- A limit is a duration, as measures take it (`"200ms"`, `"15min"`, `"1.5 h"`, `"7d"`, a
+  `timedelta` or `np.timedelta64`), or a number on a plot of numbers.
+- When the range asked for is outside them (Home, a view set from Python, a range dragged
+  on the overview strip), the view keeps its middle and grows or shrinks to the limit. With
+  `zoom_max` shorter than the data, Home shows the middle of the data, `zoom_max` long.
+- The limits hold on the Time scale. The Order scale has none: its places are events, not
+  time.
+- Pictures (`to_svg()`, `save_image()`) keep to them too.
+
 ## The scale
 
 `plot.xscale = "order"` switches to the Order scale, `"time"` back; the toolbar's

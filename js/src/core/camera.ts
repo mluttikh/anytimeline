@@ -11,6 +11,8 @@ export class TimeCamera {
   private minScale = 1e-300;
   private maxScale = 1e300;
   private extent: [number, number] = [0, 1];
+  /** The smallest and largest span the view may show (zoom_min, zoom_max), in units. */
+  private spans: [number, number] = [0, Infinity];
 
   /** The data's extent, as set (`setLimits`). */
   get limits(): [number, number] {
@@ -34,6 +36,20 @@ export class TimeCamera {
     const span = Math.max(extent[1] - extent[0], minUnitsPerPx * 10);
     this.maxScale = 1 / minUnitsPerPx;
     this.minScale = 1 / ((span * 50) / Math.max(1, this.width));
+  }
+
+  /** The smallest and largest span the view may show (null: no limit); the view keeps
+   * its center when it has to grow or shrink to them. */
+  setSpans(min: number | null, max: number | null): void {
+    this.spans = [min && min > 0 ? min : 0, max && max > 0 ? max : Infinity];
+    this.clamp();
+  }
+
+  /** The scales the view may take: its limits, and the spans'. */
+  private scales(): [number, number] {
+    const hi = Math.min(this.maxScale, this.spans[0] > 0 ? this.width / this.spans[0] : Infinity);
+    const lo = Math.min(hi, Math.max(this.minScale, this.width / this.spans[1]));
+    return [lo, hi];
   }
 
   setWidth(width: number): void {
@@ -75,7 +91,8 @@ export class TimeCamera {
   /** Zoom by `factor` (> 1 zooms in) keeping the position under `px` in place. */
   zoomAt(px: number, factor: number): void {
     const at = this.fromPx(px);
-    this.scale = Math.min(this.maxScale, Math.max(this.minScale, this.scale * factor));
+    const [lo, hi] = this.scales();
+    this.scale = Math.min(hi, Math.max(lo, this.scale * factor));
     this.left = at - px / this.scale;
     this.clamp();
   }
@@ -87,7 +104,13 @@ export class TimeCamera {
 
   /** Keep part of the data in view: the view may not leave the extent by more than 90%. */
   private clamp(): void {
-    this.scale = Math.min(this.maxScale, Math.max(this.minScale, this.scale));
+    const [lo0, hi0] = this.scales();
+    const scale = Math.min(hi0, Math.max(lo0, this.scale));
+    if (scale !== this.scale) {
+      const center = this.left + this.width / (2 * this.scale);
+      this.scale = scale;
+      this.left = center - this.width / (2 * scale);
+    }
     const span = this.span;
     const [a, b] = this.extent;
     const lo = a - span * 0.9;
