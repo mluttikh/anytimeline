@@ -341,3 +341,70 @@ def test_bars_text_goes_where_label_puts_it() -> None:
     assert texts(label="auto") == right  # whole, beside them
     with pytest.raises(ValueError, match="label must be one of"):
         texts(label="below")
+
+
+def test_bars_patterns_in_pictures() -> None:
+    """pattern=: lines or dots in the background's color over the bars, and in the legend."""
+    data = {
+        "s": [0.0, 5.0, 7.0, 2.0],
+        "e": [3.0, 9.0, 8.0, 6.0],
+        "lane": ["a", "b", "a", "c"],
+        "phase": ["plan", "build", "ship", "plan"],
+        "risk": ["low", "high", "low", "low"],
+    }
+
+    def strokes(svg: str) -> list[str]:
+        """The pattern's paths: stroked in the background's color, a little transparent."""
+        return re.findall(r'<path d="([^"]+)" fill="none" stroke="#ffffff" stroke-width="1.2"', svg)
+
+    plain = Timeline().intervals(data, start="s", end="e", lane="lane").to_svg(width=600)
+    assert strokes(plain) == []
+    one = Timeline().intervals(data, start="s", end="e", lane="lane", pattern="hatch")
+    hatched = strokes(one.to_svg(width=600))
+    assert len(hatched) == 1  # every bar's lines in one path
+    assert hatched[0].count("M") > 20
+    # by a column: the patterns in order, or as patterns= says; the legend shows them
+    svg = (
+        Timeline()
+        .intervals(data, start="s", end="e", lane="lane", pattern="risk", patterns={"high": "dots"})
+        .to_svg(width=600)
+    )
+    assert strokes(svg) == []  # "low" is solid, "high" dotted
+    dots = re.findall(r'<path d="(M[^"]+)" fill="#ffffff" fill-opacity="0.6"', svg)
+    assert dots
+    assert ">risk<" in svg
+    assert ">high<" in svg
+    # colored and patterned by the same column: one legend, each color's pattern beside it
+    svg = (
+        Timeline()
+        .intervals(data, start="s", end="e", lane="lane", color="phase", pattern="phase")
+        .to_svg(width=600)
+    )
+    assert svg.count(">phase<") == 1
+    # build solid, plan hatched, ship dotted: the bars' lines, and plan's in the legend
+    assert len(strokes(svg)) == 2
+    # states too
+    health = {"time": [0, 5, 9], "state": ["up", "down", "up"]}
+    svg = (
+        Timeline()
+        .states(health, pattern="state", patterns={"down": "crosshatch"})
+        .to_svg(width=600)
+    )
+    assert strokes(svg)
+    with pytest.raises(ValueError, match="neither a column nor a pattern"):
+        Timeline().intervals(data, start="s", end="e", lane="lane", pattern="stripes")
+    with pytest.raises(ValueError, match="unknown pattern 'stripes'"):
+        Timeline().intervals(
+            data, start="s", end="e", lane="lane", pattern="risk", patterns=["stripes"]
+        )
+
+
+def test_a_pattern_s_marks_stay_in_its_box() -> None:
+    for kind in (1, 2, 3):
+        lines, dots = image.pattern_marks(kind, 10.3, 20.7, 61.1, 38.2)
+        xs, ys = lines[0::2] + dots[0::2], lines[1::2] + dots[1::2]
+        assert xs
+        assert all(10.3 - 1e-9 <= x <= 61.1 + 1e-9 for x in xs)
+        assert all(20.7 - 1e-9 <= y <= 38.2 + 1e-9 for y in ys)
+    assert image.pattern_marks(0, 0, 0, 50, 20) == ([], [])
+    assert image.pattern_marks(1, 0, 0, 0, 20) == ([], [])

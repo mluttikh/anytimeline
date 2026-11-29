@@ -398,6 +398,87 @@
           ],
           "description": "A tree of bars (parent=), sent whole: each bar's parent (0xFFFFFFFF: a root)."
         },
+        "pattern": {
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "legend": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "items": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "label": {
+                                "type": "string"
+                              },
+                              "pattern": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "label",
+                              "pattern"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "title": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "items"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "names": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "value": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "values": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/definitions/BufferRef"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "values",
+                "value",
+                "names",
+                "legend"
+              ],
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Each bar's fill (pattern=): an index into `names` per bar, or one for all; and its legend. Not given: solid."
+        },
         "progress": {
           "anyOf": [
             {
@@ -1267,6 +1348,87 @@
             }
           ],
           "description": "A tree of bars (parent=), sent whole: each bar's parent (0xFFFFFFFF: a root)."
+        },
+        "pattern": {
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "legend": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "items": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "label": {
+                                "type": "string"
+                              },
+                              "pattern": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "label",
+                              "pattern"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "title": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "items"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "names": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "value": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "values": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/definitions/BufferRef"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "values",
+                "value",
+                "names",
+                "legend"
+              ],
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Each bar's fill (pattern=): an index into `names` per bar, or one for all; and its legend. Not given: solid."
         },
         "progress": {
           "anyOf": [

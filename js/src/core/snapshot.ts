@@ -34,7 +34,8 @@ export async function legendPainter(legend: HTMLElement, stage: HTMLElement): Pr
   for (const el of legend.querySelectorAll<HTMLElement | SVGSVGElement>("*")) {
     if (el instanceof SVGSVGElement) {
       const r = at(el);
-      const source = new XMLSerializer().serializeToString(el).replaceAll("var(--atl-muted)", muted);
+      // (an image of the icon knows no stylesheet: the theme's colors in it, by value)
+      const source = new XMLSerializer().serializeToString(el).replace(/var\((--atl-[a-z-]+)\)/g, (all, name: string) => (name === "--atl-muted" ? muted : getComputedStyle(legend).getPropertyValue(name).trim() || all));
       const img = new Image();
       images.push(
         new Promise((resolve) => {
