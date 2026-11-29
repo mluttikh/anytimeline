@@ -41,6 +41,7 @@ import * as rendering from "./rendering";
 import * as drawing from "./drawing";
 import * as overviewStrip from "./overview";
 import { closeCard, type CardAnswer, type CardState } from "./card";
+import { type Cursor, makeCursor, placeCursor } from "./cursor";
 import * as picking from "./picking";
 import * as input from "./input";
 
@@ -349,7 +350,7 @@ export class TimelineView implements DetailView {
     this.tooltip = div("atl-tooltip");
     this.notice = div("atl-notice");
     this.finder = new Finder(this);
-    this.stage.append(this.back, this.front, this.tooltip, this.notice, this.finder.el);
+    this.stage.append(this.back, this.front, this.cursor.line, this.cursor.label, this.tooltip, this.notice, this.finder.el);
     this.root.append(this.header, this.stage, this.captionEl, this.descriptionEl);
     this.tips = new Tips(this.root, this.header);
     // the hint for the active tool, for the first seconds the plot has the focus
@@ -478,6 +479,17 @@ export class TimelineView implements DetailView {
     if (!on) closeCard(this);
   }
 
+  /** The time cursor at the pointer (cursor.ts), and whether it shows (Timeline.cursor). */
+  readonly cursor: Cursor = makeCursor();
+  cursorOn = true;
+  /** The pointer is a finger (no cursor follows it). */
+  pointerTouch = false;
+
+  setCursor(on: boolean): void {
+    this.cursorOn = on;
+    placeCursor(this);
+  }
+
   // ------------------------------------------------------------------ motion
 
   /** Jumps glide (Timeline's animate); the reader's prefers-reduced-motion turns it off. */
@@ -593,6 +605,7 @@ export class TimelineView implements DetailView {
     if (fs === this.fs && this.root.style.getPropertyValue("--atl-font-size")) return;
     this.fs = fs;
     this.root.style.setProperty("--atl-font-size", `${fs}px`);
+    this.cursor.w = 0; // (its label measured again)
     for (const l of this.layers) l.dodged = null;
     this.layout();
     this.updateToolbar();

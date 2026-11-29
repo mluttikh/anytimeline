@@ -46,7 +46,9 @@
   }
   .atl-legend svg,
   .atl-legend-bar,
-  .atl-summary-swatch {
+  .atl-summary-swatch,
+  .atl-cursor,
+  .atl-cursor-label {
     forced-color-adjust: none;
   }
 }
@@ -475,6 +477,35 @@ body.vscode-high-contrast:not(.vscode-high-contrast-light) .atl-root,
   top: 0;
   display: block;
 }
+/* the time cursor: a hairline at the pointer, its time on the axis (cursor.ts) */
+.atl-cursor,
+.atl-cursor-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.atl-cursor {
+  width: 1px;
+  background: var(--atl-muted);
+  opacity: 0.55;
+}
+.atl-cursor-label {
+  font-variant-numeric: tabular-nums;
+  font-size: calc(var(--atl-font-size, 12px) - 1px);
+  line-height: 1.3;
+  padding: 1px 5px;
+  border-radius: 3px;
+  white-space: nowrap;
+  background: var(--atl-text);
+  color: var(--atl-bg);
+}
+.atl-cursor[hidden],
+.atl-cursor-label[hidden] {
+  display: none;
+}
+
 .atl-tooltip {
   font-variant-numeric: tabular-nums;
   position: absolute;

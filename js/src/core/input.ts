@@ -7,6 +7,7 @@ import * as picking from "./picking";
 import * as measure from "./measure";
 import * as overviewStrip from "./overview";
 import { closeCard, openCard } from "./card";
+import { placeCursor } from "./cursor";
 import { askText, markOf, type MeasureLabel, type MeasurePlace, type NoteMeasure } from "./notes";
 import type { MenuItem, TimelineView } from "./view";
 
@@ -162,6 +163,8 @@ export function bindInput(view: TimelineView): void {
       }
     }
     view.pointer = p;
+    view.pointerTouch = e.pointerType === "touch";
+    placeCursor(view);
     const d = view.drag;
     if (d) {
       const dx = p.x - d.x;
@@ -337,6 +340,7 @@ export function bindInput(view: TimelineView): void {
   });
   stage.addEventListener("pointerleave", () => {
     view.pointer = null;
+    placeCursor(view);
     if (view.snapEdge) {
       view.snapEdge = null;
       view.requestRender();

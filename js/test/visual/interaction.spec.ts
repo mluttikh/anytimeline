@@ -2243,3 +2243,64 @@ test("focus: hovering a span keeps its ancestors and descendants", async ({ page
   expect(on.some(Boolean)).toBe(true);
   await page.screenshot({ path: "test-results/shots/focus_spans.png" });
 });
+
+test("time cursor: a hairline at the pointer, its time on the axis; gone off the plot or when off", async ({ page }) => {
+  await open(page, "service_time");
+  const line = page.locator(".atl-cursor");
+  const label = page.locator(".atl-cursor-label");
+  await expect(line).toBeHidden();
+  const box = await stageBox(page);
+  const plot = await view(page).evaluate((root: any) => root.__view.plot());
+  const at = (fx: number, fy = 0.5) => ({ x: box.x + plot.x + plot.w * fx, y: box.y + plot.y + plot.h * fy });
+  // the hour of the scene on 4.5 s a px or so: whole seconds, no date (the view is one day)
+  const p = at(0.5);
+  await page.mouse.move(p.x, p.y);
+  await expect(line).toBeVisible();
+  await expect(label).toHaveText(/^08:\d\d:\d\d$/);
+  const lb = (await line.boundingBox())!;
+  expect(Math.abs(lb.x - p.x)).toBeLessThan(1.5);
+  expect(lb.y).toBeCloseTo(box.y + plot.y, 0);
+  expect(lb.height).toBeCloseTo(plot.h, 0);
+  // the label sits on the axis, centered on the line
+  const tb = (await label.boundingBox())!;
+  expect(tb.y + tb.height).toBeLessThanOrEqual(box.y + plot.y);
+  expect(Math.abs(tb.x + tb.width / 2 - p.x)).toBeLessThan(1.5);
+  // what the axis says there: the time under the pointer
+  const expected = await view(page).evaluate((root: any, px: number) => {
+    const v = root.__view;
+    const cam = v.camera;
+    return v.axis.formatCursor(cam.fromPx(px - v.plot().x), cam.left, cam.right, v.plot().w);
+  }, p.x - box.x);
+  await expect(label).toHaveText(expected);
+  await page.screenshot({ path: "test-results/shots/cursor.png" });
+  // at the plot's right edge the label stays inside it
+  const edge = at(0.999);
+  await page.mouse.move(edge.x, edge.y);
+  const eb = (await label.boundingBox())!;
+  expect(eb.x + eb.width).toBeLessThanOrEqual(box.x + plot.x + plot.w + 0.5);
+  // zoomed in to seconds: milliseconds
+  await view(page).evaluate((root: any) => {
+    const v = root.__view;
+    const mid = (v.camera.left + v.camera.right) / 2;
+    const half = (v.camera.right - v.camera.left) / 1800; // about 4 s in view
+    v.camera.fit(mid - half, mid + half, 0);
+    v.afterMove();
+  });
+  await page.mouse.move(p.x + 1, p.y);
+  await expect(label).toHaveText(/^08:\d\d:\d\d\.\d{3}$/);
+  // over the lane names, or off the stage: none
+  await page.mouse.move(box.x + plot.x - 20, p.y);
+  await expect(line).toBeHidden();
+  await page.mouse.move(p.x, p.y);
+  await expect(line).toBeVisible();
+  await page.mouse.move(5, 5);
+  await expect(line).toBeHidden();
+  await expect(label).toBeHidden();
+  // Timeline(cursor=False)
+  await page.evaluate(() => {
+    (window as any).__model.state.cursor = false;
+    (window as any).__model.emit("change:cursor");
+  });
+  await page.mouse.move(p.x, p.y);
+  await expect(line).toBeHidden();
+});

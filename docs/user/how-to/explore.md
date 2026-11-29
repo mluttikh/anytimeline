@@ -3,6 +3,15 @@
 What a plot tells you once you are in it: how much is selected, where a text occurs, how long
 from one mark to another, and the notes you leave for the next reader.
 
+## The time cursor
+
+A hairline follows the pointer down the lanes, and the axis shows its time: as precise as
+the view tells apart (whole seconds over an hour, milliseconds over a few seconds), with the
+date only when the view spans more than a day. Line it up with a mark to read its time
+without hovering it, or with two marks to see which came first. `Timeline(cursor=False)`
+turns it off. A plot linked to others (`plot.link(...)`) shows their pointer as a dashed
+line.
+
 ## Tooltips
 
 Hover a mark for its tooltip. On top is the mark's text, or its lane; then its time, as
