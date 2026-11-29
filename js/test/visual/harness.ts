@@ -51,9 +51,12 @@ async function main(): Promise<void> {
           }
         }, 1);
       } else if (content.type === "card") {
-        // every column of the row, as Python answers, and a link
-        const rows = [["row", String(content.index)], ["bytes", "1 234 567", "atl-tip-num"]];
-        setTimeout(() => handlers.get("msg:custom")?.forEach((h) => h({ type: "answer", request: content.request, rows, href: `https://example.com/row/${content.index}` }), []), 1);
+        // every column of the row, as Python answers, and a link (a test may set the rows
+        // Python would send: window.__cardRows, and no link)
+        const given = (window as any).__cardRows as string[][] | undefined;
+        const rows = given ?? [["row", String(content.index)], ["bytes", "1 234 567", "atl-tip-num"]];
+        const href = given ? null : `https://example.com/row/${content.index}`;
+        setTimeout(() => handlers.get("msg:custom")?.forEach((h) => h({ type: "answer", request: content.request, rows, href }), []), 1);
       } else if (content.type === "tooltip") {
         setTimeout(() => handlers.get("msg:custom")?.forEach((h) => h({ type: "answer", request: content.request, rows: [["row", String(content.index)]] }), []), 1);
       } else if (content.type === "find" || content.type === "step") {

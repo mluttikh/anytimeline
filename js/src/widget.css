@@ -517,7 +517,8 @@ body.vscode-high-contrast:not(.vscode-high-contrast-light) .atl-root,
   max-width: 420px;
   padding: 6px 8px;
   border-radius: 4px;
-  background: var(--atl-panel);
+  /* opaque: over a story's boxes, their text would show through between the rows */
+  background: var(--atl-bg);
   border: 1px solid var(--atl-border);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
   white-space: nowrap;
@@ -553,7 +554,8 @@ body.vscode-high-contrast:not(.vscode-high-contrast-light) .atl-root,
 }
 .atl-tip-title {
   font-weight: 600;
-  white-space: normal;
+  /* (wraps, and keeps the lines of a text such as "{time:%H:%M}\n{title}") */
+  white-space: pre-line;
   overflow-wrap: anywhere;
   margin-bottom: 2px;
 }
@@ -581,7 +583,7 @@ body.vscode-high-contrast:not(.vscode-high-contrast-light) .atl-root,
   overflow: auto;
   padding: 6px 8px 8px;
   border-radius: 6px;
-  background: var(--atl-panel);
+  background: var(--atl-bg);
   border: 1px solid var(--atl-border);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
   user-select: text;
