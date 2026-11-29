@@ -719,7 +719,7 @@ export function drawBarText(view: TimelineView, ctx: CanvasRenderingContext2D, v
   ctx.textBaseline = "middle";
   ctx.textAlign = "left";
   const span = (t: number) => (view.axis ? view.axis.formatSpan(t) : fmtNumber(t));
-  if (labels) for (const b of view.bars) b.drawLabels(ctx, v, view.theme.text, view.theme.bg, view.theme.muted, span);
+  if (labels) for (const b of view.bars) b.drawLabels(ctx, v, view.theme.text, view.theme.bg, view.theme.muted, span, Math.max(6, view.fs - 1));
   ctx.restore();
 }
 

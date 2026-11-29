@@ -352,15 +352,40 @@ export class BarLayer {
     return best;
   }
 
-  /** Text in each bar in view where it fits (truncated with …), milestones' beside them; and
-   * each bar's duration right of it (`span` formats it) when the layer asks for that. */
-  drawLabels(ctx: CanvasRenderingContext2D, v: BarView, ink: string, bg: string, muted: string, span: (ticks: number) => string): void {
+  /** Each bar's text in view where `text_at` (label=) puts it, milestones' beside them;
+   * and each bar's duration right of it (`span` formats it) when the layer asks for that.
+   * `size`: the text's size (px). */
+  drawLabels(ctx: CanvasRenderingContext2D, v: BarView, ink: string, bg: string, muted: string, span: (ticks: number) => string, size: number): void {
     const text = this.data.text;
     const { plot } = v;
     const bgRgb = parseHex(bg);
     // the text of a dimmed bar (another category than the legend's in focus) is faint too
     const { hide, codes } = this.data;
     const alpha = (i: number) => (ctx.globalAlpha = dimmedAt(hide, codes, i) ? DIM_TEXT : 1);
+    const width = (t: string) => ctx.measureText(t).width;
+    const cut = (t: string, room: number) => fit(ctx, t, room);
+    const at = this.data.spec.text_at ?? "inside";
+    // where each text goes, first: a duration then comes after a text right of its bar
+    const placed = new Map<number, PlacedText>();
+    if (text) {
+      const around = at === "inside" ? null : this.textBars(v);
+      for (let j = 0; j < this.draw.visibleCount; j++) {
+        const i = this.draw.visible[j];
+        const label = text[i];
+        if (!label) continue;
+        const b = this.box(i, v);
+        let got: PlacedText | null;
+        if (b.milestone) {
+          if (b.x0 < plot.x || b.x0 > plot.x + plot.w) continue;
+          const beside = besideMilestone(label, b.x0, b.h * 0.62 + 4, plot.x, plot.x + plot.w, width, cut, at === "left");
+          got = beside && { ...beside, y: b.cy, inside: false };
+        } else {
+          const tb = around?.get(i) ?? { ...b, above: 0, prev: -Infinity, next: Infinity };
+          got = placeBarText(label, at, tb, plot.x, plot.x + plot.w, size, width, cut);
+        }
+        if (got) placed.set(i, got);
+      }
+    }
     if (this.data.spec.durations) {
       const { start, end, kind } = this.data;
       ctx.fillStyle = muted;
@@ -371,7 +396,14 @@ export class BarLayer {
         const b = this.box(i, v);
         if (text?.[i] && b.milestone) continue; // the milestone's text goes there
         const label = span(end[i] - start[i]);
-        const w = ctx.measureText(label).width;
+        const w = width(label);
+        const t = placed.get(i);
+        if (t && !t.inside && t.y === b.cy && t.x > b.x1) {
+          // after the text right of the bar, when that leaves room
+          const x = t.x + width(t.text) + 6;
+          if (x + w <= plot.x + plot.w) ctx.fillText(label, x, b.cy);
+          continue;
+        }
         const reach = b.milestone ? b.h * 0.62 : 0;
         // right of the bar; left of it when that is past the plot's right edge
         let x = (b.milestone ? b.x0 : b.x1) + reach + 5;
@@ -389,33 +421,47 @@ export class BarLayer {
       }
       ctx.globalAlpha = 1;
     }
-    if (!text) return;
-    for (let j = 0; j < this.draw.visibleCount; j++) {
-      const i = this.draw.visible[j];
-      const label = text[i];
-      if (!label) continue;
+    for (const [i, t] of placed) {
       alpha(i);
-      const b = this.box(i, v);
-      if (b.milestone) {
-        if (b.x0 < plot.x || b.x0 > plot.x + plot.w) continue;
-        const placed = besideMilestone(label, b.x0, b.h * 0.62 + 4, plot.x, plot.x + plot.w, (t) => ctx.measureText(t).width, (t, room) => fit(ctx, t, room));
-        if (!placed) continue;
-        ctx.fillStyle = ink;
-        ctx.strokeStyle = bg;
-        ctx.lineWidth = 3;
-        ctx.strokeText(placed.text, placed.x, b.cy);
-        ctx.fillText(placed.text, placed.x, b.cy);
+      if (t.inside) {
+        ctx.fillStyle = this.inkOn(i, ink, bgRgb, this.box(i, v), t.x, t.x + width(t.text));
+        ctx.fillText(t.text, t.x, t.y);
         continue;
       }
-      const left = Math.max(b.x0, plot.x) + 4;
-      const room = Math.min(b.x1, plot.x + plot.w) - 4 - left;
-      if (room < 16 || b.h < 9) continue;
-      const fitted = fit(ctx, label, room);
-      if (!fitted) continue;
-      ctx.fillStyle = this.inkOn(i, ink, bgRgb, b, left, left + ctx.measureText(fitted).width);
-      ctx.fillText(fitted, left, b.cy);
+      // beside or above the bar: the plot's text color, with a halo
+      ctx.fillStyle = ink;
+      ctx.strokeStyle = bg;
+      ctx.lineWidth = 3;
+      ctx.strokeText(t.text, t.x, t.y);
+      ctx.fillText(t.text, t.x, t.y);
     }
     ctx.globalAlpha = 1;
+  }
+
+  /** The bars in view as placeBarText reads them: each one's box, the free height above
+   * it (to its row's top, or to the bar of the sub-row above), and where the bars before
+   * and after it in its sub-row end and start. */
+  private textBars(v: BarView): Map<number, TextBar> {
+    const out = new Map<number, TextBar>();
+    const rows = new Map<number, number[]>();
+    const { lane, row, rows: subRows } = this.data;
+    for (let j = 0; j < this.draw.visibleCount; j++) {
+      const i = this.draw.visible[j];
+      const r = v.slot[lane[i]];
+      const b = this.box(i, v);
+      const pitch = (v.rowH(r) * this.data.spec.height) / Math.max(1, subRows[i]);
+      const above = row[i] < 0.5 ? b.cy - b.h / 2 - (v.laneTop + v.rowTop(r)) : pitch - b.h;
+      out.set(i, { x0: b.x0, x1: b.x1, cy: b.cy, h: b.h, above, prev: -Infinity, next: Infinity });
+      const key = r * 4096 + row[i];
+      const list = rows.get(key);
+      if (list) list.push(i);
+      else rows.set(key, [i]);
+    }
+    for (const list of rows.values()) {
+      list.sort((a, b) => out.get(a)!.x0 - out.get(b)!.x0);
+      neighbors(list.map((i) => out.get(i)!));
+    }
+    return out;
   }
 
   /** Text color on bar i (`b`: its box) for text from x `from` to `to`: dark or white by
@@ -593,10 +639,12 @@ export function fit(ctx: CanvasRenderingContext2D, text: string, width: number):
 
 
 /** Where a milestone's text goes: right of the diamond (`gap` px from its middle `x`), or
- * left of it when it would cross the plot's right edge; cut (`cut`) on the side with more
- * room when it fits on neither. Null: not even a cut fits. */
-export function besideMilestone(text: string, x: number, gap: number, left: number, right: number, width: (t: string) => number, cut: (t: string, room: number) => string): { text: string; x: number } | null {
+ * left of it when it would cross the plot's right edge (`leftFirst`: left of it, else
+ * right); cut (`cut`) on the side with more room when it fits on neither. Null: not even a
+ * cut fits. */
+export function besideMilestone(text: string, x: number, gap: number, left: number, right: number, width: (t: string) => number, cut: (t: string, room: number) => string, leftFirst = false): { text: string; x: number } | null {
   const w = width(text);
+  if (leftFirst && x - gap - w >= left) return { text, x: x - gap - w };
   if (x + gap + w <= right) return { text, x: x + gap };
   if (x - gap - w >= left) return { text, x: x - gap - w };
   const roomRight = right - (x + gap);
@@ -604,4 +652,83 @@ export function besideMilestone(text: string, x: number, gap: number, left: numb
   const shown = cut(text, Math.max(roomRight, roomLeft));
   if (!shown) return null;
   return roomRight >= roomLeft ? { text: shown, x: x + gap } : { text: shown, x: x - gap - width(shown) };
+}
+
+/** Where a bar's text goes (label=). */
+export type BarLabel = "inside" | "left" | "right" | "above" | "auto";
+
+/** A bar as its text's place reads it: its ends and middle (px), its height, the free
+ * height above it, and where the bars before and after it in its sub-row end and start
+ * (−∞, ∞: none). */
+export interface TextBar {
+  x0: number;
+  x1: number;
+  cy: number;
+  h: number;
+  above: number;
+  prev: number;
+  next: number;
+}
+
+/** A text placed: where it starts (x), its middle (y), and whether it is in the bar. */
+export interface PlacedText {
+  text: string;
+  x: number;
+  y: number;
+  inside: boolean;
+}
+
+/** How far text beside a bar keeps from it (px). */
+export const TEXT_GAP = 5;
+
+/** Bars of one sub-row, by start: each one's `prev` (where the last bar ending before it
+ * ends) and `next` (where the first bar starting after it starts). */
+export function neighbors(bars: TextBar[]): void {
+  for (let k = 0; k < bars.length; k++) {
+    const b = bars[k];
+    for (let m = k + 1; m < bars.length; m++)
+      if (bars[m].x0 >= b.x1 - 0.5) {
+        b.next = bars[m].x0;
+        break;
+      }
+    for (let m = 0; m < k; m++) if (bars[m].x1 <= b.x0 + 0.5) b.prev = Math.max(b.prev, bars[m].x1);
+  }
+}
+
+/** Where a bar's text goes (image.py's place_bar_text), `at` as label= says: in the bar,
+ * cut with … ("inside"); beside it, up to the plot's edge (`left`, `right`) or the bar
+ * next to it ("left", "right"); over it where its row has room ("above"); or "auto": in it
+ * when it fits whole, else right of it when it fits whole there. A place that has no room
+ * gives way to "inside"; null: not even that. `size`: the text's size (px). */
+export function placeBarText(text: string, at: BarLabel, b: TextBar, left: number, right: number, size: number, width: (t: string) => number, cut: (t: string, room: number) => string): PlacedText | null {
+  const inside = (whole = false): PlacedText | null => {
+    const x = Math.max(b.x0, left) + 4;
+    const room = Math.min(b.x1, right) - 4 - x;
+    if (room < 16 || b.h < 9) return null;
+    const t = whole ? (width(text) <= room ? text : "") : cut(text, room);
+    return t ? { text: t, x, y: b.cy, inside: true } : null;
+  };
+  const after = (whole: boolean): PlacedText | null => {
+    const x = b.x1 + TEXT_GAP;
+    if (x < left) return null;
+    const room = Math.min(right, b.next - TEXT_GAP) - x;
+    const t = whole ? (width(text) <= room ? text : "") : cut(text, room);
+    return t ? { text: t, x, y: b.cy, inside: false } : null;
+  };
+  const before = (): PlacedText | null => {
+    const end = b.x0 - TEXT_GAP;
+    if (end > right) return null;
+    const t = cut(text, end - Math.max(left, b.prev + TEXT_GAP));
+    return t ? { text: t, x: end - width(t), y: b.cy, inside: false } : null;
+  };
+  if (at === "right") return after(false) ?? inside();
+  if (at === "left") return before() ?? inside();
+  if (at === "above") {
+    if (b.above < size + 2) return inside();
+    const x = Math.max(b.x0, left) + 1;
+    const t = cut(text, Math.min(right, b.next - TEXT_GAP) - x);
+    return t ? { text: t, x, y: b.cy - b.h / 2 - (size + 2) / 2, inside: false } : inside();
+  }
+  if (at === "auto") return inside(true) ?? after(true) ?? inside();
+  return inside();
 }

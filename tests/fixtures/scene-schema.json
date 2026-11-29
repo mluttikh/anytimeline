@@ -463,6 +463,17 @@
             }
           ]
         },
+        "text_at": {
+          "description": "Where each bar's text goes (label=); \"inside\" when not given.",
+          "enum": [
+            "inside",
+            "left",
+            "right",
+            "above",
+            "auto"
+          ],
+          "type": "string"
+        },
         "tooltip": {
           "items": {
             "type": "string"
@@ -1321,6 +1332,17 @@
               "type": "null"
             }
           ]
+        },
+        "text_at": {
+          "description": "Where each bar's text goes (label=); \"inside\" when not given.",
+          "enum": [
+            "inside",
+            "left",
+            "right",
+            "above",
+            "auto"
+          ],
+          "type": "string"
         },
         "tooltip": {
           "items": {

@@ -9,7 +9,7 @@ from typing import Any
 from anytimeline import traces
 from anytimeline.parts import Stem
 from anytimeline.plot import Timeline
-from anytimeline.types import PaletteName, StemShape
+from anytimeline.types import BarLabel, PaletteName, StemShape
 
 
 def gantt(
@@ -26,6 +26,7 @@ def gantt(
     color: str | None = None,
     palette: PaletteName | Mapping[Any, str] | Sequence[str] | None = None,
     text: str | None = None,
+    label: BarLabel = "inside",
     tooltip: Sequence[str] | None = None,
     title: str = "",
     subtitle: str = "",
@@ -51,6 +52,8 @@ def gantt(
         color: A column to color the bars by (a phase, a team), or one color.
         palette: Colors for the categories of ``color``: a palette's name, a list, or a dict.
         text: Written in each bar where it fits (a column or a template).
+        label: Where each task's text goes: ``"inside"``, ``"left"``, ``"right"``,
+            ``"above"``, or ``"auto"`` (inside when it fits, else right of the bar).
         tooltip: Columns shown when hovering a task.
         title: Shown above the chart.
         subtitle: A line under the title.
@@ -77,6 +80,7 @@ def gantt(
         color=color,
         palette=palette,
         text=text,
+        label=label,
         tooltip=tooltip,
         overlap="overlay",
         name="tasks",
