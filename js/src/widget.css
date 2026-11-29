@@ -200,6 +200,13 @@ body.vscode-high-contrast:not(.vscode-high-contrast-light) .atl-root,
 .atl-group {
   display: inline-flex;
 }
+/* ranges=: asked for, so shown with toolbar=False too */
+.atl-toolbar-none > .atl-ranges:not([hidden]) {
+  display: inline-flex;
+}
+.atl-range {
+  font-variant-numeric: tabular-nums;
+}
 .atl-group > .atl-button {
   border-radius: 0;
   margin-left: -1px;

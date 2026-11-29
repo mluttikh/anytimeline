@@ -37,6 +37,8 @@ export interface ToolbarActions {
   dodge(on: boolean): void;
   /** Show the measures, or hide them all (and the bands they take). */
   measures(on: boolean): void;
+  /** A range button (ranges=): show this span (ticks), or the whole timeline (null). */
+  range(span: number | null): void;
 }
 
 export interface ToolbarState {
@@ -64,6 +66,9 @@ export interface ToolbarState {
   measures: boolean;
   /** Whether there are measures (the switch shows only then). */
   hasMeasures: boolean;
+  /** ranges=: the range buttons, and the span the view shows (ticks). */
+  ranges: { label: string; span: number | null }[];
+  span: number;
 }
 
 /** How long the hint stays after the tool changes (ms) before it fades. */
@@ -276,6 +281,14 @@ export class Toolbar {
     this.hint.className = "atl-hint";
     this.hint.setAttribute("aria-hidden", "true"); // the buttons' names and tips say it
 
+    // ranges=: buttons for spans of time, first (shown with toolbar=False too: asked for)
+    this.rangeGroup = document.createElement("div");
+    this.rangeGroup.className = "atl-group atl-ranges";
+    this.rangeGroup.setAttribute("role", "group");
+    this.rangeGroup.setAttribute("aria-label", "Show a range");
+    this.rangeGroup.hidden = true;
+    this.element.append(this.rangeGroup);
+
     this.toolGroup = document.createElement("div");
     this.toolGroup.className = "atl-group";
     this.toolButtons = {
@@ -399,12 +412,40 @@ export class Toolbar {
     if (this.last) this.update(this.last);
   }
 
+  private rangeGroup: HTMLDivElement;
+  private rangeKey = "";
+  private rangeButtons: { b: HTMLButtonElement; label: string; span: number | null; tip: string }[] = [];
+
+  /** The range buttons: made again when the ranges change; the one the view shows pressed,
+   * and on the Order scale those of a span grayed (a span is of time). */
+  private updateRanges(s: ToolbarState): void {
+    const key = JSON.stringify(s.ranges);
+    if (key !== this.rangeKey) {
+      this.rangeKey = key;
+      this.rangeButtons = s.ranges.map((r) => {
+        const tip = r.span === null ? "The whole timeline" : `The last ${r.label} in view (or of the data)`;
+        const b = textButton(r.label, r.span === null ? "Whole timeline" : `Show ${r.label}`, () => this.actions.range(r.span));
+        b.classList.add("atl-range");
+        return { b, label: r.label, span: r.span, tip };
+      });
+      this.rangeGroup.replaceChildren(...this.rangeButtons.map((r) => r.b));
+      this.rangeGroup.hidden = this.rangeButtons.length === 0;
+    }
+    for (const r of this.rangeButtons) {
+      const on = r.span === null ? !s.zoomed : s.xscale === "time" && Math.abs(s.span - r.span) <= r.span * 0.01;
+      r.b.setAttribute("aria-pressed", String(on));
+      r.b.disabled = r.span !== null && s.xscale !== "time";
+      r.b.dataset.tip = r.b.disabled ? `${r.label}: on the Time scale (a span of time)` : r.tip;
+    }
+  }
+
   private has(button: ToolbarButton): boolean {
     return !this.allowed || this.allowed.has(button);
   }
 
   update(s: ToolbarState): void {
     this.last = s;
+    this.updateRanges(s);
     const shown = TOOLS.filter((t) => s.tools.includes(t) && this.has(t));
     for (const t of TOOLS) {
       const b = this.toolButtons[t];

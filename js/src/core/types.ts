@@ -33,6 +33,8 @@ export interface TimeSpec {
   /** zoom_min and zoom_max: the smallest and largest span the view may show, in ticks (on
    * the time scale; not on the order scale). */
   zoom?: { min: number | null; max: number | null } | null;
+  /** ranges=: buttons that show a range of this span in ticks (null: the whole timeline). */
+  ranges?: { label: string; span: number | null }[] | null;
 }
 
 /** The units a tick label's format is chosen by (Axis.format). */
