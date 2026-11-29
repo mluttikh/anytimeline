@@ -11,6 +11,7 @@ needs the same change to the other. Numbers are formatted as JavaScript formats 
 from __future__ import annotations
 
 import math
+import re
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
@@ -48,6 +49,7 @@ MONTHS_LONG = [
     "October", "November", "December",
 ]  # fmt: skip
 WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+WEEKDAYS_LONG = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
 
 MIN_SPACING = {"short": 56, "medium": 72, "long": 96}
 """Minimum pixels between tick labels, by the kind of label."""
@@ -166,6 +168,20 @@ class TimeAxis:
         self.origin_ns = int(spec.get("origin_ns") or "0")
         self.origin = float(spec.get("origin") or 0)
         self.tz: str = spec.get("timezone") or "UTC"
+        a = spec.get("axis") or {}
+        self.format: str | dict[str, str] | None = a.get("format") or None
+        anchor = a.get("anchor_ns")
+        timed = self.kind in ("datetime", "duration")
+        self.anchor: int | None = int(anchor) if timed and isinstance(anchor, str) else None
+        self.week_start: str = "sunday" if a.get("week_start") == "sunday" else "monday"
+        grid = a.get("grid")
+        self.grid: str = grid if isinstance(grid, str) and grid in ("major", "none") else "ticks"
+
+    def grid_ticks(self, ticks: AxisTicks) -> list[Tick]:
+        """The ticks that get a line across the lanes (``gridTicks``)."""
+        if self.grid == "none":
+            return []
+        return ticks.context if self.grid == "major" and ticks.context else ticks.minor
 
     def ns_of(self, x: float) -> int:
         """Absolute ns of a tick (datetime: since the epoch; duration: since zero)."""
@@ -179,6 +195,8 @@ class TimeAxis:
     def ticks(self, left: float, right: float, width_px: float) -> AxisTicks:
         if not right > left or width_px <= 0:
             return AxisTicks()
+        if self.anchor is not None:
+            return self._relative_ticks(left, right, width_px, self.anchor)
         if self.kind == "datetime":
             return self._calendar_ticks(left, right, width_px)
         if self.kind == "duration":
@@ -203,7 +221,22 @@ class TimeAxis:
 
     # -- durations
 
-    def _duration_ticks(self, left: float, right: float, width_px: float) -> AxisTicks:
+    def _relative_ticks(self, left: float, right: float, width_px: float, anchor: int) -> AxisTicks:
+        """Ticks as durations from the anchor (``relativeTicks``)."""
+        step = self._duration_step(left, right, width_px)
+        step_b = js_round(step)
+        lo = self.ns_of(left) - anchor
+        hi = self.ns_of(right) - anchor
+        t = lo // step_b * step_b
+        if t < lo:
+            t += step_b
+        minor: list[Tick] = []
+        while t <= hi and len(minor) < 500:
+            minor.append(Tick(self.tick_of(t + anchor), relative_label(float(t), step)))
+            t += step_b
+        return AxisTicks(minor, [], f"T0 = {self.format_full(self.tick_of(anchor))}")
+
+    def _duration_step(self, left: float, right: float, width_px: float) -> float:
         px_per_ns = width_px / ((right - left) * self.per_ns)
         steps = [
             *FIXED_STEPS,
@@ -220,6 +253,10 @@ class TimeAxis:
         if not step:
             raw = (right - left) * self.per_ns * (MIN_SPACING["medium"] / width_px)
             step = nice_step(raw, False)
+        return step
+
+    def _duration_ticks(self, left: float, right: float, width_px: float) -> AxisTicks:
+        step = self._duration_step(left, right, width_px)
         step_b = js_round(step)
         lo = self.ns_of(left)
         hi = self.ns_of(right)
@@ -240,8 +277,18 @@ class TimeAxis:
         hi = self.ns_of(right)
         fixed = next((s for s in FIXED_STEPS if s / ns_per_px >= _spacing_for(s)), None)
         if fixed is not None:
+            unit = (
+                None
+                if fixed < SECOND
+                else "second"
+                if fixed < MINUTE
+                else "minute"
+                if fixed < HOUR
+                else "hour"
+            )
+            own = self._format_of(unit)
             minor = [
-                Tick(self.tick_of(t), self._fixed_label(t, fixed))
+                Tick(self.tick_of(t), self.strftime(t, own) if own else self._fixed_label(t, fixed))
                 for t in self._fixed_ticks(lo, hi, fixed)
             ]
             if fixed < SECOND:
@@ -260,8 +307,9 @@ class TimeAxis:
             ),
             CALENDAR_STEPS[-1],
         )
+        own = self._format_of(("week" if cal[1] >= 7 else "day") if cal[0] == "day" else cal[0])
         minor = [
-            Tick(self.tick_of(t), self._calendar_label(t, cal))
+            Tick(self.tick_of(t), self.strftime(t, own) if own else self._calendar_label(t, cal))
             for t in self._calendar_steps(lo, hi, cal)
         ]
         context: list[Tick] = []
@@ -305,8 +353,9 @@ class TimeAxis:
         elif kind == "month":
             mo, d = (mo - 1) // n * n + 1, 1
         elif n == 7:
-            # weeks start on Monday
-            d -= (_weekday(_utc_of(y, mo, d) // 86_400_000) + 6) % 7
+            # weeks start on Monday, or Sunday (Axis.week_start)
+            weekday = _weekday(_utc_of(y, mo, d) // 86_400_000)
+            d -= weekday if self.week_start == "sunday" else (weekday + 6) % 7
         elif n > 1:
             day_number = _utc_of(y, mo, d) // 86_400_000
             d -= day_number % n
@@ -325,6 +374,32 @@ class TimeAxis:
             else:
                 d += n
         return out
+
+    def _format_of(self, unit: str | None) -> str | None:
+        """Axis.format for ticks of this unit; None: the default label."""
+        f = self.format
+        if not f or unit is None:
+            return None
+        if isinstance(f, str):
+            return f
+        return f.get(unit) or None
+
+    def strftime(self, t: int, fmt: str) -> str:
+        """A time written by a strftime-like format (``strftime`` in time.ts)."""
+        y, mo, d, h, mi, s = self._parts(t)
+        days = _utc_of(y, mo, d) // 86_400_000
+        weekday = _weekday(days)
+        sub = t % 1_000_000_000
+        h12 = h % 12 or 12
+        codes = {
+            "Y": year_label(y), "y": f"{y % 100:02d}", "m": f"{mo:02d}", "-m": str(mo),
+            "b": MONTHS[mo - 1], "B": MONTHS_LONG[mo - 1], "d": f"{d:02d}", "-d": str(d),
+            "a": WEEKDAYS[weekday], "A": WEEKDAYS_LONG[weekday], "H": f"{h:02d}", "-H": str(h),
+            "I": f"{h12:02d}", "-I": str(h12), "p": "AM" if h < 12 else "PM", "M": f"{mi:02d}",
+            "S": f"{s:02d}", "f": f"{sub // 1000:06d}",
+            "j": f"{days - _utc_of(y, 1, 1) // 86_400_000 + 1:03d}", "%": "%",
+        }  # fmt: skip
+        return _DIRECTIVE.sub(lambda m: codes.get(m.group(1), m.group(0)), fmt)
 
     def _fixed_label(self, t: int, step: int) -> str:
         if step < SECOND:
@@ -474,6 +549,16 @@ DURATION_UNITS = [
     (DAY, "d"), (HOUR, "h"), (MINUTE, "min"), (SECOND, "s"),
     (10**6, "ms"), (10**3, "µs"), (1, "ns"),
 ]  # fmt: skip
+
+
+_DIRECTIVE = re.compile(r"%(-?[A-Za-z%])")
+
+
+def relative_label(ns: float, step_ns: float) -> str:
+    """A duration from the anchor (``relativeLabel``): "T0", "T+5 min", "T−1.5 h"."""
+    if ns == 0:
+        return "T0"
+    return f"T{'−' if ns < 0 else '+'}{format_duration(abs(ns), step_ns)}"
 
 
 def format_duration(ns: float, step_ns: float, exact: bool = False, sig: int = 3) -> str:

@@ -33,6 +33,7 @@ from anytimeline.layers import states as st
 from anytimeline.layers import values as vl
 from anytimeline.parts import (
     Annotation,
+    Axis,
     Connection,
     Edge,
     Measure,
@@ -64,7 +65,7 @@ from anytimeline.settings import (
     whole,
 )
 from anytimeline.themes import Theme, ThemeName, theme_of
-from anytimeline.timebase import TimeBase
+from anytimeline.timebase import UNITS, TimeBase
 from anytimeline.types import (
     Align,
     BarOverlap,
@@ -259,6 +260,8 @@ class Timeline:
         card: A click on a mark leaves its card: every column of its row, and its link
             (``href=``).
         cursor: A hairline follows the pointer down the lanes, with its time on the axis.
+        axis: The time axis' labels, where its time starts and its grid lines: an
+            [`Axis`][anytimeline.Axis].
         theme: The plot's colors and font: a built-in theme's name (``"auto"``,
             ``"light"``, ``"dark"``, ``"minimal"``, ``"print"``, ``"high-contrast"``) or a
             [`Theme`][anytimeline.Theme].
@@ -330,6 +333,10 @@ class Timeline:
     """A hairline follows the pointer down the lanes, with its time in a label on the axis,
     as precise as the view tells apart (the date only when the view spans more than a
     day). Not on touch screens, and not in pictures."""
+    axis: Axis = setting(Axis(), Axis.of, sync=False)
+    """The time axis: an [`Axis`][anytimeline.Axis] (its tick labels' format, a time the axis
+    counts from, the day weeks start on, its grid lines). None: the default. It draws the
+    plot, saved pages and pictures alike: ``plot.axis = plot.axis.replace(grid="major")``."""
     theme: Theme = setting(Theme(), theme_of, sync=False)
     """The plot's colors and font: a [`Theme`][anytimeline.Theme], or a built-in one's name:
     ``"auto"`` (light or dark as the notebook or page is; the default), ``"light"``,
@@ -459,6 +466,7 @@ class Timeline:
         hover: bool = True,
         card: bool = True,
         cursor: bool = True,
+        axis: Axis | None = None,
         theme: ThemeName | Theme = "auto",
         animate: bool = True,
         legend: bool | LegendPlace = True,
@@ -491,6 +499,7 @@ class Timeline:
             "hover": hover,
             "card": card,
             "cursor": cursor,
+            "axis": axis,
             "theme": theme,
             "animate": animate,
             "legend": legend,
@@ -1783,6 +1792,7 @@ class Timeline:
         self._findable = None
         self._snappable = None
         self._notes = self._notes_of()
+        made.spec["time"]["axis"] = self._axis_spec(made.base, made.spec["time"])
         self._spec = made.spec
         self._description = self.alt or describe.describe(self)  # of the new spec
 
@@ -2694,6 +2704,39 @@ class Timeline:
         else:
             self._findable = self._snappable = None
             self._description = self.alt or describe.describe(self)
+
+    def _axis_spec(self, base: TimeBase | None, time: dict[str, Any]) -> dict[str, Any]:
+        """Timeline.axis as the browser and pictures read it (``spec.time.axis``): the
+        relative time as absolute ns."""
+        a = self.axis
+        anchor = None
+        if a.relative_to is not None and base is not None and base.kind in ("datetime", "duration"):
+            per = UNITS[base.unit]
+            if isinstance(a.relative_to, str) and a.relative_to == "start":
+                tick = float(time["extent"][0])
+            else:
+                try:
+                    tick = base.to_ticks(a.relative_to)
+                except (TypeError, ValueError) as err:
+                    raise ValueError(
+                        f"Axis' relative_to must be a time of the data's kind ({base.kind}) or "
+                        f"'start', got {a.relative_to!r}"
+                    ) from err
+            anchor = str(base.origin_ns + round(tick * per))
+        return {"format": a.format, "anchor_ns": anchor, "week_start": a.week_start, "grid": a.grid}
+
+    @observes("axis")
+    def _axis_changed(self, change: dict[str, Any]) -> None:
+        if self._scene is None:
+            return
+        try:
+            axis = self._axis_spec(self._base, self._scene.spec["time"])
+        except ValueError:
+            self._settings["axis"] = change["old"]
+            raise
+        self._scene.spec["time"]["axis"] = axis
+        self._page = None
+        self._spec = {**self._scene.spec, "time": {**self._scene.spec["time"]}}
 
     @observes("theme")
     def _theme_changed(self, change: dict[str, Any]) -> None:

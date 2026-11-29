@@ -22,6 +22,13 @@ All notable changes to anytimeline. The format follows
   bars' corner radius (default 2.5 px) and the tallest a bar gets, in the plot and in
   pictures alike.
 
+- **The time axis as a part**: `Timeline(axis=Axis(...))` sets the tick labels (`format=`,
+  a `strftime` format, or one per unit such as `{"day": "%a %-d"}`), times as durations
+  from a start (`relative_to="start"` or a time: "T0", "T+5 min", also at the time cursor),
+  the day weekly ticks fall on (`week_start="sunday"`) and the grid's lines (`grid="major"`
+  or `False`). The plot, pages and pictures draw it alike; a new axis on a showing plot
+  keeps its zoom.
+
 ### Changed
 
 - `save_image` and `to_svg` draw in the plot's theme by default (light when it follows the
