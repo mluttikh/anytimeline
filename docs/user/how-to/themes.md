@@ -1,8 +1,8 @@
 # Colors and fonts: themes
 
-`theme=` sets the plot's background, text, grid, lane bands, accent and font. One theme
-draws the plot in the notebook, a saved page and a picture alike. The colors of your data
-stay the layers' (`color=`, `palette=`); see [Colors, symbols and sizes](encodings.md).
+`theme=` sets the plot's background, text, grid, lane bands, accent and font, the colors
+of categories and numbers, and the bars' corners and height. One theme draws the plot in
+the notebook, a saved page and a picture alike.
 
 ## A built-in theme
 
@@ -49,6 +49,42 @@ Timeline(theme=Theme(base="high-contrast", scheme="dark"))
 - **`font`**: a font family for all the plot's text, such as `"Inter"` or
   `"IBM Plex Sans"`. A reader without it sees their system font. Pictures name the same
   font; the app you paste them into picks it, or its own.
+
+## Palettes
+
+`palette=` and `colormap=` on a theme color every layer that gives none of its own:
+
+```python
+Timeline(theme=Theme(palette="okabe-ito"))                 # categories
+Timeline(theme=Theme(palette=["#0b7285", "#e8590c", "#5c940d"]))
+Timeline(theme=Theme(colormap="magma"))                    # numbers
+```
+
+- **`palette`**: a palette's name (`"anytimeline"`, the default, `"tab10"`, `"okabe-ito"`,
+  `"petroff10"`) or colors in order. Only anytimeline's own palette has a step of each
+  color for a dark background, and gives the rarest categories past its eighth the gray of
+  "other"; another palette repeats.
+- **`colormap`**: a colormap's name (`"viridis"`, the default, `"magma"`, `"Blues"`, any
+  matplotlib name with matplotlib installed) or colors, lowest first.
+- A layer's own `palette=` or `colormap=` wins, also one from
+  [`set_defaults`](defaults.md): the theme is for the plot as a whole, a layer's argument
+  for its data. A dict (`palette={"error": "red"}`) belongs to a layer, since it names
+  values.
+
+Setting a theme with another palette on a showing plot colors its layers again.
+
+## Bars
+
+```python
+Timeline(theme=Theme(radius=0))                  # square corners
+Timeline(theme=Theme(radius=6, bar_height=14))   # rounder, and at most 14 px tall
+```
+
+- **`radius`**: the bars' corner radius in pixels (0 to 20, default 2.5), at most half a
+  bar's height.
+- **`bar_height`**: the tallest a bar gets, in pixels (4 to 200). By default 2.2 × the text
+  size, at least 16. A layer's `height=` still says how much of its lane a bar fills;
+  bars that fill their lane (`height=1`, states) are not capped.
 
 A theme is a frozen value: change one with `replace`, and set it on a plot that is showing
 to see the change at once.

@@ -18,10 +18,12 @@ from __future__ import annotations
 
 import dataclasses
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, Literal, get_args
 
 from . import styling
+from .types import PaletteName
 
 ThemeName = Literal["auto", "light", "dark", "minimal", "print", "high-contrast"]
 THEME_NAMES: tuple[str, ...] = get_args(ThemeName)
@@ -82,7 +84,24 @@ BASES: dict[str, tuple[Scheme, dict[str, str], dict[str, str]]] = {
 }
 """Each built-in theme: its scheme, and its light and dark colors."""
 
+RADIUS = 2.5
+"""The bars' corner radius when a theme gives none, in pixels."""
+
 _FONT_NAME = re.compile(r"^[\w\s\"',.-]+$")
+
+
+def _colors(value: Any, name: str) -> tuple[str, ...]:
+    if isinstance(value, str) or not isinstance(value, Sequence) or not value:
+        raise TypeError(f"{name} must be a name or a list of colors, got {value!r}")
+    return tuple(_color(c, f"{name}[{i}]") for i, c in enumerate(value))
+
+
+def _pixels(value: Any, name: str, lo: float, hi: float) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TypeError(f"{name} must be a number of pixels, got {value!r}")
+    if not lo <= value <= hi:
+        raise ValueError(f"{name} must be from {lo:g} to {hi:g} pixels, got {value!r}")
+    return float(value)
 
 
 def _color(value: Any, name: str) -> str:
@@ -123,9 +142,20 @@ class Theme:
         selection: The color of the ring around selected marks.
         font: A font family for all the plot's text, such as ``"Inter"`` (the reader's
             system font when it is not installed).
+        palette: The colors of categories when a layer gives no ``palette=``: a palette's
+            name (``"anytimeline"``, ``"tab10"``, ``"okabe-ito"``, ``"petroff10"``) or
+            colors in order.
+        colormap: The colors of numbers when a layer gives no ``colormap=``: a colormap's
+            name (``"viridis"``, ``"magma"``, ``"Blues"``, any matplotlib name) or colors,
+            lowest first.
+        bar_height: The tallest a bar gets, in pixels (4 to 200); None: from the text size
+            (2.2 × ``font_size``, at least 16). Bars that fill their lane are not capped.
+        radius: The bars' corner radius in pixels (0 to 20, default 2.5); 0: square.
 
     Colors are hex colors (``"#0b7285"``) or basic names, and apply in light and dark alike:
-    with ``scheme="auto"``, change the background and the text together with care.
+    with ``scheme="auto"``, change the background and the text together with care. A
+    layer's own ``palette=`` or ``colormap=`` (also from
+    [`set_defaults`][anytimeline.set_defaults]) wins over the theme's.
     """
 
     base: ThemeName = "auto"
@@ -138,6 +168,10 @@ class Theme:
     accent: str | None = None
     selection: str | None = None
     font: str | None = None
+    palette: PaletteName | Sequence[str] | None = None
+    colormap: str | Sequence[str] | None = None
+    bar_height: float | None = None
+    radius: float | None = None
 
     def __post_init__(self) -> None:
         if self.base not in BASES:
@@ -159,6 +193,18 @@ class Theme:
                 raise TypeError(f"font must be a font family's name, got {self.font!r}")
             if not self.font.strip() or not _FONT_NAME.match(self.font):
                 raise ValueError(f"font must be a font family's name, got {self.font!r}")
+        if isinstance(self.palette, str):
+            styling.named_palette(self.palette)  # (an unknown name raises)
+        elif self.palette is not None:
+            object.__setattr__(self, "palette", _colors(self.palette, "palette"))
+        if isinstance(self.colormap, str):
+            styling.colormap_colors(self.colormap)
+        elif self.colormap is not None:
+            object.__setattr__(self, "colormap", _colors(self.colormap, "colormap"))
+        if self.bar_height is not None:
+            object.__setattr__(self, "bar_height", _pixels(self.bar_height, "bar_height", 4, 200))
+        if self.radius is not None:
+            object.__setattr__(self, "radius", _pixels(self.radius, "radius", 0, 20))
 
     def replace(self, **changes: Any) -> Theme:
         """This theme with some of its fields changed: ``theme.replace(grid=False)``."""
@@ -198,13 +244,36 @@ class Theme:
             name = f'"{name}"'
         return f"{name}, {FONT}"
 
+    @property
+    def layer_palette(self) -> str | list[str] | None:
+        """The palette a layer without its own takes: None for anytimeline's (whose colors
+        step for a dark background and whose rarest categories share "other")."""
+        if self.palette is None or self.palette == "anytimeline":
+            return None
+        return self.palette if isinstance(self.palette, str) else list(self.palette)
+
+    @property
+    def layer_colormap(self) -> str | list[str] | None:
+        """The colormap a layer without its own takes (None: viridis)."""
+        if self.colormap is None or isinstance(self.colormap, str):
+            return self.colormap
+        return list(self.colormap)
+
+    @property
+    def bar_radius(self) -> float:
+        """The bars' corner radius in pixels."""
+        return RADIUS if self.radius is None else self.radius
+
     def to_spec(self) -> dict[str, Any]:
-        """What the browser applies (``theme.ts``): the scheme, both sets, and the font."""
+        """What the browser applies (``theme.ts``): the scheme, both sets, the font and the
+        bars' sizes (the palettes are the layers': Python colors the marks)."""
         return {
             "scheme": self.resolved_scheme,
             "light": self.colors(False),
             "dark": self.colors(True),
             "font": self.font_family,
+            "bar_height": self.bar_height,
+            "radius": self.bar_radius,
         }
 
 

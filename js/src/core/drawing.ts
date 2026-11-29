@@ -621,7 +621,7 @@ export function barView(view: TimelineView, plot = view.plot()): BarView {
     plot,
     laneTop: plot.y - view.scrollY,
     laneH: view.laneH,
-    maxBar: Math.max(16, Math.round(view.fs * 2.2)),
+    maxBar: view.theme.barHeight || Math.max(16, Math.round(view.fs * 2.2)),
     sequence: view.xscale === "order",
     slot: view.slot,
   };

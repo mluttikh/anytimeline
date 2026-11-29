@@ -82,6 +82,10 @@ class Theme:
     dark: bool = False
     """A dark background: the default palette's colors take their dark steps."""
     font: str = FONT
+    radius: float = themes.RADIUS
+    """The bars' corner radius."""
+    bar_height: float | None = None
+    """The tallest a bar gets; None: from the text size."""
 
 
 # ---------------------------------------------------------------------- text
@@ -211,6 +215,18 @@ def _rgb(hex_color: str) -> tuple[int, int, int]:
     return (v >> 16) & 255, (v >> 8) & 255, v & 255
 
 
+def _end_rounded(x0: float, y0: float, x1: float, y1: float, r: float) -> str:
+    """A path of a box whose right end is rounded with radius ``r`` (a bar's part past its
+    progress, over the rounded bar)."""
+    r = min(r, x1 - x0, (y1 - y0) / 2)
+    if r < 0.5:
+        return f"M{_f(x0)} {_f(y0)}H{_f(x1)}V{_f(y1)}H{_f(x0)}Z"
+    return (
+        f"M{_f(x0)} {_f(y0)}H{_f(x1 - r)}A{_f(r)} {_f(r)} 0 0 1 {_f(x1)} {_f(y0 + r)}"
+        f"V{_f(y1 - r)}A{_f(r)} {_f(r)} 0 0 1 {_f(x1 - r)} {_f(y1)}H{_f(x0)}Z"
+    )
+
+
 def _is_dark(hex_color: str) -> bool:
     """A dark background, as the browser tells (``isDark``)."""
     r, g, b = _rgb(hex_color)
@@ -234,6 +250,8 @@ def picture_theme(theme: themes.Theme, dark: bool) -> Theme:
         over=c["over"],
         dark=_is_dark(c["bg"]),
         font=font,
+        radius=theme.bar_radius,
+        bar_height=theme.bar_height,
     )
 
 
@@ -1841,7 +1859,9 @@ class _Picture:
         return np.concatenate(parts) if parts else np.zeros(0, dtype=np.int64)
 
     def _max_bar(self, b: dict[str, Any]) -> float:
-        return 1e6 if b["spec"]["height"] >= 0.99 else max(16, ax.js_round(self.f.fs * 2.2))
+        if b["spec"]["height"] >= 0.99:
+            return 1e6
+        return self.theme.bar_height or max(16, ax.js_round(self.f.fs * 2.2))
 
     def _box(self, b: dict[str, Any], i: int) -> tuple[float, float, float, float, bool]:
         f = self.f
@@ -1895,15 +1915,24 @@ class _Picture:
             if b["kind"][i] == KIND_OPEN and fades:
                 stops = [(0, rgb, a), (max(0, 1 - 48 / w), rgb, a), (1, rgb, a * 0.12)]
                 fill, opacity = s.gradient(a0, a0 + w, stops), 1
-            s.rect(c0, y0, c1 - c0, y1 - y0, fill, opacity)
+            # rounded as the browser rounds them (at most half the bar's height or width)
+            r = min(self.theme.radius, w / 2, h / 2)
+            r = r if r >= 0.5 else 0
+            s.rect(c0, y0, c1 - c0, y1 - y0, fill, opacity, rx=_f(r) if r else None)
             p = b["progress"][i] if b["progress"] is not None else -1
             if p >= 0:
                 cut = max(c0, min(c1, x0 + p * (x1 - x0)))
                 light = tuple(
                     ax.js_round(v * 0.45 + bg[k] * 0.55) for k, v in enumerate(c[:3].tolist())
                 )
-                if c1 > cut:
-                    s.rect(cut, y0, c1 - cut, y1 - y0, _hex(*light), a)
+                if c1 > cut and cut - c0 < 0.5:  # nothing done: the whole bar, lighter
+                    s.rect(c0, y0, c1 - c0, y1 - y0, _hex(*light), a, rx=_f(r) if r else None)
+                elif c1 > cut:
+                    s.path(
+                        _end_rounded(cut, y0, c1, y1, r),
+                        fill=_hex(*light),
+                        **{"fill-opacity": a if a < 1 else None},
+                    )
             if selected:
                 o0, o1 = max(a0 - 1.5, px - 2), min(a0 + w + 1.5, px + pw + 2)
                 outlines.append(
