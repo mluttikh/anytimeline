@@ -8,6 +8,10 @@ All notable changes to anytimeline. The format follows
 
 ### Added
 
+- **A time cursor**: a hairline follows the pointer down the lanes, with its time in a label
+  on the axis, as precise as the view tells apart (the date only when the view spans more
+  than a day). `Timeline(cursor=False)` turns it off; touch screens and pictures have none.
+
 - **Focus on one thing**: point at an event on a route and its route stays while the other
   routes fade; point at a span and its ancestors and descendants stay; point at a task and
   the tasks before and after it along `depends=` stay. A click keeps it while the pointer

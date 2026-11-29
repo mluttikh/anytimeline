@@ -342,6 +342,34 @@ export class TimeAxis {
     return `${yearLabel(p.y)}-${pad(p.mo)}-${pad(p.d)} ${pad(p.h)}:${pad(p.mi)}:${pad(p.s)}${frac} ${zone}`;
   }
 
+  /** The time at the time cursor, short enough for the axis: as precise as a px of the
+   * view (`left`..`right` over `widthPx`) tells apart, and the date only when the view
+   * spans more than one day ("08:34:55.712", "2026-10-12 08:34", "2026-10", "1066").
+   * Numbers, durations and places in the order as the tooltip writes them. */
+  formatCursor(x: number, left: number, right: number, widthPx: number): string {
+    const px = (right - left) / Math.max(1, widthPx);
+    if (this.kind !== "datetime") return this.formatNear(x, px);
+    const pxNs = px * this.perNs;
+    const all = { s: 0, ms: 3, us: 6, ns: 9, "": 9 }[unitOf(this.perNs)] ?? 9;
+    const digits = Math.min(all, Math.max(0, Math.ceil(-Math.log10(pxNs / 1e9) / 3 - 1e-9) * 3));
+    const ns = this.nsOf(x);
+    const p = this.parts(ns);
+    const day = `${yearLabel(p.y)}-${pad(p.mo)}-${pad(p.d)}`;
+    if (pxNs >= 365 * 86_400e9) return yearLabel(p.y);
+    if (pxNs >= 28 * 86_400e9) return `${yearLabel(p.y)}-${pad(p.mo)}`;
+    if (pxNs >= 86_400e9) return day;
+    let time = `${pad(p.h)}:${pad(p.mi)}`;
+    if (pxNs < 60e9) {
+      time += `:${pad(p.s)}`;
+      const sub = ((ns % 1_000_000_000n) + 1_000_000_000n) % 1_000_000_000n;
+      if (pxNs < 1e9 && digits) time += "." + groupDigits(String(Number(sub)).padStart(9, "0").slice(0, digits));
+    }
+    const a = this.parts(this.nsOf(left));
+    const b = this.parts(this.nsOf(right));
+    const oneDay = a.y === b.y && a.mo === b.mo && a.d === b.d;
+    return oneDay ? time : `${day} ${time}`;
+  }
+
   /** A range of ticks in words, as precise as its span needs: "08:00 and 09:00 on Oct 12,
    * 2026", "Oct 3 and Oct 29, 2026", "1.2 s and 3.4 s" (the empty view's message). */
   formatRange(a: number, b: number): string {
