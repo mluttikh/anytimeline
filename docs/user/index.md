@@ -72,6 +72,7 @@ marimo.
 
 <div class="grid cards" markdown>
 
+- **[Gallery](gallery/index.md)**: plots anytimeline makes, each with its code to copy.
 - **[Tutorials](tutorials/index.md)**: learn by drawing your first event chart, step by step.
 - **[How-to guides](how-to/index.md)**: recipes for a task: your own tables, time columns,
   lanes, colors, routes.

@@ -39,6 +39,14 @@ def copy_bundle() -> None:
         shutil.copyfile(source, ASSETS / name)
 
 
+def make_gallery() -> None:
+    """The gallery's pages and thumbnails (scripts/make_gallery.py)."""
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import make_gallery as gallery
+
+    gallery.main()
+
+
 class Warnings(logging.Handler):
     """Collects the warnings of the plugins that run examples and read docstrings."""
 
@@ -75,6 +83,7 @@ def main() -> None:
         env = {**os.environ, "PYTHONUTF8": "1"}
         sys.exit(subprocess.run([sys.executable, *sys.argv], env=env, check=False).returncode)
     copy_bundle()
+    make_gallery()
     if sys.argv[1:] == ["serve"]:
         sys.exit(subprocess.run(["zensical", "serve"], cwd=ROOT, check=False).returncode)
     sys.exit(build())
