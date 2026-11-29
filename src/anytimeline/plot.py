@@ -706,6 +706,7 @@ class Timeline:
         size_range: tuple[float, float] = (4.0, 16.0),
         text: str | None = None,
         stems: Stem | StemShape | bool | None = None,
+        image: str | None = None,
         importance: str | None = None,
         tooltip: str | Sequence[str] | None = None,
         href: str | None = None,
@@ -744,6 +745,10 @@ class Timeline:
                 story timeline: few events, the text matters). ``True``, a shape
                 (``"curved"``) or a [`Stem`][anytimeline.Stem]; ``None``: beside the marks.
                 A line break (``"{time:%H:%M}\\n{title}"``) gives a box two lines.
+            image: With ``stems``: a column of images shown in the events' boxes, left of
+                their text: links (http, https; the server must allow other sites to show
+                them, CORS), ``data:image/`` URLs, files or bytes (PNG, JPEG, GIF, WebP,
+                SVG; embedded, so the plot shows them offline). Missing values: no image.
             importance: A numeric column; where text would overlap, the more important
                 events keep theirs. In a layer sent as levels (many events), each bin is
                 shown by its most important event.
@@ -798,6 +803,7 @@ class Timeline:
             time_unit=self._time_unit,
             hover=hover,
             select=select,
+            image=image,
         )
         return self._add(record, data, group, template, href)
 

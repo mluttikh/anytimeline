@@ -853,6 +853,30 @@
         "hover": {
           "type": "boolean"
         },
+        "image": {
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "index": {
+                  "$ref": "#/definitions/BufferRef"
+                },
+                "sources": {
+                  "$ref": "#/definitions/BufferRef"
+                }
+              },
+              "required": [
+                "index",
+                "sources"
+              ],
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "image= (stems): each event's index into `sources` (0xFFFFFFFF: none), and the images (links and data URLs)."
+        },
         "importance": {
           "anyOf": [
             {

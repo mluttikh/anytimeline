@@ -6252,6 +6252,8 @@
     0.55
    ]
   },
+  "IMAGE_LINES": 3,
+  "NO_IMAGE": 4294967295,
   "PATTERNS": [
    "solid",
    "hatch",
