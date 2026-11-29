@@ -1856,14 +1856,15 @@ export class TimelineView implements DetailView {
     if (this.spec?.lanes.show_names === false) return 12;
     const set = this.spec?.lanes.layout?.width;
     if (set) return Math.round(Math.max(12, set));
-    const names = this.spec?.lanes.names ?? [];
+    // (Lanes.label of several lines: the widest line)
+    const names = this.spec?.lanes.labels ?? this.spec?.lanes.names ?? [];
     const tree = this.spec?.lanes.tree;
     const ctx = this.front.getContext("2d")!;
     ctx.font = this.font(0);
     let w = 0;
     for (let i = 0; i < Math.min(names.length, 2000); i++) {
       const indent = tree && i < tree.depth.length ? folding.treeIndent(this, tree.depth[i]) : 0;
-      w = Math.max(w, indent + ctx.measureText(names[i]).width);
+      for (const line of names[i].split("\n")) w = Math.max(w, indent + ctx.measureText(line).width);
     }
     return Math.round(Math.min(this.width * (tree ? 0.35 : 0.3), Math.max(48, w + 20)));
   }

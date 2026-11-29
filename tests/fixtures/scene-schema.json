@@ -1648,6 +1648,19 @@
           "additionalProperties": false,
           "description": "show_names false: no column of lane names (a story of one lane).",
           "properties": {
+            "labels": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "layout": {
               "anyOf": [
                 {

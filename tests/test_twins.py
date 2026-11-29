@@ -133,6 +133,8 @@ def test_wrapping() -> None:
     for text, width, lines, want in TWINS["wrap"]:
         w = math.inf if width is None else width
         assert stems.wrap_text(text, w, lines, measure) == want, (text, width, lines)
+    for name, room, most, wrap, want in TWINS["lane_lines"]:
+        assert image.lane_lines(name, room, most, wrap, measure) == want, (name, room, most, wrap)
     for lane_h, box_h, start, levels, up, down in TWINS["stem_levels"]:
         assert stems.levels_for(lane_h, box_h, 7, start) == levels
         assert stems.level_offset(2, box_h, 7, start) == up

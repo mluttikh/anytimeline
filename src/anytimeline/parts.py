@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import dataclasses
 import math
+import string
 from collections.abc import Mapping, Sequence
 from dataclasses import KW_ONLY, dataclass, field, fields
 from typing import Any, Literal, get_args
@@ -139,6 +140,7 @@ class Lanes:
 
     atl.Timeline(lanes=atl.Lanes(height=28))  # every lane 28 px; more lanes scroll
     atl.Timeline(lanes=atl.Lanes(width=140, wrap=True))  # names in 140 px, on two lines
+    atl.Timeline(lanes=atl.Lanes(label="{service}\n{region}"))  # names from columns
     ```
 
     Args:
@@ -150,11 +152,17 @@ class Lanes:
             "…", or wrap. None: as wide as the longest name, up to 30% of the plot.
         wrap: Long names wrap onto as many lines as the lane has room for, broken at
             spaces, the last line ending in "…". False: one line each.
+        label: The lanes' names from their columns: a template such as
+            ``"{service} ({region})"``, filled in with the first row on each lane (``\n``
+            starts a new line, when the lane has room). ``{name:format}`` formats a value
+            as Python does. Tooltips, find and the lane menu write it on one line. None:
+            the lane's value.
     """
 
     height: float | None = None
     width: float | None = None
     wrap: bool = False
+    label: str | None = None
 
     def __post_init__(self) -> None:
         for name in ("height", "width"):
@@ -168,6 +176,17 @@ class Lanes:
                 raise ValueError(f"Lanes' {name} is at least {low} px, got {v!r}")
         if not isinstance(self.wrap, bool):
             raise TypeError(f"Lanes' wrap is True or False, got {self.wrap!r}")
+        if self.label is not None:
+            if not isinstance(self.label, str):
+                raise TypeError(f"Lanes' label is a template (text), got {self.label!r}")
+            try:
+                names = [f for _, f, _, _ in string.Formatter().parse(self.label) if f]
+            except ValueError as err:
+                raise ValueError(f"Lanes' label {self.label!r} is not a template: {err}") from None
+            if not names:
+                raise ValueError(
+                    f"Lanes' label {self.label!r} names no column: write them as {{column}}"
+                )
 
     def replace(self, **changes: Any) -> Lanes:
         """These lanes with some of their fields changed: ``lanes.replace(height=24)``."""

@@ -92,3 +92,60 @@ def test_pictures_wrap_long_names() -> None:
     # a lane too low for two lines keeps one
     low = _names(plot(lanes=Lanes(width=140, height=24, wrap=True)).to_svg(width=800))
     assert len([t for *_, t in low if t not in ("a", "b", "c", "lane")]) == 1
+
+
+def regions(**options: object) -> Timeline:
+    data = {
+        "t": T0 + (np.arange(6) * 600e9).astype("timedelta64[ns]"),
+        "service": ["api", "db", "api", "db", "web", "web"],
+        "region": ["eu-west", "us-east", "eu-west", "us-east", "ap-south", "ap-south"],
+        "hosts": [3, 12, 3, 12, 1200, 1200],
+    }
+    return Timeline(**options).events(data, time="t", lane="service")  # ty: ignore[invalid-argument-type]
+
+
+def test_a_label_names_the_lanes_from_their_columns() -> None:
+    p = regions(lanes=Lanes(label="{service} ({region}, {hosts:,} hosts)"))
+    assert p._spec["lanes"]["names"] == [
+        "api (eu-west, 3 hosts)",
+        "db (us-east, 12 hosts)",
+        "web (ap-south, 1,200 hosts)",
+    ]
+    assert p._spec["lanes"]["labels"] is None  # (one line each)
+    # lines: the names' column draws them; everything else writes them on one line
+    p = regions(lanes=Lanes(label="{service}\n{region}"))
+    assert p._spec["lanes"]["labels"] == ["api\neu-west", "db\nus-east", "web\nap-south"]
+    assert p._spec["lanes"]["names"] == ["api eu-west", "db us-east", "web ap-south"]
+    # lane_order still takes the lanes' values
+    p = regions(lanes=Lanes(label="{region}"), lane_order=["web"])
+    assert p._spec["lanes"]["names"][0] == "ap-south"
+
+
+def test_a_label_is_checked_and_changes_the_names() -> None:
+    with pytest.raises(TypeError, match="template"):
+        Lanes(label=3)  # ty: ignore[invalid-argument-type]
+    with pytest.raises(ValueError, match="names no column"):
+        Lanes(label="lane")
+    with pytest.raises(ValueError, match="not a template"):
+        Lanes(label="{service")
+    with pytest.raises(ValueError, match="no layer has: \\['zone'\\]"):
+        regions(lanes=Lanes(label="{zone}"))
+    p = regions()
+    assert p._spec["lanes"]["names"] == ["api", "db", "web"]
+    p.lanes = Lanes(label="{region}")
+    assert p._spec["lanes"]["names"] == ["eu-west", "us-east", "ap-south"]
+    with pytest.raises(ValueError, match="no layer has"):
+        p.lanes = Lanes(label="{zone}")
+    assert p.lanes == Lanes(label="{region}")  # as it was
+    p.lanes = p.lanes.replace(label=None)
+    assert p._spec["lanes"]["names"] == ["api", "db", "web"]
+
+
+def test_pictures_draw_a_labels_lines() -> None:
+    svg = regions(lanes=Lanes(label="{service}\n{region}", height=40)).to_svg(width=700)
+    found = [(y, t) for _, y, t in _names(svg) if t != "service"]
+    assert [t for _, t in found] == ["api", "eu-west", "db", "us-east", "web", "ap-south"]
+    assert found[1][0] - found[0][0] == 15
+    # no room for a second line: the first, ending in "…"
+    low = regions(lanes=Lanes(label="{service}\n{region}", height=20)).to_svg(width=700)
+    assert [t for *_, t in _names(low) if t != "service"] == ["api…", "db…", "web…"]

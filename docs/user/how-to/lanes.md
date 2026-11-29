@@ -63,3 +63,27 @@ print(plot._embed_html())
 - `wrap=True` breaks a long name at spaces onto as many lines as its lane has room for.
 
 Change them on a plot that is showing: `plot.lanes = plot.lanes.replace(height=24)`.
+
+## Names from other columns
+
+`label=` writes each lane's name from its columns, with the first row on the lane:
+
+```python exec="on" source="above" html="true"
+import polars as pl
+from anytimeline import Lanes, Timeline
+from anytimeline.synthetic import service_log
+
+regions = {"gateway": "eu-west-1", "auth": "eu-west-1", "api": "us-east-1",
+           "cache": "us-east-1", "db": "eu-central-1"}
+log = pl.DataFrame(service_log(200)).with_columns(
+    region=pl.col("service").replace(regions)
+)
+plot = Timeline(lanes=Lanes(label="{service}\n{region}", height=36), title="Service and region")
+plot.events(log, time="time", lane="service", color="level")
+print(plot._embed_html())
+```
+
+The template is Python's: `{hosts:,}` writes 1,200, `{start:%b %-d}` a date. `\n` starts a
+second line, drawn when the lane has room for it (`height=`). Tooltips, find and the
+lane menu write the name on one line. The lanes are still the `lane=` column's values,
+so `lane_order=` takes those.

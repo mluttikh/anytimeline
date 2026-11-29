@@ -44,6 +44,10 @@ All notable changes to anytimeline. The format follows
   width of the names' column, and wraps long names onto the lines a lane has room for.
   `plot.lanes = plot.lanes.replace(...)` changes a showing plot.
 
+- **Lane names from other columns**: `Lanes(label="{service}\n{region}")` writes each
+  lane's name with the first row on it, Python's format codes included (`{hosts:,}`); a
+  `\n` starts a second line where the lane has room.
+
 ### Fixed
 
 - A saved page (`save_html`) no longer scrolls by a few pixels: the plot fills the window

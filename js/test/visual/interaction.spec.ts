@@ -2601,3 +2601,39 @@ test("lanes: a set height, a names column of a set width, wrapped names", async 
   expect(back.laneH).toBeCloseTo(back.plot.h / back.rows, 5);
   expect(back.plot.x).toBeGreaterThan(before.plot.x); // (the longer names)
 });
+
+test("lanes: names of several lines (Lanes.label) take the widest line and draw each", async ({ page }) => {
+  await open(page, "service_time");
+  const setLabels = (labels: string[] | null, layout: unknown) =>
+    page.evaluate(
+      ([l, lay]) => {
+        const m = (window as any).__model;
+        const spec = m.state._spec;
+        m.state._spec = { ...spec, lanes: { ...spec.lanes, labels: l, layout: lay } };
+        m.emit("change:_spec");
+      },
+      [labels, layout] as const,
+    );
+  const state = () => view(page).evaluate((root: any) => ({ x: root.__view.plot().x, laneH: root.__view.laneH, names: root.__view.spec.lanes.names }));
+  const before = await state();
+  const gutter = async () => {
+    const box = await stageBox(page);
+    const p = await state();
+    const plot = await view(page).evaluate((root: any) => root.__view.plot());
+    return page.screenshot({ clip: { x: box.x, y: box.y + plot.y, width: p.x, height: p.laneH * 2 } });
+  };
+  await setLabels(null, { height: 40 });
+  await page.waitForTimeout(300);
+  const one = await gutter();
+  // a second line, narrower than the name: the column is as wide as before
+  const labels = before.names.map((n: string) => `${n}\neu`);
+  await setLabels(labels, { height: 40 });
+  await page.waitForTimeout(300);
+  expect((await state()).x).toBe(before.x);
+  expect((await gutter()).equals(one)).toBe(false);
+  await page.locator("#plot").screenshot({ path: "test-results/shots/lanes_label.png" });
+  // a wider second line widens it
+  await setLabels(before.names.map((n: string) => `${n}\nwest of the region`), { height: 40 });
+  await page.waitForTimeout(300);
+  expect((await state()).x).toBeGreaterThan(before.x);
+});

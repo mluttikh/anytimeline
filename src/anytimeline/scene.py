@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import dataclasses
 import time
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -302,6 +302,32 @@ def subset(rec: Record, keep: np.ndarray) -> Record:
     return dataclasses.replace(rec, **changes)
 
 
+def _labeled(
+    plan: grouping.LanePlan, records: Sequence[Any], label: Callable[[str, int], str]
+) -> list[str]:
+    """Each lane's name from ``label`` of the first row on it, in the layers' order; a lane
+    with no row (a group's header) keeps its name."""
+    tree_ids = set()
+    for r in records:
+        if isinstance(r, iv.IntervalsRecord) and r.tree is not None:
+            tree_ids = set(r.lanes.tolist())
+    left = set(plan.keys)
+    first: dict[Any, tuple[str, int]] = {}
+    for r in records:
+        keys = grouping.row_keys(r.lanes, r.lane_groups, tree_ids)
+        for key, row in zip(keys.tolist(), r.rows.tolist(), strict=True):
+            if key in left:
+                first[key] = (r.name, int(row))
+                left.discard(key)
+                if not left:
+                    break
+        if not left:
+            break
+    return [
+        label(*first[k]) if k in first else n for k, n in zip(plan.keys, plan.names, strict=True)
+    ]
+
+
 def make(
     layers: Mapping[str, Record],
     *,
@@ -315,6 +341,7 @@ def make(
     shown: Mapping[str, Sequence[float]] | None = None,
     levels: bool = True,
     windows: bool = True,
+    lane_label: Callable[[str, int], str] | None = None,
 ) -> Scene:
     """Lay the layers out together. Raises ValueError for layers that do not fit together
     (times and no times; two trees); the layers are unchanged
@@ -323,7 +350,8 @@ def make(
     ``hidden``: a color column → categories not drawn, ``shown``: a color column → the range
     of its numbers drawn (the axis and the lanes are those of all the rows); ``levels``: send
     layers of more than LEVELS_FROM events as levels (False: every mark); ``windows``: and
-    say that Python serves their windows (False: a page; levels only)."""
+    say that Python serves their windows (False: a page; levels only); ``lane_label``: a
+    lane's name from the first row on it (a layer's name and its table row; Lanes.label)."""
     originals = list(layers.values())
     # align="start": each group's times from its start (copies; the layers keep theirs)
     records = grouping.shift_to_start(originals) if align == "start" else originals
@@ -365,6 +393,9 @@ def make(
         sort=sort,
         group_order=list(group_order) if group_order is not None else None,
     )
+    labels = _labeled(lane_plan, records, lane_label) if lane_label is not None else None
+    if labels is not None:  # (names on one line: tooltips, find, the lane menu)
+        lane_plan = dataclasses.replace(lane_plan, names=[" ".join(n.split()) for n in labels])
     index = {k: i for i, k in enumerate(lane_plan.keys)}
     tree_ids = set(tree.lanes.tolist()) if tree is not None else set()
     # the layouts place rows by their lane key: (group, lane) for grouped layers
@@ -434,6 +465,9 @@ def make(
             "title": lane_plan.title,
             "tree": lane_plan.tree,
             "show_names": lane_names,
+            # Lanes.label of more than one line: the lines the names' column draws (names:
+            # the same on one line, for everything else that writes a lane's name)
+            "labels": labels if labels and any("\n" in n for n in labels) else None,
         },
         "layers": [
             _legend_marked(lay.spec, r) for lay, r in zip(laid.values(), records, strict=True)
