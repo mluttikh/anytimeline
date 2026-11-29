@@ -39,6 +39,19 @@ function fakeView(over: Partial<Record<string, unknown>> = {}): TimelineView {
     slot: new Int32Array([0]),
     theme: { accent: "#1f77b4" },
     showMeasures: () => {},
+    // the view's row geometry: every row laneH high
+    rowTop(this: { laneH: number }, r: number) {
+      return r * this.laneH;
+    },
+    rowH(this: { laneH: number }) {
+      return this.laneH;
+    },
+    rowMid(this: { laneH: number }, r: number) {
+      return (r + 0.5) * this.laneH;
+    },
+    rowAt(this: { laneH: number }, y: number) {
+      return Math.floor(y / this.laneH);
+    },
     ...over,
   } as unknown as TimelineView;
 }

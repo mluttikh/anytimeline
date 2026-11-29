@@ -9,8 +9,8 @@ import type { TimelineView } from "./view";
 export function lanesInSight(view: TimelineView): string[] {
   const names = view.spec?.lanes.names ?? [];
   const h = view.plot().h;
-  const r0 = Math.max(0, Math.round(view.scrollY / view.laneH));
-  const r1 = Math.min(view.laneAt.length, Math.round((view.scrollY + h) / view.laneH));
+  const r0 = Math.max(0, view.rowEdge(view.scrollY));
+  const r1 = Math.min(view.laneAt.length, view.rowEdge(view.scrollY + h));
   const out: string[] = [];
   for (let r = r0; r < r1; r++) out.push(String(names[view.laneAt[r]] ?? ""));
   return out;
@@ -33,7 +33,7 @@ export function scrollToLane(view: TimelineView, name: string | null): void {
       }
     }
     if (opened) computeRows(view);
-    view.scrollY = Math.max(0, view.slot[lane]) * view.laneH;
+    view.scrollY = view.rowTop(Math.max(0, view.slot[lane]));
   } else view.scrollY = 0;
   clampScroll(view);
   view.layout();
@@ -124,11 +124,11 @@ export function foldableAt(view: TimelineView, p: { x: number; y: number }): boo
 
 /** The lane on the row at y (CSS px in the stage), or -1. */
 export function laneAtY(view: TimelineView, y: number): number {
-  const r = Math.floor((y - view.plot().y + view.scrollY) / view.laneH);
+  const r = view.rowAt(y - view.plot().y + view.scrollY);
   return r >= 0 && r < view.laneAt.length ? view.laneAt[r] : -1;
 }
 
 export function clampScroll(view: TimelineView): void {
-  const max = Math.max(0, view.laneAt.length * view.laneH - view.plot().h);
+  const max = Math.max(0, view.rowsH() - view.plot().h);
   view.scrollY = Math.max(0, Math.min(max, view.scrollY));
 }

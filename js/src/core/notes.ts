@@ -597,7 +597,7 @@ export function markY(view: TimelineView, e: NoteEnd, laneTop: number, plot: Rec
   if (i >= l.data.count) return null;
   const row = view.slot[l.data.lane[i]];
   if (row === undefined || row < 0) return null;
-  return [laneTop + (row + 0.5) * view.laneH + (l.draw.dy.data[i] ?? 0), Math.min(6, view.laneH / 4)];
+  return [laneTop + view.rowMid(row) + (l.draw.dy.data[i] ?? 0), Math.min(6, view.laneH / 4)];
 }
 
 function head(ctx: CanvasRenderingContext2D, x: number, y: number, tip: number): void {
@@ -635,7 +635,7 @@ function drawMeasure(view: TimelineView, ctx: CanvasRenderingContext2D, d: Measu
       y1 = y + away * 4;
     } else if (row !== null) {
       // from the mark's edge (its own row in a lane of bars that overlap), else the row's middle
-      const [yc, half] = markY(view, e, laneTop, plot) ?? [laneTop + (row + 0.5) * view.laneH, Math.min(6, view.laneH / 4)];
+      const [yc, half] = markY(view, e, laneTop, plot) ?? [laneTop + view.rowMid(row), Math.min(6, view.laneH / 4)];
       if (Math.abs(y - yc) < half + 2) continue; // through the mark: no extension line
       const away = y > yc ? 1 : -1;
       y0 = yc + away * half;
@@ -932,8 +932,8 @@ function drawArrow(view: TimelineView, ctx: CanvasRenderingContext2D, n: NoteArr
   if (ra === null || rb === null || a === null || b === null) return;
   const xa = px(a);
   const xb = px(b);
-  const ya = laneTop + (ra + 0.5) * view.laneH;
-  const yb = laneTop + (rb + 0.5) * view.laneH;
+  const ya = laneTop + view.rowMid(ra);
+  const yb = laneTop + view.rowMid(rb);
   if (Math.max(xa, xb) < plot.x || Math.min(xa, xb) > plot.x + plot.w) return;
   const out = (n.a.side ?? "end") === "end" ? 1 : -1;
   const into = (n.b.side ?? "start") === "start" ? 1 : -1;
@@ -1024,8 +1024,8 @@ export function drawNotes(view: TimelineView, ctx: CanvasRenderingContext2D, plo
     if (n.lane !== null) {
       const row = rowOf(view, n.lane);
       if (row === null) continue;
-      y0 = laneTop + row * view.laneH + 1;
-      y1 = y0 + view.laneH - 2;
+      y0 = laneTop + view.rowTop(row) + 1;
+      y1 = y0 + view.rowH(row) - 2;
     }
     const xa = px(a);
     const xb = n.point ? xa : Math.max(px(b), xa + 1);
@@ -1099,7 +1099,7 @@ export function drawNotes(view: TimelineView, ctx: CanvasRenderingContext2D, plo
     const row = rowOf(view, snap.lane);
     if (x !== null && row !== null) {
       const mark = markY(view, snap, laneTop, plot);
-      const yc = mark ? mark[0] : laneTop + (row + 0.5) * view.laneH;
+      const yc = mark ? mark[0] : laneTop + view.rowMid(row);
       const half = mark ? Math.max(6, mark[1] + 3) : Math.max(6, view.laneH * 0.35);
       ctx.strokeStyle = view.theme.accent;
       ctx.lineWidth = 2;
