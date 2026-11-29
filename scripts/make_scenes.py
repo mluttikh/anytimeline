@@ -55,6 +55,8 @@ def write(name: str, plot: Timeline, **traits: object) -> None:
         "_marks": {k: base64.b64encode(v).decode() for k, v in plot._marks.items()},
         "_zoom": plot._zoom,
         "_notes": plot._notes,  # annotations, lines, measures (gantt's "today")
+        "_theme": plot._theme,
+        "cursor": plot.cursor,
         **traits,
     }
     buffers = {k: base64.b64encode(v).decode() for k, v in plot._buffers.items()}
@@ -150,6 +152,14 @@ def main() -> None:
         palette={"info": "#4c78a8", "warning": "#f58518", "error": "#e45756"},
     )
     write("service_time", plot)
+    # every built-in theme as the browser gets it, and one of a reader's own
+    # (interaction.spec.ts sets them on a plot)
+    from anytimeline import Theme
+    from anytimeline.themes import BASES
+
+    specs = {name: Theme(name).to_spec() for name in BASES}  # ty: ignore[invalid-argument-type]
+    specs["custom"] = Theme(base="minimal", font="Georgia", accent="#0b7285").to_spec()
+    (OUT / "themes.json").write_text(json.dumps(specs), encoding="utf-8")
 
     def span(*requests: str) -> tuple[np.datetime64, np.datetime64]:
         t = log["time"][np.isin(log["request"], requests)]

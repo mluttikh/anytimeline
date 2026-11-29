@@ -6,6 +6,21 @@ All notable changes to anytimeline. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Themes from Python**: `Timeline(theme=...)` sets the plot's background, text, grid, lane
+  bands, accent and font, for the notebook, saved pages and pictures alike. Built in:
+  `"auto"` (the default, light or dark as the notebook is), `"light"`, `"dark"`,
+  `"minimal"` (no grid, no bands), `"print"` (black on white) and `"high-contrast"`.
+  `Theme(base=..., font="Inter", accent="#0b7285", grid=False)` changes some of one, and
+  `plot.theme = plot.theme.replace(...)` changes a showing plot. Windows' high contrast
+  still wins.
+
+### Changed
+
+- `save_image` and `to_svg` draw in the plot's theme by default (light when it follows the
+  notebook, as before); `theme=` also takes a theme's name or a `Theme`.
+
 ## [0.8.0] - 2026-11-29
 
 Reading and steering the plot: a legend you can click (hide, show only, point to bring a

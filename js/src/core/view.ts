@@ -16,6 +16,7 @@ import { GLIDE_MS, glidePath, type GlideState, MORPH_MARKS, MORPH_MS } from "./m
 import { buildHelp } from "./help";
 import { type Focus, type Hidden, type Hide, noHide, setDim, setHide, setMarks, type Shown } from "./hiding";
 import { Linked } from "./linked";
+import { applyTheme, isThemeSpec, type ThemeSpec } from "./theme";
 import { buildLegend, syncLegend } from "./legend";
 import { type FindAsk, Finder, type Match, reveal, revealLane, type StepAsk, stepHeld } from "./find";
 import { buildSummary, type LayerSummary } from "./summary";
@@ -648,7 +649,7 @@ export class TimelineView implements DetailView {
 
   /** The canvas font, `delta` px from the text size. */
   font(delta = 0): string {
-    return `${Math.max(6, this.fs + delta)}px ${fontFamily}`;
+    return `${Math.max(6, this.fs + delta)}px ${this.theme.font}`;
   }
 
   /** The overview strip (Timeline.overview): always, never, or when zoomed in or in full
@@ -1861,7 +1862,19 @@ export class TimelineView implements DetailView {
 
   // ------------------------------------------------------------------ theme
 
+  /** The theme from Python (Timeline.theme); null: the stylesheet's. */
+  private themeSpec: ThemeSpec | null = null;
+
+  /** Python's theme: its colors and font on the plot (theme.ts). */
+  setTheme(spec: unknown): void {
+    const next = isThemeSpec(spec) ? spec : null;
+    if (JSON.stringify(next) === JSON.stringify(this.themeSpec)) return;
+    this.themeSpec = next;
+    this.refreshTheme();
+  }
+
   private readTheme(): Theme {
+    applyTheme(this.root, this.themeSpec);
     const s = getComputedStyle(this.root);
     // as #rrggbb, which the drawing code parses: forced colors give system colors (Canvas,
     // CanvasText, Highlight), resolved by a probe that keeps them
@@ -1896,6 +1909,7 @@ export class TimelineView implements DetailView {
       accent: v("--atl-accent", "#2775d4"),
       over: v("--atl-over", "#e03131"),
       dark: isDark(bg),
+      font: getComputedStyle(this.root).getPropertyValue("--atl-font").trim() || fontFamily,
     };
   }
 
@@ -1917,6 +1931,8 @@ export class TimelineView implements DetailView {
       this.rebuildLegend();
       if (this.summaryEl) this.setSummary(this.summaryLayers);
     }
+    // another font: text is measured again (the lane names' column, labels)
+    if (t.font !== old.font && this.spec) this.layout();
     this.requestRender();
   }
 
@@ -2140,12 +2156,12 @@ export class TimelineView implements DetailView {
     ctx.fillRect(0, 0, this.width, totalH);
     ctx.textBaseline = "middle";
     if (title) {
-      ctx.font = `600 ${this.fs + 2}px ${fontFamily}`;
+      ctx.font = `600 ${this.fs + 2}px ${this.theme.font}`;
       ctx.fillStyle = this.theme.text;
       ctx.fillText(title, 10, tH / 2 + 2);
     }
     const line = (text: string, size: number, y: number) => {
-      ctx.font = `${size}px ${fontFamily}`;
+      ctx.font = `${size}px ${this.theme.font}`;
       ctx.fillStyle = this.theme.muted;
       ctx.fillText(fit(ctx, text, this.width - 20), 10, y); // one line, cut with … (as in SVG)
     };
