@@ -28,7 +28,7 @@ from xml.sax.saxutils import escape
 import numpy as np
 
 from anytimeline import axis as ax
-from anytimeline import measuring
+from anytimeline import measuring, themes
 from anytimeline import scene as sc
 from anytimeline import stems as st
 from anytimeline.codec import DTYPES, decode_strings
@@ -65,7 +65,8 @@ FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-ser
 
 @dataclass(frozen=True)
 class Theme:
-    """The plot's colors (``js/src/widget.css``)."""
+    """The colors and font a picture is drawn in: one set of a plot's theme
+    (``themes.Theme``), as widget.css names them."""
 
     bg: str
     text: str
@@ -80,18 +81,8 @@ class Theme:
     """A measure over its limit."""
     dark: bool = False
     """A dark background: the default palette's colors take their dark steps."""
+    font: str = FONT
 
-
-THEMES = {
-    "light": Theme(
-        "#ffffff", "#1b2430", "#5e6875", "#e6e9ed", "#f7f8fa", "#1b2430", "#2775d4",
-        ("#ffffff", 0.9), "#dde1e6", "#e03131",
-    ),
-    "dark": Theme(
-        "#12171d", "#e5e9ed", "#98a3af", "#252d37", "#161c23", "#e5e9ed", "#3987e5",
-        ("#12171d", 0.9), "#2b3440", "#ff6b6b", dark=True,
-    ),
-}  # fmt: skip
 
 # ---------------------------------------------------------------------- text
 
@@ -218,6 +209,51 @@ def _rgb(hex_color: str) -> tuple[int, int, int]:
         h = "".join(c + c for c in h[:3])
     v = int(h[:6], 16)
     return (v >> 16) & 255, (v >> 8) & 255, v & 255
+
+
+def _is_dark(hex_color: str) -> bool:
+    """A dark background, as the browser tells (``isDark``)."""
+    r, g, b = _rgb(hex_color)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b < 128
+
+
+def picture_theme(theme: themes.Theme, dark: bool) -> Theme:
+    """The light or dark set of a plot's theme, for a picture."""
+    c = theme.colors(dark)
+    font = FONT if theme.font is None else theme.font_family.replace('"', "'")
+    return Theme(
+        bg=c["bg"],
+        text=c["text"],
+        muted=c["muted"],
+        grid=c["grid"],
+        band=c["band"],
+        select=c["select"],
+        accent=c["accent"],
+        panel=(c["bg"], 0.9),
+        border=c["border"],
+        over=c["over"],
+        dark=_is_dark(c["bg"]),
+        font=font,
+    )
+
+
+def resolve(plot: Timeline, theme: Any) -> Theme:
+    """A picture's theme: ``None``, the plot's (light when it follows the page); ``"light"``
+    or ``"dark"``, the plot's in that scheme; else a theme of its own (a name or a Theme)."""
+    if theme is None or theme in ("light", "dark"):
+        base = plot.theme
+        scheme = theme or base.resolved_scheme
+    else:
+        base = themes.theme_of(theme)
+        scheme = base.resolved_scheme
+    return picture_theme(base, scheme == "dark")
+
+
+THEMES = {
+    "light": picture_theme(themes.Theme("light"), False),
+    "dark": picture_theme(themes.Theme("dark"), True),
+}
+"""The default theme's two sets (widget.css)."""
 
 
 def _hex(r: int, g: int, b: int) -> str:
@@ -568,13 +604,12 @@ def svg(
     width: int = 960,
     height: int | None = None,
     view: View | None = None,
-    theme: str = "light",
+    theme: Any = None,
     folds: Sequence[bool] | None = None,
 ) -> str:
     """The plot as an SVG document (``Timeline.to_svg``). ``folds``: per lane of the tree,
     whether it is open; None: as the plot shows them (or as it starts)."""
-    if theme not in THEMES:
-        raise ValueError(f"theme must be one of {list(THEMES)}, got {theme!r}")
+    drawn_in = resolve(plot, theme)
     if not isinstance(width, int) or isinstance(width, bool) or width < 120:
         raise ValueError(f"width must be a whole number of pixels, at least 120, got {width!r}")
     if height is not None and (
@@ -587,7 +622,7 @@ def svg(
     height = plot.height if height is None else height
     if folds is None:
         folds = plot._folds_shown
-    return _Picture(plot, made, width, height, view, THEMES[theme], folds).draw()
+    return _Picture(plot, made, width, height, view, drawn_in, folds).draw()
 
 
 class _Picture:
@@ -821,7 +856,7 @@ class _Picture:
         defs = f"<defs>{''.join(s.defs)}</defs>" if s.defs else ""
         head = (
             f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{total_h}" '
-            f'viewBox="0 0 {width} {total_h}" font-family="{FONT}">'
+            f'viewBox="0 0 {width} {total_h}" font-family="{escape(t.font, {'"': "&quot;"})}">'
         )
         # what the picture shows, for screen readers and search: the title (else the kind of
         # chart), then the subtitle, the plot's description (or alt=) and the caption

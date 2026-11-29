@@ -174,6 +174,7 @@ def data(plot: Timeline) -> str:
         "hover": plot.hover,
         "card": plot.card,
         "cursor": plot.cursor,
+        "theme": plot._theme,
         "animate": plot.animate,
         "hidden": plot.hidden,
         "shown": plot.shown,

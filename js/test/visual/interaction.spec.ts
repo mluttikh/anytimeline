@@ -2335,3 +2335,72 @@ test("card: a story box's card keeps the lines of its text, and nothing shows th
   expect(await alpha(".atl-tooltip")).toBe(1);
   await page.locator(".atl-root").screenshot({ path: "test-results/shots/story_card.png" });
 });
+
+// themes (theme.ts): a theme's colors and font set on the plot, the set of the host's scheme
+const themeSpecs = (page: Page) => page.evaluate(() => fetch("scenes/themes.json").then((r) => r.json()));
+const setTheme = (page: Page, spec: unknown) =>
+  page.evaluate((s) => {
+    (window as any).__model.state._theme = s;
+    (window as any).__model.emit("change:_theme");
+  }, spec);
+const drawnTheme = (page: Page) =>
+  view(page).evaluate(
+    (root: any) =>
+      new Promise<any>((done) =>
+        requestAnimationFrame(() => {
+          const t = root.__view.theme;
+          done({ ...t, cssFont: getComputedStyle(root).fontFamily, bg: t.bg, rootBg: getComputedStyle(root).backgroundColor });
+        }),
+      ),
+  );
+
+test("themes: Python's theme colors the plot, follows a dark host when auto, and sets the font", async ({ page }) => {
+  await open(page, "service_time");
+  const specs = await themeSpecs(page);
+  // print: black on white, no bands
+  await setTheme(page, specs.print);
+  let t = await drawnTheme(page);
+  expect(t.bg).toBe("#ffffff");
+  expect(t.text).toBe("#000000");
+  expect(t.band).toBe(t.bg);
+  expect(t.rootBg).toBe("rgb(255, 255, 255)");
+  await page.locator("#plot").screenshot({ path: "test-results/shots/theme_print.png" });
+  // print stays light on a dark host; auto themes take the host's dark set
+  await page.evaluate(() => document.body.classList.add("dark"));
+  t = await drawnTheme(page);
+  expect(t.bg).toBe("#ffffff");
+  await setTheme(page, specs["high-contrast"]);
+  t = await drawnTheme(page);
+  expect(t.bg).toBe(specs["high-contrast"].dark.bg);
+  expect(t.dark).toBe(true);
+  await page.locator("#plot").screenshot({ path: "test-results/shots/theme_high_contrast_dark.png" });
+  // back to a light host: the light set
+  await page.evaluate(() => document.body.classList.remove("dark"));
+  t = await drawnTheme(page);
+  expect(t.bg).toBe(specs["high-contrast"].light.bg);
+  expect(t.text).toBe("#000000");
+  // a reader's own: minimal (no grid), its accent and font, in the canvas and the page
+  await setTheme(page, specs.custom);
+  t = await drawnTheme(page);
+  expect(t.grid).toBe(t.bg);
+  expect(t.accent).toBe("#0b7285");
+  expect(t.font.startsWith("Georgia")).toBe(true);
+  expect(t.cssFont.startsWith("Georgia")).toBe(true);
+  expect(await view(page).evaluate((root: any) => root.__view.font(0))).toContain("Georgia");
+  await page.locator("#plot").screenshot({ path: "test-results/shots/theme_custom.png" });
+  // none: the stylesheet's colors again
+  await setTheme(page, {});
+  t = await drawnTheme(page);
+  expect(t.bg).toBe("#ffffff");
+  expect(t.text).toBe("#1b2430");
+  expect(t.cssFont.startsWith("system-ui")).toBe(true);
+});
+
+test("themes: Windows' high contrast still wins over a theme", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await open(page, "service_time");
+  const specs = await themeSpecs(page);
+  await setTheme(page, specs.print);
+  const accent = await view(page).evaluate((root: any) => getComputedStyle(root).getPropertyValue("--atl-accent").trim());
+  expect(accent).toBe("Highlight");
+});
