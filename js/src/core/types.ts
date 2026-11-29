@@ -219,6 +219,9 @@ export interface IntervalsLayerSpec {
   durations?: boolean;
   /** Where each bar's text goes (label=); "inside" when not given. */
   text_at?: "inside" | "left" | "right" | "above" | "auto";
+  /** Each bar's fill (pattern=): an index into `names` per bar, or one for all; and its
+   * legend. Not given: solid. */
+  pattern?: { values: BufferRef | null; value: string | null; names: string[]; legend: { title: string; items: { label: string; pattern: string }[] } | null } | null;
   /** False: an open bar (no end) does not fade out (states: the lane is still in it). */
   fade_open?: boolean;
   /** States layers (Python: Timeline.states): each bar's state, and the state column's name.

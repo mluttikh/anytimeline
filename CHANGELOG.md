@@ -59,6 +59,12 @@ All notable changes to anytimeline. The format follows
   or `"auto"`: in the bar when it fits whole, else beside it when there is room before the
   next bar. In the plot, pages and pictures alike.
 
+- **Patterns for bars**: `intervals(..., pattern=)` (and `spans()`, `states()`,
+  `gantt()`) fills bars with diagonal lines (`"hatch"`), `"dots"` or `"crosshatch"` over
+  their color, by a category column or one for all; `patterns=` chooses them. For print
+  and for readers who cannot tell the colors apart. The legend shows them, and the plot,
+  PNG snapshots and pictures draw them alike.
+
 ### Fixed
 
 - A saved page (`save_html`) no longer scrolls by a few pixels: the plot fills the window

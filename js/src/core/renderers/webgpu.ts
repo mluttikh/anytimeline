@@ -3,6 +3,7 @@
 
 import type { RendererKind } from "../types";
 import { BAR_RADIUS, type BarLayerDraw, type FrameDraw, type MarkLayerDraw, type Renderer, type RendererOptions, type SegmentDraw } from "./renderer";
+import { PATTERN_INK, PATTERN_WGSL } from "./patterns";
 import { SYMBOL_WGSL } from "./symbols";
 
 const MARKS_WGSL = /* wgsl */ `
@@ -84,6 +85,8 @@ struct VOut {
   @location(2) color: vec4f,
   @location(3) @interpolate(flat) flags: f32,
   @location(4) prog: f32,
+  @location(5) @interpolate(flat) pattern: u32,
+  @location(6) at: vec2f,
 };
 @vertex fn vs(@builtin(vertex_index) vi: u32, @location(0) x: vec2f, @location(1) geom: vec4f,
               @location(2) color: vec4f, @location(3) flags: vec4u) -> VOut {
@@ -126,12 +129,15 @@ struct VOut {
   o.color = color;
   o.flags = f32(f);
   if (geom.w < 0.0) { o.prog = 1e9; } else { o.prog = x0 + geom.w * (x1 - x0) - center.x; }
+  o.pattern = flags.y;
+  o.at = px;
   return o;
 }
 fn sdRound(p: vec2f, b: vec2f, r: f32) -> f32 {
   let q = abs(p) - b + r;
   return length(max(q, vec2f(0.0))) + min(max(q.x, q.y), 0.0) - r;
 }
+${PATTERN_WGSL}
 @fragment fn fs(i: VOut) -> @location(0) vec4f {
   let f = u32(i.flags + 0.5);
   let milestone = (f & 4u) != 0u;
@@ -142,6 +148,7 @@ fn sdRound(p: vec2f, b: vec2f, r: f32) -> f32 {
   var rgb = i.color.rgb;
   var a = i.color.a;
   if (!milestone && i.local.x > i.prog) { rgb = mix(rgb, u.bg.rgb, 0.55); }
+  if (i.pattern != 0u) { rgb = mix(rgb, u.bg.rgb, ${PATTERN_INK} * patternInk(i.pattern, i.at, min(u.aa, 0.5))); }
   if ((f & 8u) != 0u) { a = a * clamp((i.half.x - i.local.x) / 48.0, 0.12, 1.0); }
   let selected = (f & 1u) != 0u;
   if ((u.fade > 0.5 && !selected) || (f & 32u) != 0u) { a = a * 0.22; } // unselected, or dimmed
