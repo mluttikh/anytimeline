@@ -419,21 +419,30 @@ def _plus(arm: float, w: float) -> list[tuple[float, float]]:
 
 
 def bar_box(
-    lane: float,
+    top: float,
+    height: float,
     row: float,
     rows: float,
-    lane_top: float,
-    lane_h: float,
     fill: float,
     max_bar: float,
     progress: float = -1,
 ) -> tuple[float, float]:
-    """Where a bar is drawn: center y and height (``barBox``)."""
-    pitch = lane_h * fill / max(1, rows)
+    """Where a bar is drawn: center y and height (``barBox``), from its row's top (on the
+    picture) and height and its sub-row."""
+    pitch = height * fill / max(1, rows)
     h = min(pitch * (0.85 if rows > 1.5 else 1), max_bar)
     if progress < -1.5:
         h *= -progress - 2
-    return lane_top + (lane + 0.5) * lane_h + (row - (rows - 1) * 0.5) * pitch, h
+    return top + height / 2 + (row - (rows - 1) * 0.5) * pitch, h
+
+
+def _unit_tops(lane_at: list[int], weights: list[float] | None) -> np.ndarray | None:
+    """Per row its top in units, and the bottom (``setRowUnits``): None when every lane is
+    one unit high."""
+    if not weights or all(w == 1 for w in weights):
+        return None
+    w = [float(weights[lane]) if lane < len(weights) else 1.0 for lane in lane_at]
+    return np.concatenate([[0.0], np.cumsum(w)])
 
 
 def spacing(lane_h: float, size: float, pairs: float) -> float:
@@ -573,6 +582,9 @@ class _Frame:
     plot: tuple[float, float, float, float] = (0, 0, 0, 0)
     scale: float = 1.0
     lane_top: float = 0.0
+    # per row its top in units, and one more for the bottom (Lanes.heights); None: every
+    # row one unit
+    unit_top: np.ndarray | None = None
 
     def __post_init__(self) -> None:
         w = max(10, self.width - self.gutter - self.pad_right)
@@ -628,28 +640,49 @@ class _Frame:
     def px(self, x: Any) -> Any:
         return self.plot[0] + (x - self.left) * self.scale
 
-    # where the rows are, from the lanes' top before scrolling (the view's row geometry):
-    # every row lane_h high for now. They take a row or an array of rows.
+    # where the rows are, from the lanes' top before scrolling (the view's row geometry): a
+    # row is its lane's weight × lane_h (a unit). They take a row or an array of rows.
 
     def row_top(self, r: Any) -> Any:
         """Row r's top (``rowTop``)."""
-        return r * self.lane_h
+        t = self.unit_top
+        if t is None:
+            return r * self.lane_h
+        n = len(t) - 1
+        rr = np.asarray(r)
+        top = np.where(rr < 0, rr, np.where(rr > n, t[n] + (rr - n), t[np.clip(rr, 0, n)]))
+        return (top * self.lane_h).item() if top.ndim == 0 else top * self.lane_h
 
-    def row_h(self, r: Any) -> float:
+    def row_h(self, r: Any) -> Any:
         """Row r's height (``rowH``)."""
-        return self.lane_h
+        t = self.unit_top
+        if t is None:
+            return self.lane_h if np.ndim(r) == 0 else np.full(np.shape(r), self.lane_h)
+        n = len(t) - 1
+        rr = np.asarray(r)
+        k = np.clip(rr, 0, max(0, n - 1))
+        h = np.where((rr < 0) | (rr >= n), 1.0, t[k + 1] - t[k]) * self.lane_h
+        return h.item() if h.ndim == 0 else h
 
     def row_mid(self, r: Any) -> Any:
         """Row r's middle (``rowMid``)."""
-        return (r + 0.5) * self.lane_h
+        return self.row_top(r) + self.row_h(r) / 2
 
     def row_at(self, y: float) -> int:
         """The row at y (``rowAt``)."""
-        return math.floor(y / self.lane_h)
+        t = self.unit_top
+        u = y / self.lane_h
+        if t is None or u < 0:
+            return math.floor(u)
+        n = len(t) - 1
+        if u >= t[n]:
+            return n + math.floor(u - t[n])
+        return int(np.searchsorted(t, u, "right")) - 1
 
     def rows_h(self) -> float:
         """All the rows' height (``rowsH``)."""
-        return len(self.lane_at) * self.lane_h
+        units = len(self.lane_at) if self.unit_top is None else float(self.unit_top[-1])
+        return units * self.lane_h
 
     def rows(self) -> tuple[int, int]:
         _, py, _, ph = self.plot
@@ -797,7 +830,14 @@ class _Picture:
         self.legend_top_h = band_h if self.legend_where == "top" else 0
         self.legend_bottom_h = band_h if self.legend_where == "bottom" else 0
         self.top_h = self.title_h + self.subtitle_h + self.legend_top_h
-        rows = max(1, len(lane_at))
+        # lanes of their own heights (Lanes.heights): each row its lane's weight in units
+        weights = layout.get("heights")
+        unit_top = _unit_tops(lane_at, weights)
+        units = max(1.0, float(unit_top[-1])) if unit_top is not None else max(1, len(lane_at))
+        least_units = (
+            float(np.diff(unit_top).min()) if unit_top is not None and len(lane_at) else 1.0
+        )
+        least = min_lane / min(1.0, least_units)
         marks = {k: np.frombuffer(v, dtype="<i4") for k, v in plot._marks.items()}
         left, right = self._range(view)
 
@@ -809,28 +849,29 @@ class _Picture:
             else:
                 # a picture shows every lane: at Lanes.height, else as the browser's at most
                 plot_h = (
-                    rows * set_lane
+                    units * set_lane
                     if set_lane
-                    else max(min(560, max(80, rows * AUTO_LANE)), rows * min_lane)
+                    else max(min(560, max(80, units * AUTO_LANE)), units * least)
                 )
-                stage_h = axes_h + head_h + foot_h + PAD_BOTTOM + plot_h
+                stage_h = axes_h + head_h + foot_h + PAD_BOTTOM + math.ceil(plot_h)
             plot_h = max(10, stage_h - axes_h - head_h - foot_h - PAD_BOTTOM)
-            lane_h = max(min_lane, plot_h / rows)
+            lane_h = max(least, plot_h / units)
             if tree and tree.get("compact"):
-                lane_h = max(min_lane, min(lane_h, ax.js_round(fs * 2.4)))
+                lane_h = max(least, min(lane_h, ax.js_round(fs * 2.4)))
             if set_lane:  # Lanes.height: that, whatever the room
                 lane_h = max(6.0, float(set_lane))
             scroll = 0.0
             if top_lane is not None and top_lane in names:
-                scroll = max(0, int(slot[names.index(top_lane)])) * lane_h
-            scroll = max(0.0, min(max(0.0, rows * lane_h - plot_h), scroll))
+                r = max(0, int(slot[names.index(top_lane)]))
+                scroll = (float(unit_top[r]) if unit_top is not None else r) * lane_h
+            scroll = max(0.0, min(max(0.0, units * lane_h - plot_h), scroll))
             return _Frame(
                 width=width, height=stage_h, fs=fs, axis_h=axis_h, gutter=gutter,
                 pad_right=pad_right, lane_h=lane_h, scroll=scroll, left=left, right=right,
                 lane_at=lane_at, slot=slot, order=self.order, theme=theme,
                 mark_scale=plot.mark_scale, dodge=plot.dodge,
                 fade=any(len(m) for m in marks.values()), marks=marks, head_h=head_h,
-                foot_h=foot_h, position=position,
+                foot_h=foot_h, position=position, unit_top=unit_top,
             )  # fmt: skip
 
         self.f = frame(0, 0)
@@ -1452,14 +1493,19 @@ class _Picture:
             i1 = i0 + int(np.searchsorted(x[i0:s1], b, "right"))
             if i1 > i0:
                 max_size = max(max_size, float(sizes[i0:i1].max()))
-            ranges.append((i0, i1))
-        rows = rows_for(f.lane_h, max_size, spacing(f.lane_h, max_size, math.inf))
+            ranges.append((i0, i1, float(f.row_h(r))))
+        # each lane's sub-rows from its own height; one count of them for the layer
         hidden = data["hidden"]
-        for i0, i1 in ranges:
+        for i0, i1, h in ranges:
+            rows = rows_for(h, max_size, spacing(h, max_size, math.inf))
             idx = np.arange(i0, i1) if hidden is None else i0 + np.flatnonzero(~hidden[i0:i1])
             dy[idx] = dodge((x[idx] - f.left) * f.scale, max_size * 0.85, rows)
-        pairs = max((float(np.abs(dy[i0:i1]).max()) for i0, i1 in ranges if i1 > i0), default=0.0)
-        return dy * spacing(f.lane_h, max_size, pairs)
+        pairs = max(
+            (float(np.abs(dy[i0:i1]).max()) for i0, i1, _ in ranges if i1 > i0), default=0.0
+        )
+        for i0, i1, h in ranges:
+            dy[i0:i1] *= spacing(h, max_size, pairs)
+        return dy
 
     def _routes(
         self, spec: dict[str, Any], data: dict[str, Any], dy: np.ndarray, l0: int, l1: int
@@ -1552,11 +1598,10 @@ class _Picture:
                 x0, x1 = f.px(lo[i]), f.px(hi[i])
                 x1 = max(x1, x0 + 1)
                 cy, h = bar_box(
-                    row,
+                    f.lane_top + f.row_top(row),
+                    f.row_h(row),
                     0,
                     1,
-                    f.lane_top,
-                    f.lane_h,
                     BIN_FILL,
                     1e6,
                     -2 - max(0.22, math.log1p(counts[i]) / top),
@@ -1601,7 +1646,6 @@ class _Picture:
         """The selected events of layers drawn as bins: rings over the bins (``drawMarked``)."""
         f = self.f
         px, py, pw, ph = f.plot
-        r = max(2.5, min(5, f.lane_h * 0.22))
         rings = []
         for name in self.binned:
             at = self.plot._marked.get(name)
@@ -1614,6 +1658,7 @@ class _Picture:
                     continue
                 x = f.px(order if f.order else t)
                 y = f.lane_top + f.row_mid(row)
+                r = max(2.5, min(5, f.row_h(row) * 0.22))
                 if px - r <= x <= px + pw + r and py <= y <= py + ph:
                     rings.append(symbol_path(0, x, y, r))
         if rings:
@@ -1711,8 +1756,9 @@ class _Picture:
                 )
             per_row[r] = items
         box_h = most * line_h + 2 * pad_y
-        levels = st.levels_for(f.lane_h, box_h, gap, start)
-        if levels <= 0:
+        # as many levels as fit in each lane's own height
+        levels_of = {r: st.levels_for(f.row_h(r), box_h, gap, start) for r in per_row}
+        if max(levels_of.values(), default=0) <= 0:
             return False
         if f.order and self.seq is not None:
             ext = (-0.5, self.seq.count - 0.5)
@@ -1721,7 +1767,6 @@ class _Picture:
         left = (max(f.left, ext[0]) - f.left) * f.scale
         right = max(left, (min(f.right, ext[1]) - f.left) * f.scale)
         space = {
-            "levels": levels,
             "gap": gap,
             "inset": 12,
             "left": left,
@@ -1733,6 +1778,7 @@ class _Picture:
         on_line: list[int] = []
         badge_index = -1
         for r, items in per_row.items():
+            space["levels"] = levels_of[r]
             first = st.place_stems(items, **space)
             boxed = {p.index for p in first}
             hidden = [(it.index, it.x) for it in items if it.index not in boxed]
@@ -1982,12 +2028,12 @@ class _Picture:
     def _box(self, b: dict[str, Any], i: int) -> tuple[float, float, float, float, bool]:
         f = self.f
         x0, x1 = f.px(b["lo"][i]), f.px(b["hi"][i])
+        row = int(f.slot[b["lane"][i]])
         cy, h = bar_box(
-            int(f.slot[b["lane"][i]]),
+            f.lane_top + f.row_top(row),
+            f.row_h(row),
             b["row"][i],
             b["rows"][i],
-            f.lane_top,
-            f.lane_h,
             b["spec"]["height"],
             self._max_bar(b),
         )
@@ -2318,9 +2364,10 @@ class _Picture:
 
     def _y_of(self, lo: float, hi: float, row: int) -> Any:
         f = self.f
-        pad = max(2, f.lane_h * 0.14)
+        row_h = f.row_h(row)
+        pad = max(2, row_h * 0.14)
         top = f.lane_top + f.row_top(row) + pad
-        h = max(1, f.lane_h - 2 * pad)
+        h = max(1, row_h - 2 * pad)
         if not hi > lo:
             return lambda _v: top + h / 2
         return lambda v: top + h - (v - lo) / (hi - lo) * h
@@ -2395,15 +2442,13 @@ class _Picture:
     def _value_scales(self, l0: int, l1: int) -> None:
         """Each values lane's high and low, small at the left of its band."""
         f = self.f
-        if f.lane_h < f.fs * 3:
-            return
         px = f.plot[0]
         size = f.font(-3)
         for run_lane, ylim in self.values_drawn:
             seen: set[int] = set()
             for lane in run_lane.tolist():
                 row = int(f.slot[lane])
-                if row < l0 or row > l1 or row < 0 or lane in seen:
+                if row < l0 or row > l1 or row < 0 or lane in seen or f.row_h(row) < f.fs * 3:
                     continue
                 seen.add(lane)
                 lo, hi = float(ylim[2 * lane]), float(ylim[2 * lane + 1])
@@ -2757,7 +2802,7 @@ class _Picture:
         _, py, _, ph = f.plot
         return place_measures(
             self._measure_geometry(measures), f.fs, f.plot, f.lane_top, f.lane_h,
-            py - f.head_h, py + ph,
+            py - f.head_h, py + ph, row_top=f.row_top, row_h=f.row_h,
         )  # fmt: skip
 
     def _measure_bands(self) -> tuple[int, int]:
@@ -2869,7 +2914,7 @@ class _Picture:
         row = int(f.slot[data["lane"][i]])
         if row < 0:
             return None
-        return f.lane_top + f.row_mid(row) + float(dy[i]), min(6, f.lane_h / 4)
+        return f.lane_top + f.row_mid(row) + float(dy[i]), min(6, f.row_h(row) / 4)
 
     def _dimension(self, d: dict[str, Any]) -> None:
         f = self.f
@@ -2894,7 +2939,7 @@ class _Picture:
             else:
                 # from the mark's edge (its own row among bars that overlap), else the row's
                 # middle
-                yc, half = mark or (f.lane_top + f.row_mid(row), min(6, f.lane_h / 4))
+                yc, half = mark or (f.lane_top + f.row_mid(row), min(6, f.row_h(row) / 4))
                 if abs(y - yc) < half + 2:  # through the mark: no extension line
                     continue
                 away = 1 if y > yc else -1
@@ -3409,6 +3454,9 @@ def place_measures(
     lane_h: float,
     head_top: float,
     foot_top: float,
+    *,
+    row_top: Callable[[int], float] | None = None,
+    row_h: Callable[[int], float] | None = None,
 ) -> tuple[list[dict[str, Any]], int, int]:
     """Where measures' lines go (``placeMeasures``): per place and row, levels from
     ``_stack`` on the scale shown (zooming never changes them); ``"auto"`` ones the lane
@@ -3418,7 +3466,16 @@ def place_measures(
     heights of the header and footer bands (px), which make room for a label above a band's
     first level or below its last."""
     h, step = fs + 4, fs + 8
-    cap = lane_levels(lane_h, fs)
+    # rows of their own heights (``rowTop``, ``rowH``, from the lanes' top); else lane_h each
+    top_of = row_top or (lambda r: r * lane_h)
+    h_of = row_h or (lambda _r: lane_h)
+    caps: dict[int | None, int] = {}
+
+    def cap_of(row: int | None) -> int:
+        if row not in caps:
+            caps[row] = lane_levels(lane_h if row is None else float(h_of(row)), fs)
+        return caps[row]
+
     kind = []
     for g in geoms:
         at = g["at"]
@@ -3453,7 +3510,7 @@ def place_measures(
             "hi": hi[i],
             "level": lvl,
             "i": i,
-            "cap": cap if with_cap and kind[i] == "auto" else None,
+            "cap": cap_of(geoms[i]["row"]) if with_cap and kind[i] == "auto" else None,
             "group": geoms[i].get("group"),
             "off": geoms[i].get("off") or 0,
         }
@@ -3494,17 +3551,18 @@ def place_measures(
     laid: list[dict[str, Any]] = []
     for i, g in enumerate(geoms):
         k, at = level[i], place[i][0]
-        top = 0 if g["row"] is None else lane_top + g["row"] * lane_h
+        top = 0 if g["row"] is None else lane_top + float(top_of(g["row"]))
+        row_height = lane_h if g["row"] is None else float(h_of(g["row"]))
         if at == "header":
             y = head_top + room["header"][0] + 3 + h / 2 + k * step
         elif at == "footer":
             y = foot_top + room["footer"][0] + 3 + h / 2 + k * step
         elif at == "bottom":
-            y = top + lane_h - 3 - h / 2 - k * step
+            y = top + row_height - 3 - h / 2 - k * step
         elif at == "middle":
-            y = top + lane_h / 2 + k * step
+            y = top + row_height / 2 + k * step
         elif at == "between":
-            y = top + lane_h - k * step
+            y = top + row_height - k * step
         elif at == "value":
             y = (g["value_y"] if g["value_y"] is not None else top) + k * step
         else:

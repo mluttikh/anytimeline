@@ -64,6 +64,33 @@ print(plot._embed_html())
 
 Change them on a plot that is showing: `plot.lanes = plot.lanes.replace(height=24)`.
 
+## Lanes of their own heights
+
+`heights=` gives some lanes more room (or less) than the others: a weight by lane, 1 for
+the lanes not named. A lane of values, or one where many events fall at once, often
+deserves more than a lane of a few events:
+
+```python exec="on" source="above" html="true"
+import polars as pl
+from anytimeline import Lanes, Timeline
+from anytimeline.synthetic import service_log
+
+log = pl.DataFrame(service_log(600))
+plot = Timeline(lanes=Lanes(heights={"api": 3, "cache": 0.5}), title="api, three times as high")
+plot.events(log, time="time", lane="service", color="level")
+print(plot._embed_html())
+```
+
+- The plot's height is shared out by the weights: here api has three shares, cache half
+  of one, every other lane one.
+- With `height=`, a lane is its weight × that many pixels: `Lanes(height=20,
+  heights={"api": 3})` makes api 60 px high.
+- A name is a lane's value, as the `lane=` column has it. Every lane of that name takes
+  the weight, in each group (`groups=`). A name no lane has is left out: a later layer may
+  bring it.
+- What is in a lane follows its height: overlapping marks spread over its room, and bars,
+  values, stems and measures use it, in the plot, saved pages and pictures alike.
+
 ## Names from other columns
 
 `label=` writes each lane's name from its columns, with the first row on the lane:
