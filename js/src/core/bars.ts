@@ -2,7 +2,7 @@
 // dependencies and the critical path. The view owns the camera and the lanes (which row of the
 // plot shows which lane, with folded lanes hidden); it passes them in a BarView.
 
-import { BAR_MILESTONE, BAR_OPEN, barBox, type BarLayerDraw, FLAG_SELECTED } from "./renderers/renderer";
+import { BAR_MILESTONE, BAR_OPEN, barBox, type BarLayerDraw, FLAG_SELECTED, freshVersion } from "./renderers/renderer";
 import { type Pattern, PATTERNS } from "./renderers/patterns";
 import { decodeStrings, fillSolid, lowerBound, parseHex, type Tint, toStep, upperBound, view } from "./scene";
 import { dimmedAt, flagMarks, type Hide, hiddenAt, SHOWN } from "./hiding";
@@ -49,9 +49,6 @@ export interface BarsData {
   n: Uint32Array | null;
   alpha: Uint8Array | null;
 }
-
-/** Versions handed out to bar layers' buffers (see BarLayer). */
-let built = 0;
 
 /** Bar kinds (Python's): a milestone, open (no end), short bars merged (a level's). */
 export const KIND_MILESTONE = 1;
@@ -163,9 +160,7 @@ export class BarLayer {
     applyAlpha(data);
     const geom = new Float32Array(n * 4);
     const flags = new Uint8Array(n * 4);
-    // the buffers' versions past any of a layer built before: a layer built anew (a spec of
-    // other patterns or colors over the same bars) keeps its key, and renderers upload it
-    const base = (built += 1 << 20);
+    const base = freshVersion();
     const pattern = data.pattern;
     const one = Math.max(0, PATTERNS.indexOf((data.spec.pattern?.value ?? "solid") as Pattern));
     for (let i = 0; i < n; i++) {

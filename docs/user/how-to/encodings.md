@@ -197,6 +197,28 @@ value → symbol. The names are in `anytimeline.SYMBOLS`.
 
 `"tick"` (a short vertical bar) suits dense events, like a rug plot.
 
+### Icons
+
+Four symbols are icons: `"flag"`, `"warning"` (a triangle with "!"), `"deploy"` (an arrow
+up) and `"person"`. A column never gets them by itself, since an icon means something;
+give them by name, one for all events or per value with `symbols=`. They read best a little
+larger than the default 8 px:
+
+```python exec="on" source="above" session="encodings" html="true"
+ops = {
+    "time": np.array([3, 12, 20, 26, 33, 41, 47], dtype="timedelta64[m]"),
+    "service": ["api", "api", "db", "api", "db", "api", "db"],
+    "kind": ["deploy", "alert", "alert", "page", "deploy", "release", "page"],
+}
+plot = Timeline(height=200, title="Deploys, alerts and pages")
+plot.events(ops, lane="service", symbol="kind", color="kind", size=14,
+            symbols={"deploy": "deploy", "alert": "warning", "page": "person", "release": "flag"})
+print(plot._embed_html())
+```
+
+Colored and shaped by the same column, the legend shows each color with its symbol, in one
+block.
+
 ## Patterns
 
 Bars (`intervals()`, `spans()`, `states()`, `gantt()`) take `pattern=` as events take
