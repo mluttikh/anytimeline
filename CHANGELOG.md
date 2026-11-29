@@ -6,6 +6,15 @@ All notable changes to anytimeline. The format follows
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-11-29
+
+Reading and steering the plot: a legend you can click (hide, show only, point to bring a
+category forward, search, place, count, brush a color bar), an overview strip once zoomed
+in, tooltips from templates and a card a click leaves with every column and a link,
+callbacks for clicks, hovers and the view, focus on one route, tree or chain, and a time
+cursor at the pointer. Nothing is removed or renamed; a click on a mark now also leaves its
+card (`Timeline(card=False)` keeps clicks as they were).
+
 ### Added
 
 - **A time cursor**: a hairline follows the pointer down the lanes, with its time in a label
@@ -587,6 +596,7 @@ drawn with WebGPU, WebGL2 or Canvas 2D.
   that follow the notebook.
 - Synthetic example data (`anytimeline.synthetic`) and documentation with live examples.
 
+[0.8.0]: https://github.com/mluttikh/anytimeline/releases/tag/v0.8.0
 [0.7.0]: https://github.com/mluttikh/anytimeline/releases/tag/v0.7.0
 [0.6.0]: https://github.com/mluttikh/anytimeline/releases/tag/v0.6.0
 [0.5.2]: https://github.com/mluttikh/anytimeline/releases/tag/v0.5.2
