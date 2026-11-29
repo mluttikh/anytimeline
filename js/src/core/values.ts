@@ -37,11 +37,20 @@ export interface ValueView {
   scale: number;
   plot: { x: number; y: number; w: number; h: number };
   laneTop: number;
-  laneH: number;
+  /** Row r's top (from laneTop) and height (px). */
+  rowTop: (r: number) => number;
+  rowH: (r: number) => number;
   /** The row of each lane; -1 for a hidden (folded) lane. */
   slot: Int32Array;
   sequence: boolean;
   seq: Sequence | null;
+}
+
+/** Where row `row`'s values are drawn: its band, a little inside the row (CSS px). */
+function band(row: number, v: ValueView): { top: number; h: number } {
+  const rowH = v.rowH(row);
+  const pad = Math.max(2, rowH * 0.14);
+  return { top: v.laneTop + v.rowTop(row) + pad, h: Math.max(1, rowH - 2 * pad) };
 }
 
 export function decodeValues(spec: ValuesLayerSpec, source: DataSource, hide: Hide = SHOWN): ValuesData {
@@ -127,9 +136,7 @@ export class ValueLayer {
     const lo = this.data.ylim[2 * lane];
     const hi = this.data.ylim[2 * lane + 1];
     if (!(hi > lo)) return null;
-    const pad = Math.max(2, v.laneH * 0.14);
-    const top = v.laneTop + row * v.laneH + pad;
-    const h = Math.max(1, v.laneH - 2 * pad);
+    const { top, h } = band(row, v);
     return lo + ((top + h - y) / h) * (hi - lo);
   }
 
@@ -137,9 +144,7 @@ export class ValueLayer {
   private yOf(lane: number, row: number, v: ValueView): (value: number) => number {
     const lo = this.data.ylim[2 * lane];
     const hi = this.data.ylim[2 * lane + 1];
-    const pad = Math.max(2, v.laneH * 0.14);
-    const top = v.laneTop + row * v.laneH + pad;
-    const h = Math.max(1, v.laneH - 2 * pad);
+    const { top, h } = band(row, v);
     if (!(hi > lo)) return () => top + h / 2;
     return (value) => top + h - ((value - lo) / (hi - lo)) * h;
   }
@@ -277,13 +282,12 @@ export class ValueLayer {
 
   /** The high and low of each lane's band, small at its top and bottom left (when tall). */
   drawScales(ctx: CanvasRenderingContext2D, v: ValueView, r0: number, r1: number, fmt: (x: number) => string, minLane: number): void {
-    if (v.laneH < minLane) return;
     const d = this.data;
     const seen = new Set<number>();
     for (let k = 0; k < d.runLane.length; k++) {
       const lane = d.runLane[k];
       const row = v.slot[lane];
-      if (row < r0 || row > r1 || row < 0 || seen.has(lane)) continue;
+      if (row < r0 || row > r1 || row < 0 || seen.has(lane) || v.rowH(row) < minLane) continue;
       seen.add(lane);
       const lo = d.ylim[2 * lane];
       const hi = d.ylim[2 * lane + 1];
@@ -321,15 +325,15 @@ export class ValueLayer {
     return best;
   }
 
-  /** Where sample i is drawn (CSS px). */
-  position(i: number, v: ValueView): { x: number; y: number; color: string } {
+  /** Where sample i is drawn (CSS px), and on which row. */
+  position(i: number, v: ValueView): { x: number; y: number; color: string; row: number } {
     const d = this.data;
     const xs = this.xs(v);
     let k = upperBound(d.runStarts, i) - 1;
     k = Math.max(0, Math.min(d.runLane.length - 1, k));
     const lane = d.runLane[k];
     const y = this.yOf(lane, v.slot[lane], v);
-    return { x: v.plot.x + (xs[i] - v.left) * v.scale, y: y(d.value[i]), color: this.color(k) };
+    return { x: v.plot.x + (xs[i] - v.left) * v.scale, y: y(d.value[i]), color: this.color(k), row: v.slot[lane] };
   }
 
   /** The series of sample i (its run's name), or "". */

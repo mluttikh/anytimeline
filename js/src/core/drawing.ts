@@ -408,7 +408,7 @@ export function drawStems(view: TimelineView, ctx: CanvasRenderingContext2D, plo
     const maxW = spec.label_width === 0 ? Infinity : spec.label_width ?? 16 * view.fs;
     const src = view.xsrc(l);
     // (and what the layer hides: a hidden event has no box)
-    const key = [cam.scale, view.laneH, view.fs, view.xscale, shape, maxW, view.laneAt.length, l0, l1, l.data.hide.version].join(":");
+    const key = [cam.scale, view.laneH, view.rowsVersion, view.fs, view.xscale, shape, maxW, view.laneAt.length, l0, l1, l.data.hide.version].join(":");
     let cache = view.stemCache.get(l);
     if (!cache || cache.key !== key || cam.left < cache.a || cam.right > cache.b) {
       const span = cam.span;
@@ -447,9 +447,12 @@ export function drawStems(view: TimelineView, ctx: CanvasRenderingContext2D, plo
         }
         perRow.set(r, items);
       }
-      // one height for all boxes of the layer, so levels are rows
+      // one height for all boxes of the layer, so levels are rows; as many levels as fit
+      // in each lane's own height
       const boxH = most * lineH + 2 * padY;
-      const levels = levelsFor(view.laneH, boxH, gap, start);
+      const levelsOf = (r: number) => levelsFor(view.rowH(r), boxH, gap, start);
+      let levels = 0;
+      for (const r of perRow.keys()) levels = Math.max(levels, levelsOf(r));
       const placed = new Map<number, StemPlaced[]>();
       const clusters = new Map<number, { n: number; a: number; b: number; row: number; px0: number; px1: number }>();
       const onLine: number[] = [];
@@ -458,9 +461,9 @@ export function drawStems(view: TimelineView, ctx: CanvasRenderingContext2D, plo
         const ext = view.xscale === "order" ? [-0.5, (view.seq?.count ?? 1) - 0.5] : view.spec!.time.extent;
         const left = (Math.max(a, ext[0]) - cam.left) * cam.scale;
         const right = Math.max(left, (Math.min(b, ext[1]) - cam.left) * cam.scale);
-        const space = { levels, gap, inset: 12, left, right, shape };
         let badgeIndex = -1;
         for (const [r, items] of perRow) {
+          const space = { levels: levelsOf(r), gap, inset: 12, left, right, shape };
           const first = placeStems(items, space);
           const boxed = new Set(first.map((p) => p.index));
           const hidden = items.filter((it) => !boxed.has(it.index));
@@ -663,7 +666,8 @@ export function valueView(view: TimelineView, plot = view.plot()): ValueView {
     scale: view.camera.scale,
     plot,
     laneTop: plot.y - view.scrollY,
-    laneH: view.laneH,
+    rowTop: (r) => view.rowTop(r),
+    rowH: (r) => view.rowH(r),
     slot: view.slot,
     sequence: view.xscale === "order",
     seq: view.seq,
@@ -693,7 +697,8 @@ export function barView(view: TimelineView, plot = view.plot()): BarView {
     scale: view.camera.scale,
     plot,
     laneTop: plot.y - view.scrollY,
-    laneH: view.laneH,
+    rowTop: (r) => view.rowTop(r),
+    rowH: (r) => view.rowH(r),
     maxBar: view.theme.barHeight || Math.max(16, Math.round(view.fs * 2.2)),
     sequence: view.xscale === "order",
     slot: view.slot,
@@ -732,8 +737,9 @@ export function drawHover(view: TimelineView, ctx: CanvasRenderingContext2D, plo
     ctx.strokeStyle = view.theme.muted;
     ctx.setLineDash([2, 3]);
     ctx.beginPath();
-    ctx.moveTo(Math.round(p.x) + 0.5, p.y - view.laneH / 2);
-    ctx.lineTo(Math.round(p.x) + 0.5, p.y + view.laneH / 2);
+    const rowH = view.rowH(p.row);
+    ctx.moveTo(Math.round(p.x) + 0.5, p.y - rowH / 2);
+    ctx.lineTo(Math.round(p.x) + 0.5, p.y + rowH / 2);
     ctx.stroke();
     ctx.setLineDash([]);
     ctx.fillStyle = p.color;
@@ -793,7 +799,6 @@ export function drawHover(view: TimelineView, ctx: CanvasRenderingContext2D, plo
  * color); once their events are drawn, those show the selection. */
 export function drawMarked(view: TimelineView, ctx: CanvasRenderingContext2D, plot: { x: number; y: number; w: number; h: number }, laneTop: number, l0: number, l1: number): void {
   const order = view.xscale === "order";
-  const r = Math.max(2.5, Math.min(5, view.laneH * 0.22));
   let started = false;
   for (const l of view.layers) {
     const at = view.marked[l.data.spec.name];
@@ -811,6 +816,7 @@ export function drawMarked(view: TimelineView, ctx: CanvasRenderingContext2D, pl
     for (let i = 0; i + 2 < at.length; i += 3) {
       const row = view.slot[at[i + 2]];
       if (row < l0 || row > l1 || row < 0) continue;
+      const r = Math.max(2.5, Math.min(5, view.rowH(row) * 0.22));
       const x = plot.x + ((order ? at[i + 1] : at[i]) - view.camera.left) * view.camera.scale;
       if (x < plot.x - r || x > plot.x + plot.w + r) continue;
       const y = laneTop + view.rowMid(row);
@@ -843,7 +849,7 @@ export function drawFocus(view: TimelineView, ctx: CanvasRenderingContext2D, plo
   ctx.strokeStyle = view.theme.accent;
   ctx.lineWidth = 2;
   ctx.beginPath();
-  const r = Math.max(6, Math.min(10, view.laneH * 0.35));
+  const r = Math.max(6, Math.min(10, view.rowH(row) * 0.35));
   if (x2 - x > 2 * r) ctx.roundRect(x - 3, y - r, x2 - x + 6, 2 * r, 3);
   else ctx.arc(x, y, r, 0, Math.PI * 2);
   ctx.stroke();
