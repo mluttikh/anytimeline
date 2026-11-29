@@ -15,7 +15,7 @@ from typing import Any, get_args
 import numpy as np
 
 from anytimeline.data import is_missing
-from anytimeline.types import Symbol
+from anytimeline.types import Pattern, Symbol
 
 PALETTE = [
     "#2a78d6", "#eb6834", "#1baf7a", "#eda100",
@@ -65,6 +65,9 @@ DARK_STEPS.update({OTHER_COLOR: OTHER_DARK, MISSING_COLOR: MISSING_DARK})
 
 SYMBOLS = get_args(Symbol)
 """The shapes of events; a category column gets them in this order."""
+
+PATTERNS = get_args(Pattern)
+"""The fills of bars; a category column gets them in this order."""
 
 DEFAULT_SIZE = 8.0
 """Diameter of a mark in CSS pixels."""
@@ -392,6 +395,39 @@ def symbols(
         if not missing[i]:
             out[i] = index[v]
     items = [{"label": label(k), "symbol": names[k]} for k in cats]
+    return Encoding(values=out, legend={"title": title, "items": items})
+
+
+def patterns(
+    values: np.ndarray | None,
+    *,
+    solid: str,
+    title: str,
+    declared: list[Any] | None = None,
+    mapping: Mapping[Any, str] | Sequence[str] | None = None,
+) -> Encoding:
+    """A pattern index per bar (into ``PATTERNS``) from a category column, or one pattern
+    (``symbols`` for bars): categories get ``mapping``'s, else the patterns in order."""
+    if values is None:
+        if solid not in PATTERNS:
+            raise ValueError(f"unknown pattern {solid!r}; use one of {list(PATTERNS)}")
+        return Encoding(value=solid)
+    cats = ordered_categories(values, declared)
+    if isinstance(mapping, Mapping):
+        names = {k: mapping.get(k, "solid") for k in cats}
+    else:
+        seq = list(mapping) if mapping is not None else list(PATTERNS)
+        names = {k: seq[i % len(seq)] for i, k in enumerate(cats)}
+    bad = [s for s in names.values() if s not in PATTERNS]
+    if bad:
+        raise ValueError(f"unknown pattern {bad[0]!r}; use one of {list(PATTERNS)}")
+    index = {k: PATTERNS.index(s) for k, s in names.items()}
+    missing = is_missing(values)
+    out = np.zeros(len(values), dtype=np.uint8)
+    for i, v in enumerate(values.tolist()):
+        if not missing[i]:
+            out[i] = index[v]
+    items = [{"label": label(k), "pattern": names[k]} for k in cats]
     return Encoding(values=out, legend={"title": title, "items": items})
 
 

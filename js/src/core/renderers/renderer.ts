@@ -57,7 +57,8 @@ export interface BarLayerDraw {
    * none, and the bar is f of its row's height, as the bins of levels of detail). */
   geom: Attr<Float32Array>;
   color: Attr<Uint8Array>;
-  /** Per bar 4 bytes: flags (FLAG_SELECTED, BAR_MILESTONE, BAR_OPEN), 0, 0, 0. */
+  /** Per bar 4 bytes: flags (FLAG_SELECTED, BAR_MILESTONE, BAR_OPEN), pattern (an index
+   * into PATTERNS), 0, 0. */
   flags: Attr<Uint8Array>;
   offset: number;
   scale: number;
@@ -71,6 +72,7 @@ export interface BarLayerDraw {
 }
 
 export const BAR_MILESTONE = 4;
+
 export const BAR_OPEN = 8;
 
 /** Where a bar is drawn: center y and height (px), from its row's top (on screen) and

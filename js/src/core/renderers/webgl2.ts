@@ -3,6 +3,7 @@
 
 import type { RendererKind } from "../types";
 import { BAR_RADIUS, ROW_TEXTURE_WIDTH, type BarLayerDraw, type FrameDraw, type MarkLayerDraw, type Renderer, type RendererOptions, type SegmentDraw } from "./renderer";
+import { PATTERN_GLSL, PATTERN_INK } from "./patterns";
 import { SYMBOL_GLSL } from "./symbols";
 
 // Row r's top (from the lanes' top) and height: texel r of the row table.
@@ -104,6 +105,8 @@ out vec2 v_half;
 out vec4 v_color;
 out float v_flags;
 out float v_prog;
+flat out int v_pattern;
+out vec2 v_at;
 ${ROW_GLSL}
 void main() {
   int c = gl_VertexID % 6;
@@ -139,6 +142,8 @@ void main() {
   v_color = a_color;
   v_flags = a_flags.x;
   v_prog = a_geom.w < 0.0 ? 1e9 : x0 + a_geom.w * (x1 - x0) - center.x;
+  v_pattern = int(a_flags.y + 0.5);
+  v_at = px;
 }`;
 
 const BAR_FS = /* glsl */ `#version 300 es
@@ -148,6 +153,8 @@ in vec2 v_half;
 in vec4 v_color;
 in float v_flags;
 in float v_prog;
+flat in int v_pattern;
+in vec2 v_at;
 uniform vec3 u_bg;
 uniform vec3 u_sel;
 uniform float u_fade;
@@ -158,6 +165,7 @@ float sdRound(vec2 p, vec2 b, float r) {
   vec2 q = abs(p) - b + r;
   return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
 }
+${PATTERN_GLSL}
 void main() {
   int f = int(v_flags + 0.5);
   bool milestone = (f & 4) != 0;
@@ -168,6 +176,7 @@ void main() {
   vec3 rgb = v_color.rgb;
   float a = v_color.a;
   if (!milestone && v_local.x > v_prog) rgb = mix(rgb, u_bg, 0.55);
+  if (v_pattern != 0) rgb = mix(rgb, u_bg, ${PATTERN_INK} * patternInk(v_pattern, v_at, min(u_aa, 0.5)));
   if ((f & 8) != 0) a *= clamp((v_half.x - v_local.x) / 48.0, 0.12, 1.0);
   bool selected = (f & 1) != 0;
   if ((u_fade > 0.5 && !selected) || (f & 32) != 0) a *= 0.22; // unselected, or dimmed

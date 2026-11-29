@@ -33,7 +33,7 @@ from anytimeline import scene as sc
 from anytimeline import stems as st
 from anytimeline.codec import DTYPES, decode_strings
 from anytimeline.layers import intervals as iv
-from anytimeline.styling import SYMBOLS
+from anytimeline.styling import PATTERNS, SYMBOLS
 
 if TYPE_CHECKING:
     from anytimeline.plot import Timeline
@@ -176,6 +176,68 @@ def ink_for(under: Sequence[Sequence[float]]) -> str:
         on_dark = min(on_dark, (max(dark, lum) + 0.05) / (min(dark, lum) + 0.05))
         on_light = min(on_light, 1.05 / (lum + 0.05))
     return INK_LIGHT if on_light > on_dark else INK_DARK
+
+
+PATTERN_STEP = 6.0
+PATTERN_WIDTH = 1.2
+PATTERN_DOT = 1.3
+PATTERN_INK = 0.6
+"""Bars' patterns (``patterns.ts``): lines this many px apart (dots on a grid this fine),
+this wide, dots this big (radius), at this opacity of the background's color."""
+_DIAGONAL = PATTERN_STEP * math.sqrt(2)
+
+
+def pattern_marks(
+    kind: int, x0: float, y0: float, x1: float, y1: float
+) -> tuple[list[float], list[float]]:
+    """The lines (x0, y0, x1, y1 each) and dots (x, y each) of pattern ``kind`` (an index
+    into PATTERNS) in the box (``patternMarks``): on one lattice of the picture, "/" lines
+    (hatch), "\\" too (crosshatch), and dots whose whole circle is in the box."""
+    lines: list[float] = []
+    dots: list[float] = []
+    if not (x1 > x0 and y1 > y0):
+        return lines, dots
+    if kind in (1, 3):
+        k = math.ceil((x0 + y0) / _DIAGONAL)
+        while k * _DIAGONAL <= x1 + y1:
+            c = k * _DIAGONAL
+            a, b = max(x0, c - y1), min(x1, c - y0)
+            if b - a > 0.01:
+                lines += [a, c - a, b, c - b]
+            k += 1
+    if kind == 3:
+        k = math.ceil((x0 - y1) / _DIAGONAL)
+        while k * _DIAGONAL <= x1 - y0:
+            c = k * _DIAGONAL
+            a, b = max(x0, c + y0), min(x1, c + y1)
+            if b - a > 0.01:
+                lines += [a, a - c, b, b - c]
+            k += 1
+    if kind == 2:
+        step, r = PATTERN_STEP, PATTERN_DOT
+        j = math.ceil((y0 + r - step / 2) / step)
+        while j * step + step / 2 <= y1 - r:
+            i = math.ceil((x0 + r - step / 2) / step)
+            while i * step + step / 2 <= x1 - r:
+                dots += [i * step + step / 2, j * step + step / 2]
+                i += 1
+            j += 1
+    return lines, dots
+
+
+def _pattern_path(lines: list[float], dots: list[float]) -> tuple[str, str]:
+    """Pattern marks as path data: the lines', and the dots' (two arcs each)."""
+    stroke = "".join(
+        f"M{_f(lines[k])} {_f(lines[k + 1])}L{_f(lines[k + 2])} {_f(lines[k + 3])}"
+        for k in range(0, len(lines), 4)
+    )
+    r = _f(PATTERN_DOT)
+    fill = "".join(
+        f"M{_f(dots[k] - PATTERN_DOT)} {_f(dots[k + 1])}a{r} {r} 0 1 0 {_f(2 * PATTERN_DOT)} 0"
+        f"a{r} {r} 0 1 0 {_f(-2 * PATTERN_DOT)} 0"
+        for k in range(0, len(dots), 2)
+    )
+    return stroke, fill
 
 
 def beside_milestone(
@@ -2054,6 +2116,14 @@ class _Picture:
                 return self._decode_bars(answer["spec"])
         return self._decode_bars(sent[at])
 
+    def _patterns(self, spec: dict[str, Any], n: int) -> np.ndarray | None:
+        """Each bar's pattern (an index into PATTERNS), or None: all solid."""
+        pat = spec.get("pattern") or {}
+        if pat.get("values"):
+            return self.data.arr(pat["values"]).astype(np.int64)
+        kind = PATTERNS.index(pat["value"]) if pat.get("value") in PATTERNS else 0
+        return np.full(n, kind, np.int64) if kind else None
+
     def _decode_bars(self, spec: dict[str, Any]) -> dict[str, Any]:
         d = self.data
         n = spec["count"]
@@ -2084,6 +2154,7 @@ class _Picture:
             "kind": d.arr(spec["kind"]).astype(np.int64),
             "color": color,
             "progress": d.arr(spec["progress"]) if spec.get("progress") else None,
+            "pattern": self._patterns(spec, n),
             "text": d.strings(spec["text"]) if spec.get("text") else None,
             "links": d.arr(spec["links"]["pairs"]) if spec.get("links") else None,
             "critical": d.arr(spec["critical"]["segments"])
@@ -2150,6 +2221,17 @@ class _Picture:
         bg = _rgb(t.bg)
         fades = b["spec"].get("fade_open") is not False
         outlines: list[str] = []
+        # each bar's pattern's lines and dots, by opacity (one path each)
+        patterned: dict[float, tuple[list[float], list[float]]] = {}
+
+        def pattern(i: int, box: tuple[float, float, float, float], a: float) -> None:
+            kind = int(b["pattern"][i]) if b["pattern"] is not None else 0
+            if kind:
+                lines, dots = pattern_marks(kind, *box)
+                held = patterned.setdefault(round(PATTERN_INK * a, 3), ([], []))
+                held[0].extend(lines)
+                held[1].extend(dots)
+
         for i in vis.tolist():
             x0, x1, cy, h, milestone = self._box(b, i)
             c = b["color"][i]
@@ -2162,6 +2244,8 @@ class _Picture:
                     continue
                 d = _path([(x0, cy - r), (x0 + r, cy), (x0, cy + r), (x0 - r, cy)], close=True)
                 s.path(d, fill=rgb, fill_opacity=a if a < 1 else None)
+                # (in the square inside the diamond: pictures use no clip paths)
+                pattern(i, (x0 - r / 2, cy - r / 2, x0 + r / 2, cy + r / 2), a)
                 if selected:
                     outlines.append(d)
                 continue
@@ -2195,11 +2279,20 @@ class _Picture:
                         fill=_hex(*light),
                         **{"fill-opacity": a if a < 1 else None},
                     )
+            # (inside the rounded corners)
+            inset = 0.3 * r
+            pattern(i, (c0 + inset, y0 + inset, c1 - inset, y1 - inset), a)
             if selected:
                 o0, o1 = max(a0 - 1.5, px - 2), min(a0 + w + 1.5, px + pw + 2)
                 outlines.append(
                     f"M{_f(o0)} {_f(cy - h / 2 - 1.5)}H{_f(o1)}V{_f(cy + h / 2 + 1.5)}H{_f(o0)}Z"
                 )
+        for opacity, (lines, dots) in patterned.items():
+            stroke, dotted = _pattern_path(lines, dots)
+            s.path(
+                stroke, fill="none", stroke=t.bg, stroke_width=PATTERN_WIDTH, stroke_opacity=opacity
+            )
+            s.path(dotted, fill=t.bg, fill_opacity=opacity)
         if outlines:
             s.path("".join(outlines), fill="none", stroke=t.select, stroke_width=1.8)
 
@@ -3204,6 +3297,16 @@ class _Picture:
                         else (layer["symbol"]["value"] or "circle")
                     )
                 dark = dict(layer["color"].get("steps") or []) if self.theme.dark else {}
+                # bars patterned by the color's column: each color's pattern beside it
+                pat = layer.get("pattern") or {}
+                by_color = (
+                    {it["label"]: PATTERNS.index(it["pattern"]) for it in pat["legend"]["items"]}
+                    if layer["type"] == "intervals"
+                    and pat.get("legend")
+                    and pat["legend"]["title"] == color["title"]
+                    else {}
+                )
+                one = PATTERNS.index(pat["value"]) if pat.get("value") in PATTERNS else 0
                 for item in color["items"][:LEGEND_ITEMS]:
                     # a hidden category (plot.hidden): its icon and name muted
                     off = bool(color.get("hideable")) and item["label"] in self.plot.hidden.get(
@@ -3213,7 +3316,9 @@ class _Picture:
                     icon = (
                         ("symbol", symbol, c, 10)
                         if symbol
-                        else ("line" if layer["type"] == "values" else "bar", c)
+                        else ("line", c)
+                        if layer["type"] == "values"
+                        else ("bar", c, by_color.get(item["label"], one))
                     )
                     count = (
                         ax.fmt_number(item["count"])
@@ -3238,6 +3343,30 @@ class _Picture:
                 block.append(
                     ("ramp", (color["colors"], ax.fmt_number(lo, 3), ax.fmt_number(hi, 3), part))
                 )
+                blocks.append(block)
+            pat = layer.get("pattern") or {}
+            if (
+                layer["type"] == "intervals"
+                and pat.get("legend")
+                and pat["legend"]["title"] != (color or {}).get("title")
+            ):
+                # bars patterned by a column of their own: the patterns, in the bars' color
+                rgba = layer["color"].get("rgba")
+                solid = layer["color"].get("solid")
+                ink = (
+                    self.theme.muted
+                    if rgba
+                    else solid
+                    if solid and solid != "theme"
+                    else self.theme.accent
+                )
+                items = pat["legend"]["items"]
+                block = [("title", pat["legend"]["title"])] if pat["legend"]["title"] else []
+                for item in items[:LEGEND_ITEMS]:
+                    icon = ("bar", ink, PATTERNS.index(item["pattern"]))
+                    block.append(("item", (icon, item["label"])))
+                if len(items) > LEGEND_ITEMS:
+                    block.append(("more", f"+{len(items) - LEGEND_ITEMS} more"))
                 blocks.append(block)
             if layer["type"] == "events":
                 sym = layer["symbol"].get("legend")
@@ -3437,7 +3566,25 @@ class _Picture:
             else:
                 s.path(d, fill=color)
         elif icon[0] == "bar":
-            s.rect(x + 1, y + 4.5, 14, 7, icon[1], rx=1.5)
+            kind = icon[2] if len(icon) > 2 else 0
+            if not kind:
+                s.rect(x + 1, y + 4.5, 14, 7, icon[1], rx=1.5)
+                return
+            # patterned: the bar twice as tall, for the pattern to show (``barIcon``)
+            s.rect(x + 1, y + 2, 14, 12, icon[1], rx=1.5)
+            lines, dots = pattern_marks(kind, 1, 2, 15, 14)
+            stroke, dotted = _pattern_path(
+                [v + (x if k % 2 == 0 else y) for k, v in enumerate(lines)],
+                [v + (x if k % 2 == 0 else y) for k, v in enumerate(dots)],
+            )
+            s.path(
+                stroke,
+                fill="none",
+                stroke=self.theme.bg,
+                stroke_width=PATTERN_WIDTH,
+                stroke_opacity=PATTERN_INK,
+            )
+            s.path(dotted, fill=self.theme.bg, fill_opacity=PATTERN_INK)
         else:
             d = _path([(x + 1, y + 11), (x + 5, y + 6.5), (x + 9, y + 9.5), (x + 15, y + 4)])
             s.path(

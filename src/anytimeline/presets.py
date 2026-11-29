@@ -25,6 +25,8 @@ def gantt(
     progress: str | None = None,
     color: str | None = None,
     palette: PaletteName | Mapping[Any, str] | Sequence[str] | None = None,
+    pattern: str | None = None,
+    patterns: Mapping[Any, str] | Sequence[str] | None = None,
     text: str | None = None,
     label: BarLabel = "inside",
     tooltip: Sequence[str] | None = None,
@@ -51,6 +53,9 @@ def gantt(
         progress: A column of how far each task is done, 0 to 1.
         color: A column to color the bars by (a phase, a team), or one color.
         palette: Colors for the categories of ``color``: a palette's name, a list, or a dict.
+        pattern: A column to fill the bars by with a pattern as well (``"hatch"``,
+            ``"dots"``, ...), or one pattern.
+        patterns: For a ``pattern`` column: a dict of value → pattern, or patterns in order.
         text: Written in each bar where it fits (a column or a template).
         label: Where each task's text goes: ``"inside"``, ``"left"``, ``"right"``,
             ``"above"``, or ``"auto"`` (inside when it fits, else right of the bar).
@@ -79,6 +84,8 @@ def gantt(
         progress=progress,
         color=color,
         palette=palette,
+        pattern=pattern,
+        patterns=patterns,
         text=text,
         label=label,
         tooltip=tooltip,

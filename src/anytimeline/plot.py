@@ -825,6 +825,8 @@ class Timeline:
         tooltip: str | Sequence[str] | None = None,
         href: str | None = None,
         progress: str | None = None,
+        pattern: str | None = None,
+        patterns: Mapping[Any, str] | Sequence[str] | None = None,
         overlap: BarOverlap = "pack",
         height: float = 0.7,
         expand: Expand = "auto",
@@ -884,6 +886,12 @@ class Timeline:
                 bar links to it (http, https and mailto links; others are not shown).
             progress: A column of how far each bar is done, 0 to 1: that part of the bar is
                 filled, the rest drawn lighter.
+            pattern: Fill the bars with a pattern as well as a color, for print and for
+                readers who cannot tell the colors apart: a column (each category gets
+                ``"solid"``, ``"hatch"``, ``"dots"``, ``"crosshatch"`` in turn) or one
+                pattern for all.
+            patterns: For a ``pattern`` column: a dict of value → pattern (the others
+                solid), or patterns in order.
             overlap: ``"pack"``: bars of a lane that overlap in time are stacked in sub-rows;
                 ``"overlay"``: drawn on top of each other.
             height: The bars' height, as a fraction of the lane (above 0, at most 1).
@@ -949,6 +957,8 @@ class Timeline:
         text: str | Literal[True] | None = True,
         tooltip: str | Sequence[str] | None = None,
         href: str | None = None,
+        pattern: str | None = None,
+        patterns: Mapping[Any, str] | Sequence[str] | None = None,
         height: float = 0.8,
         group: str | None = None,
         hover: bool = True,
@@ -984,6 +994,12 @@ class Timeline:
             href: A column of links, or a template of one such as
                 ``"https://tracing.example/trace/{trace_id}"``: the card a click leaves on a
                 state links to it (http, https and mailto links; others are not shown).
+            pattern: Fill the bands with a pattern as well as a color, for print and for
+                readers who cannot tell the colors apart: a column (each category gets
+                ``"solid"``, ``"hatch"``, ``"dots"``, ``"crosshatch"`` in turn) or one
+                pattern for all.
+            patterns: For a ``pattern`` column: a dict of value → pattern (the others
+                solid), or patterns in order.
             height: The band's height, as a fraction of the lane.
             group: A column of groups (a host, a region, a day): each group gets a header
                 lane with its own lanes under it, in the plot's lane order; groups fold.
@@ -1009,6 +1025,8 @@ class Timeline:
             time_unit=self._time_unit,
             hover=hover,
             select=select,
+            pattern=pattern,
+            patterns=patterns,
         )
         return self._add(record, data, group, template, href)
 
@@ -1112,6 +1130,8 @@ class Timeline:
         label: BarLabel = "inside",
         tooltip: str | Sequence[str] | None = None,
         href: str | None = None,
+        pattern: str | None = None,
+        patterns: Mapping[Any, str] | Sequence[str] | None = None,
         expand: Expand = "auto",
         critical_path: bool | None = None,
         durations: bool | None = None,
@@ -1165,6 +1185,11 @@ class Timeline:
             href: A column of links, or a template of one such as
                 ``"https://tracing.example/trace/{trace_id}"``: the card a click leaves on a
                 span links to it (http, https and mailto links; others are not shown).
+            pattern: Fill the bars with a pattern as well as a color: a column (each
+                category gets ``"solid"``, ``"hatch"``, ``"dots"``, ``"crosshatch"`` in turn)
+                or one pattern for all.
+            patterns: For a ``pattern`` column: a dict of value → pattern (the others
+                solid), or patterns in order.
             expand: The levels shown at first (1: the roots only), ``"all"``, or ``"auto"``:
                 as many as keep about 200 lanes.
             critical_path: Mark the critical path of each trace (default: in a waterfall).
@@ -1206,6 +1231,8 @@ class Timeline:
             label=label,
             tooltip=tooltip,
             href=href,
+            pattern=pattern,
+            patterns=patterns,
             progress=None,
             expand=expand,
             critical_path=not flame if critical_path is None else critical_path,

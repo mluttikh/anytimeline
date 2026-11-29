@@ -4,6 +4,7 @@ import { fmtNumber } from "./time";
 import { stepped, SYMBOLS, type Tint } from "./scene";
 import type { Focus, Hidden, Shown } from "./hiding";
 import type { LayerSpec } from "./types";
+import { PATTERN_DOT, PATTERN_INK, PATTERN_WIDTH, type Pattern, PATTERNS, patternMarks } from "./renderers/patterns";
 import { tracePath } from "./renderers/symbols";
 
 /** Timeline.legend as the view takes it: true (where it fits), false, or a place. */
@@ -41,8 +42,8 @@ function symbolIcon(name: string, color: string, size = 10): SVGSVGElement {
   return svg;
 }
 
-/** A small SVG of a bar in `color` (intervals layers). */
-function barIcon(color: string): SVGSVGElement {
+/** A small SVG of a bar in `color` (intervals layers), filled with `pattern` too. */
+function barIcon(color: string, pattern = 0): SVGSVGElement {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("width", "16");
   svg.setAttribute("height", "16");
@@ -50,7 +51,33 @@ function barIcon(color: string): SVGSVGElement {
   const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
   for (const [k, v] of Object.entries({ x: "1", y: "4.5", width: "14", height: "7", rx: "1.5", fill: color })) rect.setAttribute(k, v);
   svg.append(rect);
+  if (pattern) {
+    // the bar's twice as tall, for the pattern to show
+    rect.setAttribute("y", "2");
+    rect.setAttribute("height", "12");
+    const { lines, dots } = patternMarks(pattern, 1, 2, 15, 14);
+    let d = "";
+    for (let k = 0; k < lines.length; k += 4) d += `M${lines[k]} ${lines[k + 1]}L${lines[k + 2]} ${lines[k + 3]}`;
+    for (let k = 0; k < dots.length; k += 2) d += `M${dots[k] - PATTERN_DOT} ${dots[k + 1]}a${PATTERN_DOT} ${PATTERN_DOT} 0 1 0 ${2 * PATTERN_DOT} 0a${PATTERN_DOT} ${PATTERN_DOT} 0 1 0 ${-2 * PATTERN_DOT} 0`;
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    for (const [k, v] of Object.entries({ d, stroke: "var(--atl-bg)", "stroke-width": String(PATTERN_WIDTH), fill: dots.length ? "var(--atl-bg)" : "none", "stroke-opacity": String(PATTERN_INK), "fill-opacity": String(PATTERN_INK) }))
+      path.setAttribute(k, v);
+    if (dots.length) path.setAttribute("stroke", "none");
+    svg.append(path);
+  }
   return svg;
+}
+
+/** Each legend label's pattern (an index into PATTERNS) of a layer patterned by a column. */
+function patternsOf(layer: LayerSpec): Map<string, number> | null {
+  if (layer.type !== "intervals" || !layer.pattern?.legend) return null;
+  return new Map(layer.pattern.legend.items.map((it) => [it.label, Math.max(0, PATTERNS.indexOf(it.pattern as Pattern))]));
+}
+
+/** The one pattern of all a layer's bars (0: solid, or a pattern per bar). */
+function oneLayerPattern(layer: LayerSpec): number {
+  if (layer.type !== "intervals" || !layer.pattern?.value) return 0;
+  return Math.max(0, PATTERNS.indexOf(layer.pattern.value as Pattern));
 }
 
 /** A small SVG of a line in `color` (values layers). */
@@ -292,10 +319,12 @@ export function buildLegend(layers: LayerSpec[], tint: Tint, opts: LegendOptions
       const block = el("div", "atl-legend-block");
       if (color.title) block.append(el("div", "atl-legend-title", color.title));
       const symbol = layer.type === "events" ? (layer.symbol.values ? "circle" : (layer.symbol.value ?? "circle")) : null;
+      // bars patterned by the color's column: each color's pattern beside it
+      const byColor = layer.type === "intervals" && layer.pattern?.legend?.title === color.title ? patternsOf(layer) : null;
       const row = (item: (typeof color.items)[number], off: Set<string>): HTMLElement => {
         const r = el("div", off.has(item.label) ? "atl-legend-row atl-legend-off" : "atl-legend-row");
         const c = stepped(item.color, layer.color.steps, tint.dark);
-        const icon = symbol ? symbolIcon(symbol, c) : layer.type === "values" ? lineIcon(c) : barIcon(c);
+        const icon = symbol ? symbolIcon(symbol, c) : layer.type === "values" ? lineIcon(c) : barIcon(c, byColor?.get(item.label) ?? oneLayerPattern(layer));
         r.append(icon, el("span", "", item.label));
         if (counts && item.count !== undefined) r.append(el("span", "atl-legend-count", fmtNumber(item.count)));
         if (act && color.hideable) hideable(r, color.title, item.label, off.has(item.label), act, hover);
@@ -338,6 +367,20 @@ export function buildLegend(layers: LayerSpec[], tint: Tint, opts: LegendOptions
         sync(shown());
       }
       block.append(ramp);
+      blocks.push(block);
+    }
+    // bars patterned by a column of their own: a block of the patterns, in the bars' color
+    if (layer.type === "intervals" && layer.pattern?.legend && layer.pattern.legend.title !== color?.title) {
+      const pat = layer.pattern.legend;
+      const block = el("div", "atl-legend-block");
+      if (pat.title) block.append(el("div", "atl-legend-title", pat.title));
+      const ink = layer.color.rgba ? "var(--atl-muted)" : layer.color.solid && layer.color.solid !== "theme" ? layer.color.solid : tint.accent;
+      for (const item of pat.items.slice(0, MAX_ITEMS)) {
+        const row = el("div", "atl-legend-row");
+        row.append(barIcon(ink, Math.max(0, PATTERNS.indexOf(item.pattern as Pattern))), el("span", "", item.label));
+        block.append(row);
+      }
+      if (pat.items.length > MAX_ITEMS) block.append(el("div", "atl-legend-more", `+${pat.items.length - MAX_ITEMS} more`));
       blocks.push(block);
     }
     if (layer.type !== "events") {

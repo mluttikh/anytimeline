@@ -3,6 +3,7 @@
 // plot shows which lane, with folded lanes hidden); it passes them in a BarView.
 
 import { BAR_MILESTONE, BAR_OPEN, barBox, type BarLayerDraw, FLAG_SELECTED } from "./renderers/renderer";
+import { type Pattern, PATTERNS } from "./renderers/patterns";
 import { decodeStrings, fillSolid, lowerBound, parseHex, type Tint, toStep, upperBound, view } from "./scene";
 import { dimmedAt, flagMarks, type Hide, hiddenAt, SHOWN } from "./hiding";
 import type { BarDetail } from "./levels";
@@ -30,6 +31,8 @@ export interface BarsData {
   /** Whether `color` holds the dark steps of the default palette (see `toStep`). */
   dark: boolean;
   progress: Float32Array | null;
+  /** Each bar's pattern (an index into PATTERNS), or null: the layer's one. */
+  pattern: Uint8Array | null;
   text: string[] | null;
   /** States layers: each bar's state. */
   states: string[] | null;
@@ -46,6 +49,9 @@ export interface BarsData {
   n: Uint32Array | null;
   alpha: Uint8Array | null;
 }
+
+/** Versions handed out to bar layers' buffers (see BarLayer). */
+let built = 0;
 
 /** Bar kinds (Python's): a milestone, open (no end), short bars merged (a level's). */
 export const KIND_MILESTONE = 1;
@@ -117,6 +123,7 @@ export function decodeBars(spec: IntervalsLayerSpec, source: DataSource, hide: H
     themeColor,
     dark: false,
     progress: spec.progress ? (view(spec.progress, source) as Float32Array) : null,
+    pattern: spec.pattern?.values ? (view(spec.pattern.values, source) as Uint8Array) : null,
     text: spec.text ? decodeStrings(spec.text, source) : null,
     states: spec.states ? decodeStrings(spec.states.values, source) : null,
     links: spec.links ? (view(spec.links.pairs, source) as Uint32Array) : null,
@@ -156,7 +163,13 @@ export class BarLayer {
     applyAlpha(data);
     const geom = new Float32Array(n * 4);
     const flags = new Uint8Array(n * 4);
+    // the buffers' versions past any of a layer built before: a layer built anew (a spec of
+    // other patterns or colors over the same bars) keeps its key, and renderers upload it
+    const base = (built += 1 << 20);
+    const pattern = data.pattern;
+    const one = Math.max(0, PATTERNS.indexOf((data.spec.pattern?.value ?? "solid") as Pattern));
     for (let i = 0; i < n; i++) {
+      flags[4 * i + 1] = pattern ? pattern[i] : one;
       geom[4 * i] = data.lane[i];
       geom[4 * i + 1] = data.row[i];
       geom[4 * i + 2] = data.rows[i];
@@ -167,10 +180,10 @@ export class BarLayer {
     this.draw = {
       key: data.spec.start.id + data.spec.name,
       count: n,
-      x: { data: new Float32Array(n * 2), version: 0 },
-      geom: { data: geom, version: 0 },
-      color: { data: data.color, version: 0 },
-      flags: { data: flags, version: 0 },
+      x: { data: new Float32Array(n * 2), version: base },
+      geom: { data: geom, version: base },
+      color: { data: data.color, version: base },
+      flags: { data: flags, version: base },
       offset: 0,
       scale: 1,
       laneTop: 0,

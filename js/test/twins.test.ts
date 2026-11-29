@@ -23,6 +23,7 @@ import { bands } from "../src/core/common";
 import { clusterHidden, levelOffset, levelsFor, placeStems, type StemItem, wrapText } from "../src/core/stems";
 import { fmtNumber, formatDuration, niceStep, TimeAxis } from "../src/core/time";
 import { linesOf } from "../src/core/drawing";
+import { PATTERN_DOT, PATTERN_INK, PATTERN_STEP, PATTERN_WIDTH, PATTERNS, patternMarks } from "../src/core/renderers/patterns";
 import type { AxisLocale, AxisSpec, TimeSpec } from "../src/core/types";
 
 const FILE = fileURLToPath(new URL("../../tests/fixtures/twins.json", import.meta.url));
@@ -155,6 +156,20 @@ function rng(seed: number) {
     s = (s * 1664525 + 1013904223) >>> 0;
     return s / 2 ** 32;
   };
+}
+
+/** Bars' patterns: the lines and dots of each pattern in random boxes (some off the
+ * lattice's origin, some smaller than a step). */
+function patternAnswers() {
+  const rand = rng(17);
+  const cases = [];
+  for (let k = 0; k < 16; k++) {
+    const x0 = Math.round((rand() * 400 - 50) * 100) / 100;
+    const y0 = Math.round((rand() * 200 - 20) * 100) / 100;
+    const box = [x0, y0, x0 + Math.round(rand() * 120 * 100) / 100, y0 + Math.round((2 + rand() * 24) * 100) / 100];
+    cases.push({ box, marks: [0, 1, 2, 3].map((kind) => patternMarks(kind, box[0], box[1], box[2], box[3])) });
+  }
+  return cases;
 }
 
 function dodgeAnswers() {
@@ -389,11 +404,12 @@ function barTextAnswers() {
 function answers() {
   return {
     bar_text: barTextAnswers(),
+    patterns: patternAnswers(),
     inks: inkAnswers(),
     bands: [8, 11, 12, 13, 16, 24].flatMap((fs) =>
       [["T", "", ""], ["", "S", ""], ["", "", "C"], ["T", "S", "C"]].map(([t, s, c]) => [[fs, t, s, c], bands(fs, t, s, c)]),
     ),
-    constants: { PAD_RIGHT, PAD_BOTTOM, MIN_LANE, AUTO_LANE, LABEL_BUDGET, ROUTE_BUDGET, GAP_PX, BIN_PX, BIN_FILL, MERGE_PX, MAX_ROWS, MIN_STEP, LEGEND_ITEMS: MAX_ITEMS, SYMBOLS },
+    constants: { PAD_RIGHT, PAD_BOTTOM, MIN_LANE, AUTO_LANE, LABEL_BUDGET, ROUTE_BUDGET, GAP_PX, BIN_PX, BIN_FILL, MERGE_PX, MAX_ROWS, MIN_STEP, LEGEND_ITEMS: MAX_ITEMS, SYMBOLS, PATTERNS, PATTERN_STEP, PATTERN_WIDTH, PATTERN_DOT, PATTERN_INK },
     axis: axisAnswers(),
     numbers: numberAnswers(),
     durations: durationAnswers(),

@@ -4,6 +4,7 @@
 
 import type { RendererKind } from "../types";
 import { BAR_MILESTONE, BAR_OPEN, BAR_RADIUS, barBox, FLAG_DIM, FLAG_HOVERED, FLAG_SELECTED, rowOf, type BarLayerDraw, type FrameDraw, type Renderer, type RendererOptions } from "./renderer";
+import { PATTERN_DOT, PATTERN_INK, PATTERN_WIDTH, patternMarks } from "./patterns";
 import { isOpen, tracePath } from "./symbols";
 
 export const MAX_MARKS = 40_000;
@@ -144,6 +145,7 @@ export class Canvas2DRenderer implements Renderer {
         ctx.lineTo(x0 - r, cy);
         ctx.closePath();
         ctx.fill();
+        if (fl[4 * i + 1]) this.pattern(fl[4 * i + 1], x0 - r, cy - r, x0 + r, cy + r, bg, a);
         if (flags & FLAG_SELECTED) {
           ctx.strokeStyle = sel;
           ctx.lineWidth = 1.8;
@@ -181,12 +183,44 @@ export class Canvas2DRenderer implements Renderer {
           ctx.restore();
         } else ctx.fillRect(px, cy - h / 2, a0 + w - px, h);
       }
+      if (fl[4 * i + 1]) {
+        if (!round) {
+          ctx.beginPath();
+          ctx.rect(a0, cy - h / 2, w, h);
+        }
+        this.pattern(fl[4 * i + 1], a0, cy - h / 2, a0 + w, cy + h / 2, bg, a);
+      }
       if (flags & FLAG_SELECTED) {
         ctx.strokeStyle = sel;
         ctx.lineWidth = 1.8;
         ctx.strokeRect(a0 - 1.5, cy - h / 2 - 1.5, w + 3, h + 3);
       }
     }
+  }
+
+  /** Pattern `kind`'s lines and dots in the box, inside the current path (the bar's). */
+  private pattern(kind: number, x0: number, y0: number, x1: number, y1: number, bg: number[], a: number): void {
+    const ctx = this.ctx;
+    const { lines, dots } = patternMarks(kind, x0, y0, x1, y1);
+    const ink = `rgba(${bg.join(",")},${PATTERN_INK * a})`;
+    ctx.save();
+    ctx.clip();
+    ctx.beginPath();
+    for (let k = 0; k < lines.length; k += 4) {
+      ctx.moveTo(lines[k], lines[k + 1]);
+      ctx.lineTo(lines[k + 2], lines[k + 3]);
+    }
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = PATTERN_WIDTH;
+    ctx.stroke();
+    ctx.beginPath();
+    for (let k = 0; k < dots.length; k += 2) {
+      ctx.moveTo(dots[k] + PATTERN_DOT, dots[k + 1]);
+      ctx.arc(dots[k], dots[k + 1], PATTERN_DOT, 0, 2 * Math.PI);
+    }
+    ctx.fillStyle = ink;
+    ctx.fill();
+    ctx.restore();
   }
 
   async finish(): Promise<void> {}
