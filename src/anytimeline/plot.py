@@ -8,6 +8,7 @@ import copy
 import dataclasses
 import logging
 import math
+import string
 import sys
 import uuid
 import warnings
@@ -1772,6 +1773,17 @@ class Timeline:
     # ------------------------------------------------------------------ spec
 
     def _make(self, *, levels: bool = True, windows: bool = True) -> scene.Scene:
+        if self.lanes.label and self._tables:
+            have = {c for t in self._tables.values() for c in tables.column_names(tables.frame(t))}
+            missing = [
+                f
+                for _, f, _, _ in string.Formatter().parse(self.lanes.label)
+                if f and f not in have
+            ]
+            if missing:
+                raise ValueError(
+                    f"Lanes' label names columns no layer has: {missing}; they have {sorted(have)}"
+                )
         return scene.make(
             self._layers,
             align=self.align,
@@ -1784,7 +1796,14 @@ class Timeline:
             shown=self.shown,
             levels=levels,
             windows=windows,
+            lane_label=self._lane_label if self.lanes.label else None,
         )
+
+    def _lane_label(self, layer: str, row: int) -> str:
+        """A lane's name by Lanes.label, from a row of a layer's table."""
+        template = self.lanes.label or ""
+        values = tables.row_values(self._tables[layer], row)
+        return tooltips.fill(template, values)
 
     def _update_spec(self) -> None:
         made = self._make()
@@ -2741,6 +2760,14 @@ class Timeline:
     @observes("lanes")
     def _lanes_changed(self, change: dict[str, Any]) -> None:
         if self._scene is None:
+            return
+        old = change["old"]
+        if (old.label if isinstance(old, Lanes) else None) != self.lanes.label:
+            try:
+                self._update_spec()  # new names: the lanes again
+            except ValueError:
+                self._settings["lanes"] = old
+                raise
             return
         self._scene.spec["lanes"]["layout"] = self.lanes.to_spec()
         self._page = None

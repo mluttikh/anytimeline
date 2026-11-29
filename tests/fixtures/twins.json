@@ -105752,5 +105752,316 @@
    -79,
    32
   ]
+ ],
+ "lane_lines": [
+  [
+   "checkout\neu-west-1",
+   80,
+   1,
+   false,
+   [
+    "checkout…"
+   ]
+  ],
+  [
+   "checkout\neu-west-1",
+   80,
+   1,
+   true,
+   [
+    "checkout…"
+   ]
+  ],
+  [
+   "checkout\neu-west-1",
+   80,
+   2,
+   false,
+   [
+    "checkout",
+    "eu-west-1"
+   ]
+  ],
+  [
+   "checkout\neu-west-1",
+   80,
+   2,
+   true,
+   [
+    "checkout",
+    "eu-west-1"
+   ]
+  ],
+  [
+   "checkout\neu-west-1",
+   200,
+   3,
+   false,
+   [
+    "checkout",
+    "eu-west-1"
+   ]
+  ],
+  [
+   "checkout\neu-west-1",
+   200,
+   3,
+   true,
+   [
+    "checkout",
+    "eu-west-1"
+   ]
+  ],
+  [
+   "checkout\neu-west-1",
+   40,
+   2,
+   false,
+   [
+    "check…",
+    "eu-w…"
+   ]
+  ],
+  [
+   "checkout\neu-west-1",
+   40,
+   2,
+   true,
+   [
+    "check…",
+    "eu-w…"
+   ]
+  ],
+  [
+   "checkout service in the west\neu-west-1 primary\nthird line",
+   80,
+   1,
+   false,
+   [
+    "checkout se…"
+   ]
+  ],
+  [
+   "checkout service in the west\neu-west-1 primary\nthird line",
+   80,
+   1,
+   true,
+   [
+    "checkout se…"
+   ]
+  ],
+  [
+   "checkout service in the west\neu-west-1 primary\nthird line",
+   80,
+   2,
+   false,
+   [
+    "checkout se…",
+    "eu-west-1…"
+   ]
+  ],
+  [
+   "checkout service in the west\neu-west-1 primary\nthird line",
+   80,
+   2,
+   true,
+   [
+    "checkout",
+    "service in…"
+   ]
+  ],
+  [
+   "checkout service in the west\neu-west-1 primary\nthird line",
+   200,
+   3,
+   false,
+   [
+    "checkout service in the west",
+    "eu-west-1 primary",
+    "third line"
+   ]
+  ],
+  [
+   "checkout service in the west\neu-west-1 primary\nthird line",
+   200,
+   3,
+   true,
+   [
+    "checkout service in the west",
+    "eu-west-1 primary",
+    "third line"
+   ]
+  ],
+  [
+   "checkout service in the west\neu-west-1 primary\nthird line",
+   40,
+   2,
+   false,
+   [
+    "check…",
+    "eu-w…"
+   ]
+  ],
+  [
+   "checkout service in the west\neu-west-1 primary\nthird line",
+   40,
+   2,
+   true,
+   [
+    "check…",
+    "servi…"
+   ]
+  ],
+  [
+   "db",
+   80,
+   1,
+   false,
+   [
+    "db"
+   ]
+  ],
+  [
+   "db",
+   80,
+   1,
+   true,
+   [
+    "db"
+   ]
+  ],
+  [
+   "db",
+   80,
+   2,
+   false,
+   [
+    "db"
+   ]
+  ],
+  [
+   "db",
+   80,
+   2,
+   true,
+   [
+    "db"
+   ]
+  ],
+  [
+   "db",
+   200,
+   3,
+   false,
+   [
+    "db"
+   ]
+  ],
+  [
+   "db",
+   200,
+   3,
+   true,
+   [
+    "db"
+   ]
+  ],
+  [
+   "db",
+   40,
+   2,
+   false,
+   [
+    "db"
+   ]
+  ],
+  [
+   "db",
+   40,
+   2,
+   true,
+   [
+    "db"
+   ]
+  ],
+  [
+   "a very long single line name of a lane\nx",
+   80,
+   1,
+   false,
+   [
+    "a very long…"
+   ]
+  ],
+  [
+   "a very long single line name of a lane\nx",
+   80,
+   1,
+   true,
+   [
+    "a very long…"
+   ]
+  ],
+  [
+   "a very long single line name of a lane\nx",
+   80,
+   2,
+   false,
+   [
+    "a very long…",
+    "x"
+   ]
+  ],
+  [
+   "a very long single line name of a lane\nx",
+   80,
+   2,
+   true,
+   [
+    "a very long",
+    "single line…"
+   ]
+  ],
+  [
+   "a very long single line name of a lane\nx",
+   200,
+   3,
+   false,
+   [
+    "a very long single line name…",
+    "x"
+   ]
+  ],
+  [
+   "a very long single line name of a lane\nx",
+   200,
+   3,
+   true,
+   [
+    "a very long single line name",
+    "of a lane",
+    "x"
+   ]
+  ],
+  [
+   "a very long single line name of a lane\nx",
+   40,
+   2,
+   false,
+   [
+    "a ver…",
+    "x"
+   ]
+  ],
+  [
+   "a very long single line name of a lane\nx",
+   40,
+   2,
+   true,
+   [
+    "a very",
+    "long…"
+   ]
+  ]
  ]
 }

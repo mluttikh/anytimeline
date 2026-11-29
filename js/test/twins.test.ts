@@ -22,6 +22,7 @@ import { inkFor, progressTint } from "../src/core/bars";
 import { bands } from "../src/core/common";
 import { clusterHidden, levelOffset, levelsFor, placeStems, type StemItem, wrapText } from "../src/core/stems";
 import { fmtNumber, formatDuration, niceStep, TimeAxis } from "../src/core/time";
+import { linesOf } from "../src/core/drawing";
 import type { AxisLocale, AxisSpec, TimeSpec } from "../src/core/types";
 
 const FILE = fileURLToPath(new URL("../../tests/fixtures/twins.json", import.meta.url));
@@ -193,7 +194,11 @@ function wrapAnswers() {
   for (const t of texts) for (const [w, lines] of [[120, 2], [60, 1], [200, 3], [Infinity, 2], [30, 2]]) out.push([t, w === Infinity ? null : w, lines, wrapText(t, w, lines, measure)]);
   const levels = [];
   for (const [laneH, boxH, start] of [[300, 40, 14], [80, 40, 14], [450, 54, 30], [30, 40, 12]]) levels.push([laneH, boxH, start, levelsFor(laneH, boxH, 7, start), levelOffset(2, boxH, 7, start), levelOffset(-1, boxH, 7, start)]);
-  return { wrap: out, stem_levels: levels };
+  // a lane's name in lines (Lanes.label and Lanes.wrap)
+  const lane = [];
+  const names = ["checkout\neu-west-1", "checkout service in the west\neu-west-1 primary\nthird line", "db", "a very long single line name of a lane\nx"];
+  for (const n of names) for (const [room, most] of [[80, 1], [80, 2], [200, 3], [40, 2]]) for (const wrap of [false, true]) lane.push([n, room, most, wrap, linesOf(n, room, most, wrap, measure)]);
+  return { wrap: out, stem_levels: levels, lane_lines: lane };
 }
 
 /** Measures: places, given levels, rows in sight or not, labels with and without room, in
