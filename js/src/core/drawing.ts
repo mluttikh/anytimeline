@@ -8,7 +8,7 @@ import { clusterHidden, levelOffset, levelsFor, placeStems, type StemItem, type 
 import type { ValueView } from "./values";
 import { lowerBound, parseHex, upperBound } from "./scene";
 import { fmtNumber, TimeAxis } from "./time";
-import { type Box, ellipsize, fillTabular, fontFamily, tabularWidth, GAP_PX, isStems, LABEL_BUDGET, lowerBoundBy, MIN_BOX } from "./common";
+import { type Box, ellipsize, fillTabular, tabularWidth, GAP_PX, isStems, LABEL_BUDGET, lowerBoundBy, MIN_BOX } from "./common";
 import * as folding from "./folding";
 import type { TimelineView } from "./view";
 
@@ -52,7 +52,7 @@ export function drawAxis(view: TimelineView, ctx: CanvasRenderingContext2D, plot
     ctx.moveTo(Math.round(x) + 0.5, view.axisH - 5);
     ctx.lineTo(Math.round(x) + 0.5, view.axisH);
     const major = larger.has(t.x);
-    ctx.font = major ? `500 ${Math.max(6, view.fs - 1)}px ${fontFamily}` : view.font(-1);
+    ctx.font = major ? `500 ${Math.max(6, view.fs - 1)}px ${view.theme.font}` : view.font(-1);
     const w = tabularWidth(ctx, t.label);
     // a label is shown whole: at the edges it moves inward, as long as it still covers its
     // tick; a tick off the plot gets no label
@@ -127,7 +127,7 @@ export function drawLanes(view: TimelineView, ctx: CanvasRenderingContext2D, plo
     }
     ctx.textAlign = "left";
     const header = folding.headerSet(view)?.has(l) ?? false;
-    ctx.font = header ? `600 ${view.fs}px ${fontFamily}` : view.font(0);
+    ctx.font = header ? `600 ${view.fs}px ${view.theme.font}` : view.font(0);
     const room = plot.x - 8 - x;
     let name = ellipsize(ctx, names[l], room);
     if (!view.open[l] && tree.size[l] > 1) {
@@ -328,9 +328,9 @@ export function drawStems(view: TimelineView, ctx: CanvasRenderingContext2D, plo
     for (let i = 0; i < Math.min(l.data.count, 1000); i++) markR = Math.max(markR, l.data.size[i] / 2);
     // curved stems bend in the band between the line and the first level: give it room
     const start = markR + (shape === "curved" ? 26 : 12);
-    const titleFont = `500 ${Math.max(6, view.fs - 1)}px ${fontFamily}`;
-    const timeFont = `500 ${Math.max(6, view.fs - 2.5)}px ${fontFamily}`;
-    const badgeFont = `600 ${Math.max(6, view.fs - 2)}px ${fontFamily}`;
+    const titleFont = `500 ${Math.max(6, view.fs - 1)}px ${view.theme.font}`;
+    const timeFont = `500 ${Math.max(6, view.fs - 2.5)}px ${view.theme.font}`;
+    const badgeFont = `600 ${Math.max(6, view.fs - 2)}px ${view.theme.font}`;
     // the widest a box gets: label_width, or 16 × the text size; 0: no limit
     const maxW = spec.label_width === 0 ? Infinity : spec.label_width ?? 16 * view.fs;
     const src = view.xsrc(l);

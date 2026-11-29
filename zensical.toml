@@ -31,6 +31,7 @@ nav = [
     { "Arrange the lanes" = "how-to/lanes.md" },
     { "Colors, symbols and sizes" = "how-to/encodings.md" },
     { "Labels and tooltips" = "how-to/labels.md" },
+    { "Colors and fonts: themes" = "how-to/themes.md" },
     { "Join events into routes" = "how-to/routes.md" },
     { "Draw a Gantt chart" = "how-to/gantt.md" },
     { "Tell a story with a timeline" = "how-to/story.md" },
