@@ -2102,6 +2102,33 @@ export class TimelineView implements DetailView {
   stemHits: { layer: number; index: number; x0: number; y0: number; x1: number; y1: number }[] = [];
   /** Badges ("+N") of events without a box, as drawn in the last frame: a click zooms in. */
   badgeHits: { x0: number; y0: number; x1: number; y1: number; a: number; b: number; n: number }[] = [];
+  /** Images of story boxes (image=) by source: loading, loaded, or failed. */
+  private pictures = new Map<string, { img: HTMLImageElement; state: "loading" | "ready" | "failed" }>();
+
+  /** The image `src`, when it has loaded; else null, and it loads (and the plot draws
+   * again when it has). Links load as CORS (so a PNG snapshot of the plot still works):
+   * a server that does not allow it gets no image. */
+  picture(src: string): HTMLImageElement | null {
+    let p = this.pictures.get(src);
+    if (!p) {
+      const img = new Image();
+      p = { img, state: "loading" };
+      const entry = p;
+      this.pictures.set(src, entry);
+      img.decoding = "async";
+      if (!src.startsWith("data:")) img.crossOrigin = "anonymous";
+      img.onload = () => {
+        entry.state = "ready";
+        this.requestRender();
+      };
+      img.onerror = () => {
+        entry.state = "failed";
+      };
+      img.src = src;
+    }
+    return p.state === "ready" ? p.img : null;
+  }
+
   /** Per stems layer: whether its lanes have room for a level of boxes (else its text goes
    * beside the marks). */
   stemsFit = new WeakMap<Layer, boolean>();

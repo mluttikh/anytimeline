@@ -13,7 +13,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from anytimeline import axis, image, measuring, stems
+from anytimeline import axis, image, measuring, media, stems
 from anytimeline.styling import PATTERNS, SYMBOLS
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -38,6 +38,8 @@ def test_the_constants_are_the_browsers() -> None:
     assert [[list(pt) for pt in poly] for poly in image.ICON_POLYGONS] == c["ICON_POLYGONS"]
     assert c["ICON_PARTS"] == image.ICON_PARTS
     assert c["PERSON"] == image.PERSON
+    assert c["IMAGE_LINES"] == stems.IMAGE_LINES
+    assert c["NO_IMAGE"] == stems.NO_IMAGE == media.NONE
 
 
 def test_the_themes_are_the_stylesheets() -> None:

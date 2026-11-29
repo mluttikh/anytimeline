@@ -456,6 +456,14 @@ class _Svg:
             f'<rect x="{_f(x)}" y="{_f(y)}" width="{_f(w)}" height="{_f(h)}" fill="{fill}"{attrs}/>'
         )
 
+    def image(self, x: float, y: float, w: float, h: float, href: str) -> None:
+        """An image filling the box, cropped to it (only for image=: slides import an image
+        as a picture)."""
+        self.add(
+            f'<image x="{_f(x)}" y="{_f(y)}" width="{_f(w)}" height="{_f(h)}" '
+            f'href="{escape(href, {chr(34): "&quot;"})}" preserveAspectRatio="xMidYMid slice"/>'
+        )
+
     def line(
         self,
         x1: float,
@@ -1563,6 +1571,8 @@ class _Picture:
             "symbol": symbol,
             "text": d.strings(spec["text"]) if spec.get("text") else None,
             "importance": d.arr(spec["importance"]) if spec.get("importance") else None,
+            "image": d.arr(spec["image"]["index"]) if spec.get("image") else None,
+            "image_sources": d.strings(spec["image"]["sources"]) if spec.get("image") else [],
             "segments": d.arr(spec["route"]["segments"]) if spec.get("route") else None,
             "hidden": self._hidden(
                 spec["name"], spec["color"].get("codes"), spec["color"].get("numbers")
@@ -1931,6 +1941,16 @@ class _Picture:
         width = spec.get("label_width")
         max_w = math.inf if width == 0 else float(width) if width is not None else 16.0 * f.fs
         x, starts, imp = data["x"], data["starts"], data["importance"]
+        # images (image=): a square at a box's left, IMAGE_LINES lines high; a layer with any
+        # makes all its boxes that high
+        pictures = data.get("image")
+        thumb = st.IMAGE_LINES * line_h
+        has_image = (
+            (lambda i: bool(pictures[i] != st.NO_IMAGE))
+            if pictures is not None
+            else (lambda i: False)
+        )
+        any_image = pictures is not None and bool((pictures != st.NO_IMAGE).any())
         lines_of: dict[int, list[tuple[str, bool]]] = {}
         per_row: dict[int, list[st.StemItem]] = {}
         most = 1
@@ -1960,13 +1980,17 @@ class _Picture:
                 most = max(most, len(lines))
                 w = max(text_width(tx, time_size if hd else title_size) for tx, hd in lines)
                 importance = float(imp[i]) if imp is not None else 0.0
+                img = thumb + pad_x if has_image(i) else 0
                 items.append(
                     st.StemItem(
-                        i, float(x[i] - f.left) * f.scale, math.ceil(w) + 2 * pad_x, importance
+                        i,
+                        float(x[i] - f.left) * f.scale,
+                        math.ceil(w) + 2 * pad_x + img,
+                        importance,
                     )
                 )
             per_row[r] = items
-        box_h = most * line_h + 2 * pad_y
+        box_h = max(most * line_h, thumb if any_image else 0) + 2 * pad_y
         # as many levels as fit in each lane's own height
         levels_of = {r: st.levels_for(f.row_h(r), box_h, gap, start) for r in per_row}
         if max(levels_of.values(), default=0) <= 0:
@@ -2095,12 +2119,18 @@ class _Picture:
             edge = t.select if selected else mix(bg, c, 0.45)
             width = 2 if selected else None
             s.rect(bx, by, p.w, box_h, mix(bg, c, 0.09), rx=6, stroke=edge, stroke_width=width)
+            text_x = x0 + pad_x
+            if pictures is not None and has_image(i):  # the image, cropped to a square
+                ix, iy = round(x0 + pad_x), round(top + pad_y)
+                s.rect(ix, iy, thumb, thumb, mix(bg, c, 0.2), rx=4)
+                s.image(ix, iy, thumb, thumb, data["image_sources"][int(pictures[i])])
+                text_x += thumb + pad_x
             for k, (line, head) in enumerate(lines_of.get(i, [])):
                 fill = mix(c, ink, 0.35) if head else t.text
                 y = top + pad_y + line_h * (k + 0.5)
                 s.text(
                     line,
-                    x0 + pad_x,
+                    text_x,
                     y,
                     time_size if head else title_size,
                     fill,
