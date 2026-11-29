@@ -46,7 +46,9 @@
   }
   .atl-legend svg,
   .atl-legend-bar,
-  .atl-summary-swatch {
+  .atl-summary-swatch,
+  .atl-cursor,
+  .atl-cursor-label {
     forced-color-adjust: none;
   }
 }
@@ -475,6 +477,35 @@ body.vscode-high-contrast:not(.vscode-high-contrast-light) .atl-root,
   top: 0;
   display: block;
 }
+/* the time cursor: a hairline at the pointer, its time on the axis (cursor.ts) */
+.atl-cursor,
+.atl-cursor-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.atl-cursor {
+  width: 1px;
+  background: var(--atl-muted);
+  opacity: 0.55;
+}
+.atl-cursor-label {
+  font-variant-numeric: tabular-nums;
+  font-size: calc(var(--atl-font-size, 12px) - 1px);
+  line-height: 1.3;
+  padding: 1px 5px;
+  border-radius: 3px;
+  white-space: nowrap;
+  background: var(--atl-text);
+  color: var(--atl-bg);
+}
+.atl-cursor[hidden],
+.atl-cursor-label[hidden] {
+  display: none;
+}
+
 .atl-tooltip {
   font-variant-numeric: tabular-nums;
   position: absolute;
@@ -486,7 +517,8 @@ body.vscode-high-contrast:not(.vscode-high-contrast-light) .atl-root,
   max-width: 420px;
   padding: 6px 8px;
   border-radius: 4px;
-  background: var(--atl-panel);
+  /* opaque: over a story's boxes, their text would show through between the rows */
+  background: var(--atl-bg);
   border: 1px solid var(--atl-border);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
   white-space: nowrap;
@@ -522,7 +554,8 @@ body.vscode-high-contrast:not(.vscode-high-contrast-light) .atl-root,
 }
 .atl-tip-title {
   font-weight: 600;
-  white-space: normal;
+  /* (wraps, and keeps the lines of a text such as "{time:%H:%M}\n{title}") */
+  white-space: pre-line;
   overflow-wrap: anywhere;
   margin-bottom: 2px;
 }
@@ -550,7 +583,7 @@ body.vscode-high-contrast:not(.vscode-high-contrast-light) .atl-root,
   overflow: auto;
   padding: 6px 8px 8px;
   border-radius: 6px;
-  background: var(--atl-panel);
+  background: var(--atl-bg);
   border: 1px solid var(--atl-border);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
   user-select: text;

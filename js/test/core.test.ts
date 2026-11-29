@@ -91,6 +91,34 @@ describe("time axis", () => {
     expect(labels).toContain("10 µs");
   });
 
+  it("the time cursor: as precise as a px, the date only over more than a day", () => {
+    const axis = datetimeAxis("2026-10-12T08:00:00Z", "ns");
+    const s = 1e9;
+    // an hour on 800 px: 4.5 s a px
+    expect(axis.formatCursor(2095.5 * s, 0, 3600 * s, 800)).toBe("08:34:55");
+    // ten seconds: 12.5 ms a px, to the ms
+    expect(axis.formatCursor(2095.7121 * s, 2090 * s, 2100 * s, 800)).toBe("08:34:55.712");
+    // 10 µs: to the ns (grouped as the tooltip groups them)
+    expect(axis.formatCursor(2095.712345678 * s, 2095.7123 * s, 2095.71231 * s, 800)).toBe("08:34:55.712\u2009345\u2009678");
+    // across midnight: the date too
+    expect(axis.formatCursor(3600 * 17 * s, 3600 * 15 * s, 3600 * 18 * s, 800)).toBe("2026-10-13 01:00:00");
+    // a week: to the minute, with the date
+    expect(axis.formatCursor(86400 * 3 * s, 0, 86400 * 7 * s, 800)).toBe("2026-10-15 08:00");
+    // a year: days; a century: months; ten centuries: years
+    expect(axis.formatCursor(86400 * 3 * s, 0, 86400 * 365 * s, 300)).toBe("2026-10-15");
+    expect(axis.formatCursor(86400 * 3 * s, 0, 86400 * 36500 * s, 300)).toBe("2026-10");
+    expect(axis.formatCursor(86400 * 3 * s, 0, 86400 * 365000 * s, 300)).toBe("2026");
+    // a data unit of seconds: no decimals, however close
+    const secs = datetimeAxis("2026-10-12T08:00:00Z", "s");
+    expect(secs.formatCursor(2095, 2094, 2096, 800)).toBe("08:34:55");
+    // in the plot's time zone
+    const ams = datetimeAxis("2026-10-12T08:00:00Z", "s", "Europe/Amsterdam");
+    expect(ams.formatCursor(60, 0, 3600, 800)).toBe("10:01:00");
+    // ranks, numbers, durations: as the tooltip writes them
+    const order = new TimeAxis({ kind: "order", unit: "", origin_ns: "0", origin: 0, timezone: "UTC", extent: [0, 9] });
+    expect(order.formatCursor(1182.4, 1100, 1300, 800)).toBe("#1\u2009183");
+  });
+
   it("numbers and ranks", () => {
     expect(niceStep(0.13, false)).toBeCloseTo(0.2);
     expect(niceStep(0.3, true)).toBe(1);

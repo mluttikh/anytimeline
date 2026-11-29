@@ -96,6 +96,7 @@ class TimelineWidget(anywidget.AnyWidget):
     xscale = traitlets.Unicode("time").tag(sync=True)
     hover = traitlets.Bool(True).tag(sync=True)
     card = traitlets.Bool(True).tag(sync=True)
+    cursor = traitlets.Bool(True).tag(sync=True)
     animate = traitlets.Bool(True).tag(sync=True)
     legend = traitlets.Any(True).tag(sync=True)
     legend_counts = traitlets.Bool(False).tag(sync=True)

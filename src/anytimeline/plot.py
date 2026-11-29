@@ -257,6 +257,7 @@ class Timeline:
         hover: Show a tooltip for the mark under the pointer.
         card: A click on a mark leaves its card: every column of its row, and its link
             (``href=``).
+        cursor: A hairline follows the pointer down the lanes, with its time on the axis.
         animate: Jumps of the view (zoom to a range, Home, Back, a lane, find) glide for
             200 ms, and between Time and Order the marks move to their new places, so the
             eye keeps its place; ``False``: they cut. Readers who ask their
@@ -321,6 +322,10 @@ class Timeline:
     """A click on a mark leaves its card: every column of its row, as text that can be
     selected and copied, and a link when its layer has ``href=``. It stays beside its mark
     while the view moves; Escape, its × or a click on empty space close it."""
+    cursor: bool = setting(True, flag)
+    """A hairline follows the pointer down the lanes, with its time in a label on the axis,
+    as precise as the view tells apart (the date only when the view spans more than a
+    day). Not on touch screens, and not in pictures."""
     animate: bool = setting(True, flag)
     """Jumps of the view glide for 200 ms and the marks move between Time and Order (unless
     the reader's system asks for less motion); ``False``: they cut."""
@@ -441,6 +446,7 @@ class Timeline:
         dodge: bool = True,
         hover: bool = True,
         card: bool = True,
+        cursor: bool = True,
         animate: bool = True,
         legend: bool | LegendPlace = True,
         legend_counts: bool = False,
@@ -471,6 +477,7 @@ class Timeline:
             "dodge": dodge,
             "hover": hover,
             "card": card,
+            "cursor": cursor,
             "animate": animate,
             "legend": legend,
             "legend_counts": legend_counts,
