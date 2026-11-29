@@ -107,6 +107,7 @@ export function renderFrame(view: TimelineView): void {
     background: rgb01(view.theme.bg),
     selection: rgb01(view.theme.select),
     hover: rgb01(view.theme.text),
+    radius: view.theme.radius,
   };
   const fade = Object.values(view.marks).some((m) => m.length > 0);
   let inView = 0;

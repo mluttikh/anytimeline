@@ -12,6 +12,10 @@ export interface ThemeSpec {
   light: Record<string, string>;
   dark: Record<string, string>;
   font: string;
+  /** The tallest a bar gets in px; null: from the text size. */
+  bar_height?: number | null;
+  /** The bars' corner radius in px. */
+  radius?: number;
 }
 
 /** The colors of a set, as widget.css names them. */
@@ -48,4 +52,9 @@ export function applyTheme(root: HTMLElement, spec: ThemeSpec | null): boolean {
 export function panelOf(bg: string): string {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(bg.slice(i, i + 2), 16));
   return `rgba(${r}, ${g}, ${b}, 0.9)`;
+}
+
+/** A size from Python within [lo, hi], or undefined. */
+export function sizeOf(value: unknown, lo: number, hi: number): number | undefined {
+  return typeof value === "number" && Number.isFinite(value) ? Math.max(lo, Math.min(hi, value)) : undefined;
 }

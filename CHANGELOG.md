@@ -16,10 +16,19 @@ All notable changes to anytimeline. The format follows
   `plot.theme = plot.theme.replace(...)` changes a showing plot. Windows' high contrast
   still wins.
 
+- **Palettes and bars in a theme**: `Theme(palette=..., colormap=...)` colors every layer
+  without its own `palette=` or `colormap=` (a layer's own still wins), and a new palette
+  on a showing plot colors its layers again. `Theme(radius=..., bar_height=...)` sets the
+  bars' corner radius (default 2.5 px) and the tallest a bar gets, in the plot and in
+  pictures alike.
+
 ### Changed
 
 - `save_image` and `to_svg` draw in the plot's theme by default (light when it follows the
   notebook, as before); `theme=` also takes a theme's name or a `Theme`.
+
+- Bars have the same rounded corners in every backend and in pictures: Canvas2D and SVG
+  drew them square, WebGPU and WebGL2 rounded. `Theme(radius=0)` draws them square.
 
 ## [0.8.0] - 2026-11-29
 

@@ -3,7 +3,7 @@
 // spaced subset and reports it.
 
 import type { RendererKind } from "../types";
-import { BAR_MILESTONE, BAR_OPEN, barBox, FLAG_DIM, FLAG_HOVERED, FLAG_SELECTED, type BarLayerDraw, type FrameDraw, type Renderer, type RendererOptions } from "./renderer";
+import { BAR_MILESTONE, BAR_OPEN, BAR_RADIUS, barBox, FLAG_DIM, FLAG_HOVERED, FLAG_SELECTED, type BarLayerDraw, type FrameDraw, type Renderer, type RendererOptions } from "./renderer";
 import { isOpen, tracePath } from "./symbols";
 
 export const MAX_MARKS = 40_000;
@@ -122,6 +122,7 @@ export class Canvas2DRenderer implements Renderer {
     const fl = layer.flags.data;
     const bg = frame.background.map((v) => Math.round(v * 255));
     const sel = `rgb(${frame.selection.map((v) => Math.round(v * 255)).join(",")})`;
+    const radius = frame.radius ?? BAR_RADIUS;
     for (let j = 0; j < layer.visibleCount; j++) {
       const i = layer.visible[j];
       const x0 = plot.x + (xs[2 * i] - layer.offset) * layer.scale;
@@ -158,13 +159,25 @@ export class Canvas2DRenderer implements Renderer {
         grad.addColorStop(1, `rgba(${rgb.join(",")},${a * 0.12})`);
         ctx.fillStyle = grad;
       }
-      ctx.fillRect(a0, cy - h / 2, w, h);
+      // rounded as the GPU backends round them (at most half the bar's height or width)
+      const r = Math.min(radius, w / 2, h / 2);
+      const round = r >= 0.5 && typeof ctx.roundRect === "function";
+      if (round) {
+        ctx.beginPath();
+        ctx.roundRect(a0, cy - h / 2, w, h, r);
+        ctx.fill();
+      } else ctx.fillRect(a0, cy - h / 2, w, h);
       const p = g[4 * i + 3];
       if (p >= 0) {
         const px = Math.max(a0, Math.min(a0 + w, x0 + p * (x1 - x0)));
         const light = rgb.map((v, k) => Math.round(v * 0.45 + bg[k] * 0.55));
         ctx.fillStyle = `rgba(${light.join(",")},${a})`;
-        ctx.fillRect(px, cy - h / 2, a0 + w - px, h);
+        if (round) {
+          ctx.save();
+          ctx.clip();
+          ctx.fillRect(px, cy - h / 2, a0 + w - px, h);
+          ctx.restore();
+        } else ctx.fillRect(px, cy - h / 2, a0 + w - px, h);
       }
       if (flags & FLAG_SELECTED) {
         ctx.strokeStyle = sel;

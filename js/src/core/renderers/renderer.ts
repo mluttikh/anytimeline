@@ -109,7 +109,12 @@ export interface FrameDraw {
   background: [number, number, number];
   selection: [number, number, number];
   hover: [number, number, number];
+  /** The bars' corner radius in CSS px (Timeline.theme), at most half their height. */
+  radius?: number;
 }
+
+/** The bars' corner radius when a frame gives none. */
+export const BAR_RADIUS = 2.5;
 
 export interface Renderer {
   readonly kind: RendererKind;

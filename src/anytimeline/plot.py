@@ -754,9 +754,9 @@ class Timeline:
             lane=lane,
             order=order,
             color=color,
-            colormap=colormap,
+            colormap=self._colormap(colormap),
             clim=clim,
-            palette=palette,
+            palette=self._palette(palette),
             opacity=opacity,
             symbol=symbol,
             symbols=symbols,
@@ -892,6 +892,8 @@ class Timeline:
         """intervals(), and spans() with ``flame``: a lane per depth of the tree."""
         tooltip, template = tooltips.split(tooltip)
         data = tables.read_once(data, lane, parent, tooltip, group, href, *options.values())
+        options["palette"] = self._palette(options.get("palette"))
+        options["colormap"] = self._colormap(options.get("colormap"))
         record = iv.build(
             data,
             lane=None if parent is not None else lane,
@@ -973,7 +975,7 @@ class Timeline:
             lane=lane,
             end=end,
             color=color,
-            palette=palette,
+            palette=self._palette(palette),
             opacity=opacity,
             text=text if text is not None else False,
             tooltip=tooltip,
@@ -1049,7 +1051,7 @@ class Timeline:
             lane=lane,
             series=series,
             color=color,
-            palette=palette,
+            palette=self._palette(palette),
             kind=kind,
             scale=scale,
             ylim=ylim,
@@ -1183,6 +1185,14 @@ class Timeline:
             select=select,
             name=name,
         )
+
+    def _palette(self, given: Any) -> Any:
+        """A layer's palette: its own, else the theme's."""
+        return given if given is not None else self.theme.layer_palette
+
+    def _colormap(self, given: Any) -> Any:
+        """A layer's colormap: its own, else the theme's."""
+        return given if given is not None else self.theme.layer_colormap
 
     def _add(
         self,
@@ -2687,6 +2697,17 @@ class Timeline:
 
     @observes("theme")
     def _theme_changed(self, change: dict[str, Any]) -> None:
+        old, new = change["old"], change["new"]
+        if (old.layer_palette, old.layer_colormap) != (new.layer_palette, new.layer_colormap):
+            # the layers color their marks in Python: each again, as made, in the new colors
+            try:
+                for name in [n for n in self.layers if n in self._calls]:
+                    self.update(name)
+            except Exception:
+                self._settings["theme"] = old
+                for name in [n for n in self.layers if n in self._calls]:
+                    self.update(name)
+                raise
         self._theme = self.theme.to_spec()
 
     @observes("alt")

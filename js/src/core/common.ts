@@ -84,6 +84,10 @@ export interface Theme {
   dark: boolean;
   /** The font family of the plot's text (Timeline.theme's font). */
   font: string;
+  /** The bars' corner radius in px (Timeline.theme). */
+  radius: number;
+  /** The tallest a bar gets in px (Timeline.theme); 0: from the text size. */
+  barHeight: number;
 }
 
 // ---------------------------------------------------------------------- helpers

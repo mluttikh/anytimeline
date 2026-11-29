@@ -2,7 +2,7 @@
 // (segments). The reference backend; WebGPU draws the same.
 
 import type { RendererKind } from "../types";
-import { type BarLayerDraw, type FrameDraw, type MarkLayerDraw, type Renderer, type RendererOptions, type SegmentDraw } from "./renderer";
+import { BAR_RADIUS, type BarLayerDraw, type FrameDraw, type MarkLayerDraw, type Renderer, type RendererOptions, type SegmentDraw } from "./renderer";
 import { SYMBOL_GLSL } from "./symbols";
 
 const MARK_VS = /* glsl */ `#version 300 es
@@ -141,6 +141,7 @@ uniform vec3 u_bg;
 uniform vec3 u_sel;
 uniform float u_fade;
 uniform float u_aa;
+uniform float u_radius;
 out vec4 outColor;
 float sdRound(vec2 p, vec2 b, float r) {
   vec2 q = abs(p) - b + r;
@@ -151,7 +152,7 @@ void main() {
   bool milestone = (f & 4) != 0;
   float d = milestone
     ? (abs(v_local.x) + abs(v_local.y) - v_half.x) * 0.7071
-    : sdRound(v_local, v_half, min(2.5, min(v_half.x, v_half.y)));
+    : sdRound(v_local, v_half, min(u_radius, min(v_half.x, v_half.y)));
   float fill = 1.0 - smoothstep(-u_aa, u_aa, d);
   vec3 rgb = v_color.rgb;
   float a = v_color.a;
@@ -253,7 +254,7 @@ export class WebGL2Renderer implements Renderer {
       ["u_canvas", "u_plot", "u_offset", "u_scale", "u_laneTop", "u_laneH", "u_bg", "u_sel", "u_hov", "u_fade", "u_aa"]);
     this.segs = this.program(SEG_VS, SEG_FS, ["a_seg", "a_color"], ["u_canvas", "u_width"]);
     this.bars = this.program(BAR_VS, BAR_FS, ["a_x", "a_geom", "a_color", "a_flags"],
-      ["u_canvas", "u_plot", "u_offset", "u_scale", "u_laneTop", "u_laneH", "u_fill", "u_maxBar", "u_bg", "u_sel", "u_fade", "u_aa"]);
+      ["u_canvas", "u_plot", "u_offset", "u_scale", "u_laneTop", "u_laneH", "u_fill", "u_maxBar", "u_radius", "u_bg", "u_sel", "u_fade", "u_aa"]);
     const coords = gl.createBuffer()!;
     const colors = gl.createBuffer()!;
     const vao = gl.createVertexArray()!;
@@ -393,6 +394,7 @@ export class WebGL2Renderer implements Renderer {
     gl.uniform1f(u.u_laneH, layer.laneHeight);
     gl.uniform1f(u.u_fill, layer.fill);
     gl.uniform1f(u.u_maxBar, layer.maxBar);
+    gl.uniform1f(u.u_radius, frame.radius ?? BAR_RADIUS);
     gl.uniform3f(u.u_bg, ...frame.background);
     gl.uniform3f(u.u_sel, ...frame.selection);
     gl.uniform1f(u.u_fade, layer.fade ? 1 : 0);

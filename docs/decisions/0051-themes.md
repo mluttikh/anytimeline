@@ -41,8 +41,8 @@
 
 ## Not in this change
 
-- Palettes (categorical, sequential, status) and sizes (bar height, lane padding, corner
-  radius): part 2.
+- Palettes (categorical, sequential) and the bars' corner radius and height: part 2
+  (0052).
 - Loading a web font: the reader's page or notebook does that; the theme names it.
 - A theme picker in the plot's menu: the notebook's look and Windows' high contrast cover
   the reader's side.
