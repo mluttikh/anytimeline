@@ -937,7 +937,7 @@ class _Picture:
         for x, _label in gaps:
             gx = round(x) + 0.5
             self.svg.line(gx, py, gx, py + ph, t.grid, stroke_dasharray="2 3")
-        for tick in ticks.minor:
+        for tick in self.time_axis.grid_ticks(ticks):
             x = round(f.px(tick.x)) + 0.5
             self.svg.line(x, py, x, py + ph, t.grid)
 

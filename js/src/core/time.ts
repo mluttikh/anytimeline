@@ -5,7 +5,7 @@
 // ticks. Calendar steps (days, months, years) follow the local calendar of the time zone,
 // so a day with a daylight-saving change has 23 or 25 hours.
 
-import type { TimeSpec } from "./types";
+import type { AxisSpec, AxisUnit, TimeSpec } from "./types";
 
 export const UNIT_NS: Record<string, number> = { s: 1e9, ms: 1e6, us: 1e3, ns: 1, "": 1 };
 
@@ -52,6 +52,7 @@ const APPROX_NS: Record<CalendarStep["kind"], number> = { day: DAY, month: 30.44
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const MONTHS_LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const WEEKDAYS_LONG = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 /** Minimum pixels between tick labels, by the kind of label. */
 const MIN_SPACING = { short: 56, medium: 72, long: 96 };
@@ -138,6 +139,13 @@ export class TimeAxis {
   private readonly originNs: bigint;
   private readonly origin: number;
   readonly tz: string;
+  /** Axis.format: tick labels for a datetime axis. */
+  private readonly format: AxisSpec["format"];
+  /** Axis.relative_to (absolute ns): ticks are durations from it ("T+5 min"); null: none. */
+  readonly anchor: bigint | null;
+  private readonly weekStart: "monday" | "sunday";
+  /** Axis.grid: which ticks get a line across the lanes. */
+  readonly grid: "ticks" | "major" | "none";
 
   constructor(spec: TimeSpec) {
     this.kind = spec.kind;
@@ -145,6 +153,19 @@ export class TimeAxis {
     this.originNs = BigInt(spec.origin_ns || "0");
     this.origin = spec.origin || 0;
     this.tz = spec.timezone || "UTC";
+    const a = spec.axis ?? {};
+    this.format = a.format ?? null;
+    const timed = this.kind === "datetime" || this.kind === "duration";
+    this.anchor = timed && typeof a.anchor_ns === "string" && /^-?\d+$/.test(a.anchor_ns) ? BigInt(a.anchor_ns) : null;
+    this.weekStart = a.week_start === "sunday" ? "sunday" : "monday";
+    this.grid = a.grid === "major" || a.grid === "none" ? a.grid : "ticks";
+  }
+
+  /** The ticks that get a line across the lanes (Axis.grid): all, the larger unit's starts
+   * (an axis without them: all), or none. */
+  gridTicks(ticks: AxisTicks): Tick[] {
+    if (this.grid === "none") return [];
+    return this.grid === "major" && ticks.context.length ? ticks.context : ticks.minor;
   }
 
   /** Absolute ns of a tick (datetime: since the epoch; duration: since zero). */
@@ -161,6 +182,7 @@ export class TimeAxis {
 
   ticks(left: number, right: number, widthPx: number): AxisTicks {
     if (!(right > left) || widthPx <= 0) return { minor: [], context: [], pinned: "" };
+    if (this.anchor !== null) return this.relativeTicks(left, right, widthPx, this.anchor);
     if (this.kind === "datetime") return this.calendarTicks(left, right, widthPx);
     if (this.kind === "duration") return this.durationTicks(left, right, widthPx);
     if (this.kind === "order") return this.numberTicks(left, right, widthPx, (v) => `#${fmtNumber(v + 1)}`, 0);
@@ -183,10 +205,28 @@ export class TimeAxis {
 
   // -- durations
 
-  private durationTicks(left: number, right: number, widthPx: number): AxisTicks {
+  private durationStep(left: number, right: number, widthPx: number): number {
     const pxPerNs = widthPx / ((right - left) * this.perNs);
     const steps = [...FIXED_STEPS, DAY, 2 * DAY, 5 * DAY, 10 * DAY, 30 * DAY, 100 * DAY, 365 * DAY, 3650 * DAY];
-    const step = steps.find((s) => s * pxPerNs >= MIN_SPACING.medium) ?? niceStep((right - left) * this.perNs * (MIN_SPACING.medium / widthPx), false);
+    return steps.find((s) => s * pxPerNs >= MIN_SPACING.medium) ?? niceStep((right - left) * this.perNs * (MIN_SPACING.medium / widthPx), false);
+  }
+
+  /** Ticks as durations from the anchor (Axis.relative_to): "T0", "T+5 min", "T−30 s"; the
+   * anchor's time pinned at the left. */
+  private relativeTicks(left: number, right: number, widthPx: number, anchor: bigint): AxisTicks {
+    const step = this.durationStep(left, right, widthPx);
+    const stepB = BigInt(Math.round(step));
+    const lo = this.nsOf(left) - anchor;
+    const hi = this.nsOf(right) - anchor;
+    let t = floorDiv(lo, stepB) * stepB;
+    if (t < lo) t += stepB;
+    const minor: Tick[] = [];
+    for (; t <= hi && minor.length < 500; t += stepB) minor.push({ x: this.tickOf(t + anchor), label: relativeLabel(Number(t), step) });
+    return { minor, context: [], pinned: `T0 = ${this.formatFull(this.tickOf(anchor))}` };
+  }
+
+  private durationTicks(left: number, right: number, widthPx: number): AxisTicks {
+    const step = this.durationStep(left, right, widthPx);
     const stepB = BigInt(Math.round(step));
     const lo = this.nsOf(left);
     const hi = this.nsOf(right);
@@ -205,7 +245,9 @@ export class TimeAxis {
     const hi = this.nsOf(right);
     const fixed = FIXED_STEPS.find((s) => s / nsPerPx >= spacingFor(s));
     if (fixed !== undefined) {
-      const minor = this.fixedTicks(lo, hi, fixed).map((t) => ({ x: this.tickOf(t), label: this.fixedLabel(t, fixed) }));
+      const unit: AxisUnit | null = fixed < SECOND ? null : fixed < MINUTE ? "second" : fixed < HOUR ? "minute" : "hour";
+      const own = this.formatOf(unit);
+      const minor = this.fixedTicks(lo, hi, fixed).map((t) => ({ x: this.tickOf(t), label: own ? this.strftime(t, own) : this.fixedLabel(t, fixed) }));
       const contextStep: CalendarStep | number = fixed < SECOND ? SECOND : { kind: "day", n: 1 };
       const boundaries = typeof contextStep === "number" ? this.fixedTicks(lo, hi, contextStep) : this.calendarSteps(lo, hi, contextStep);
       const contextLabel = (t: bigint) => (fixed < SECOND ? this.secondContext(t) : this.dayContext(t));
@@ -216,7 +258,8 @@ export class TimeAxis {
       };
     }
     const cal = CALENDAR_STEPS.find((c) => (APPROX_NS[c.kind] * c.n) / nsPerPx >= MIN_SPACING.short) ?? CALENDAR_STEPS[CALENDAR_STEPS.length - 1];
-    const minor = this.calendarSteps(lo, hi, cal).map((t) => ({ x: this.tickOf(t), label: this.calendarLabel(t, cal) }));
+    const own = this.formatOf(cal.kind === "day" ? (cal.n >= 7 ? "week" : "day") : cal.kind);
+    const minor = this.calendarSteps(lo, hi, cal).map((t) => ({ x: this.tickOf(t), label: own ? this.strftime(t, own) : this.calendarLabel(t, cal) }));
     let context: Tick[] = [];
     let pinned = "";
     if (cal.kind === "day") {
@@ -267,9 +310,9 @@ export class TimeAxis {
       mo = Math.floor((mo - 1) / step.n) * step.n + 1;
       d = 1;
     } else if (step.n === 7) {
-      // weeks start on Monday
+      // weeks start on Monday, or Sunday (Axis.week_start)
       const weekday = new Date(utcOf(y, mo, d)).getUTCDay();
-      d -= (weekday + 6) % 7;
+      d -= this.weekStart === "sunday" ? weekday : (weekday + 6) % 7;
     } else if (step.n > 1) {
       const dayNumber = Math.floor(utcOf(y, mo, d) / 86_400_000);
       d -= ((dayNumber % step.n) + step.n) % step.n;
@@ -285,6 +328,33 @@ export class TimeAxis {
       else d += step.n;
     }
     return out;
+  }
+
+  /** Axis.format for ticks of this unit; null: the default label. */
+  private formatOf(unit: AxisUnit | null): string | null {
+    const f = this.format;
+    if (!f || unit === null) return null;
+    if (typeof f === "string") return f;
+    return typeof f[unit] === "string" && f[unit] ? f[unit]! : null;
+  }
+
+  /** A time written by a strftime-like format (axis.py's twin): %Y %y %m %b %B %d %a %A
+   * %H %I %p %M %S %f %j %%, and %-m %-d %-H %-I without the leading zero. */
+  strftime(t: bigint, format: string): string {
+    const p = this.parts(t);
+    const days = Math.floor(utcOf(p.y, p.mo, p.d) / 86_400_000);
+    const weekday = new Date(utcOf(p.y, p.mo, p.d)).getUTCDay();
+    const sub = Number(((t % 1_000_000_000n) + 1_000_000_000n) % 1_000_000_000n);
+    const h12 = p.h % 12 || 12;
+    const codes: Record<string, string> = {
+      Y: yearLabel(p.y), y: pad(((p.y % 100) + 100) % 100), m: pad(p.mo), "-m": String(p.mo),
+      b: MONTHS[p.mo - 1], B: MONTHS_LONG[p.mo - 1], d: pad(p.d), "-d": String(p.d),
+      a: WEEKDAYS[weekday], A: WEEKDAYS_LONG[weekday], H: pad(p.h), "-H": String(p.h),
+      I: pad(h12), "-I": String(h12), p: p.h < 12 ? "AM" : "PM", M: pad(p.mi), S: pad(p.s),
+      f: String(Math.floor(sub / 1000)).padStart(6, "0"),
+      j: String(days - Math.floor(utcOf(p.y, 1, 1) / 86_400_000) + 1).padStart(3, "0"), "%": "%",
+    };
+    return format.replace(/%(-?[A-Za-z%])/g, (all, code: string) => codes[code] ?? all);
   }
 
   private fixedLabel(t: bigint, step: number): string {
@@ -348,6 +418,7 @@ export class TimeAxis {
    * Numbers, durations and places in the order as the tooltip writes them. */
   formatCursor(x: number, left: number, right: number, widthPx: number): string {
     const px = (right - left) / Math.max(1, widthPx);
+    if (this.anchor !== null) return relativeLabel(Number(this.nsOf(x) - this.anchor), px * this.perNs);
     if (this.kind !== "datetime") return this.formatNear(x, px);
     const pxNs = px * this.perNs;
     const all = { s: 0, ms: 3, us: 6, ns: 9, "": 9 }[unitOf(this.perNs)] ?? 9;
@@ -451,6 +522,13 @@ function fractionLabel(t: bigint, step: number): string {
   const grouped = Math.min(9, Math.ceil(digits / 3) * 3);
   const sub = Number(((t % 1_000_000_000n) + 1_000_000_000n) % 1_000_000_000n);
   return "." + groupDigits(String(sub).padStart(9, "0").slice(0, grouped));
+}
+
+/** A duration from the anchor (Axis.relative_to), as precise as `stepNs`: "T0", "T+5 min",
+ * "T−1.5 h". */
+export function relativeLabel(ns: number, stepNs: number): string {
+  if (ns === 0) return "T0";
+  return `T${ns < 0 ? "−" : "+"}${formatDuration(Math.abs(ns), stepNs)}`;
 }
 
 function groupDigits(s: string): string {

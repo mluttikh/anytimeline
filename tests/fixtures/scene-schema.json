@@ -2,6 +2,74 @@
   "$ref": "#/definitions/SceneSpec",
   "$schema": "http://json-schema.org/draft-07/schema#",
   "definitions": {
+    "AxisSpec": {
+      "additionalProperties": false,
+      "description": "Timeline.axis, as Python sends it.",
+      "properties": {
+        "anchor_ns": {
+          "description": "Axis.relative_to as absolute ns (int64 as a decimal string): ticks are \"T+…\" from it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "format": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "day": {
+                  "type": "string"
+                },
+                "hour": {
+                  "type": "string"
+                },
+                "minute": {
+                  "type": "string"
+                },
+                "month": {
+                  "type": "string"
+                },
+                "second": {
+                  "type": "string"
+                },
+                "week": {
+                  "type": "string"
+                },
+                "year": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "strftime-like labels: one for all ticks, or one per unit (others: the default)."
+        },
+        "grid": {
+          "description": "Lines across the lanes at every tick, at the larger unit's starts, or none.",
+          "enum": [
+            "ticks",
+            "major",
+            "none"
+          ],
+          "type": "string"
+        },
+        "week_start": {
+          "enum": [
+            "monday",
+            "sunday"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
     "BarLevelScale": {
       "additionalProperties": false,
       "properties": {
@@ -1545,6 +1613,10 @@
       "additionalProperties": false,
       "description": "The time axis. Ticks are float64 values relative to the origin: for datetimes and durations ticks of `unit` (absolute ns = origin_ns + tick × ns per unit), for plain numbers the value minus `origin`, for \"order\" ranks.",
       "properties": {
+        "axis": {
+          "$ref": "#/definitions/AxisSpec",
+          "description": "Options of the axis (Timeline.axis); absent: the defaults."
+        },
         "extent": {
           "items": {
             "type": "number"
