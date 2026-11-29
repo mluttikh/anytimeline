@@ -313,3 +313,31 @@ def test_the_axis_shows_a_larger_unit_start_in_the_text_color() -> None:
     others = [v for k, v in ticks.items() if k != "00:00"]
     assert others
     assert all(v == (theme.muted, None) for v in others)
+
+
+def test_bars_text_goes_where_label_puts_it() -> None:
+    """Intervals' label=: a short bar's text beside it in pictures, as in the browser."""
+    # two short bars (and a third, without text, far off)
+    data = {
+        "s": [0.0, 40.0, 99.0],
+        "e": [1.0, 41.0, 100.0],
+        "lane": ["a", "a", "a"],
+        "t": ["deploy", "rollback", ""],
+    }
+
+    def texts(**options: object) -> dict[str, float]:
+        plot = Timeline().intervals(data, start="s", end="e", lane="lane", text="t", **options)  # ty: ignore[invalid-argument-type]
+        svg = plot.to_svg(width=800)
+        found = re.findall(r'<text x="([\d.]+)"[^>]*fill="#[0-9a-f]+">(deploy|rollback)<', svg)
+        return {t: float(x) for x, t in found}
+
+    assert texts() == {}  # too short for it inside
+    right = texts(label="right")
+    assert set(right) == {"deploy", "rollback"}
+    # left: none left of the first bar (the plot's edge), the second's left of its bar
+    left = texts(label="left")
+    assert set(left) == {"rollback"}
+    assert left["rollback"] + image.text_width("rollback", 11) < right["rollback"] - 5
+    assert texts(label="auto") == right  # whole, beside them
+    with pytest.raises(ValueError, match="label must be one of"):
+        texts(label="below")

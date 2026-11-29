@@ -202,3 +202,37 @@ def test_the_locales_of_the_cases_are_babels() -> None:
     fixed = json.loads((ROOT / "tests" / "fixtures" / "locales.json").read_text(encoding="utf-8"))
     for name, spec in fixed.items():
         assert locale_spec(name) == spec, name
+
+
+def test_bar_text() -> None:
+    """Where bars' text goes (label=): the bars' neighbors in a sub-row, and each place."""
+
+    def width(t: str) -> float:
+        return len(t) * 7
+
+    def cut(t: str, room: float) -> str:
+        if width(t) <= room:
+            return t
+        n = len(t)
+        while n > 0 and width(t[:n] + "…") > room:
+            n -= 1
+        return t[:n] + "…" if n >= image.MIN_CUT else ""
+
+    words = ["build", "deploy to production", "QA", "review the release notes", "x"]
+    for k, case in enumerate(TWINS["bar_text"]):
+        bars = [image.TextBar(b["x0"], b["x1"], b["cy"], b["h"], b["above"]) for b in case["bars"]]
+        image.neighbors(bars)
+        for b, want in zip(bars, case["bars"], strict=True):
+            assert (b.prev, b.next) == (_num(want["prev"]), _num(want["next"]))
+        for i, (b, row) in enumerate(zip(bars, case["placed"], strict=True)):
+            for at, want in zip(("inside", "left", "right", "above", "auto"), row, strict=True):
+                got = image.place_bar_text(
+                    words[(i + k) % len(words)], at, b, 0, 700, 11, width, cut
+                )
+                if want is None:
+                    assert got is None, (k, i, at)
+                    continue
+                assert got is not None, (k, i, at)
+                assert (got.text, got.inside) == (want["text"], want["inside"]), (k, i, at)
+                assert got.x == pytest.approx(want["x"])
+                assert got.y == pytest.approx(want["y"])

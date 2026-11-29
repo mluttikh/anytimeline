@@ -2637,3 +2637,71 @@ test("lanes: names of several lines (Lanes.label) take the widest line and draw 
   await page.waitForTimeout(300);
   expect((await state()).x).toBeGreaterThan(before.x);
 });
+
+test("bars' text where label= puts it: inside, right, left, above, auto", async ({ page }) => {
+  await open(page, "schedule");
+  // zoomed in: some bars long enough for their text, some not
+  await view(page).evaluate((root: any) => {
+    const v = root.__view;
+    const [a, b] = v.spec.time.extent;
+    v.camera.fit(a, a + (b - a) / 4);
+  });
+  const drawn = (at: string) =>
+    view(page).evaluate((root: any, at: string) => {
+      const v = root.__view;
+      const m = (window as any).__model;
+      const spec = m.state._spec;
+      m.state._spec = { ...spec, layers: spec.layers.map((l: any, k: number) => (k === 0 ? { ...l, text_at: at } : l)) };
+      m.emit("change:_spec");
+      return new Promise<any>((done) =>
+        requestAnimationFrame(() => {
+          const b = v.bars[0];
+          const texts = new Map<string, number[]>();
+          for (let i = 0; i < b.data.count; i++) if (b.data.text?.[i]) texts.set(b.data.text[i], [...(texts.get(b.data.text[i]) ?? []), i]);
+          const got: any[] = [];
+          const proto = CanvasRenderingContext2D.prototype;
+          const fill = proto.fillText;
+          proto.fillText = function (this: CanvasRenderingContext2D, t: string, x: number, y: number) {
+            got.push({ t, x, y, w: this.measureText(t).width });
+            return fill.call(this, t, x, y);
+          };
+          try {
+            v.renderFrame();
+          } finally {
+            proto.fillText = fill;
+          }
+          const plot = v.plot();
+          const bv = { left: v.camera.left, scale: v.camera.scale, plot, laneTop: plot.y - v.scrollY, rowTop: (r: number) => v.rowTop(r), rowH: (r: number) => v.rowH(r), maxBar: v.theme.barHeight || Math.max(16, Math.round(v.fs * 2.2)), sequence: false, slot: v.slot };
+          // each text drawn, beside the bar it is the text of (the whole text, or cut with …)
+          const out = [];
+          for (const g of got) {
+            const name = g.t.endsWith("…") ? [...texts.keys()].find((k) => k.startsWith(g.t.slice(0, -1))) : g.t;
+            const own = name ? texts.get(name) ?? [] : [];
+            const boxes = own.map((i: number) => b.box(i, bv)).filter((x: any) => Math.abs(x.cy - g.y) < x.h + 20);
+            if (boxes.length) out.push({ ...g, boxes: boxes.map((x: any) => ({ x0: x.x0, x1: x.x1, cy: x.cy, h: x.h })) });
+          }
+          done(out);
+        }),
+      );
+    }, at);
+  const inside = await drawn("inside");
+  expect(inside.length).toBeGreaterThan(5);
+  for (const g of inside) expect(g.boxes.some((b: any) => g.x >= b.x0 && g.x + g.w <= b.x1 + 0.5)).toBe(true);
+  const right = await drawn("right");
+  expect(right.length).toBeGreaterThan(5);
+  // right of its bar, on its middle (or, without room there, in it)
+  expect(right.filter((g: any) => g.boxes.some((b: any) => Math.abs(g.x - (b.x1 + 5)) < 0.5 && Math.abs(g.y - b.cy) < 0.5)).length).toBeGreaterThan(right.length / 2);
+  const left = await drawn("left");
+  expect(left.filter((g: any) => g.boxes.some((b: any) => Math.abs(g.x + g.w - (b.x0 - 5)) < 0.5)).length).toBeGreaterThan(left.length / 2);
+  // above: the lanes of the schedule are low, the bars' text stays in them
+  const above = await drawn("above");
+  for (const g of above) expect(g.boxes.some((b: any) => g.y < b.cy - b.h / 2 || (g.x >= b.x0 && g.x + g.w <= b.x1 + 0.5))).toBe(true);
+  // auto: whole in its bar, else whole right of it
+  const auto = await drawn("auto");
+  for (const g of auto) {
+    const ok = g.boxes.some((b: any) => (g.x >= b.x0 && g.x + g.w <= b.x1 + 0.5) || Math.abs(g.x - (b.x1 + 5)) < 0.5);
+    expect(ok).toBe(true);
+  }
+  expect(auto.filter((g: any) => !g.t.endsWith("…")).length).toBeGreaterThanOrEqual(inside.filter((g: any) => !g.t.endsWith("…")).length);
+  await page.locator("#plot").screenshot({ path: "test-results/shots/bar_text_auto.png" });
+});
