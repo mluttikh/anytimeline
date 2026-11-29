@@ -487,6 +487,8 @@ export function click(view: TimelineView, p: { x: number; y: number }, e: MouseE
     // the mark's card; a click on empty space closes it
     if (hit) openCard(view, hit, p);
     else closeCard(view);
+    // and keeps its route (its tree, its chain) in focus
+    view.keep(hit);
   }
   // a bin of a layer sent as levels: a bin of one event is that event; selecting another
   // selects the events in it
@@ -716,6 +718,7 @@ export function key(view: TimelineView, e: KeyboardEvent): void {
         view.root.focus({ preventScroll: true });
       } else if (view.helpEl) view.toggleHelp();
       else if (view.card) closeCard(view);
+      else if (view.kept) view.keep(null);
       else if (view.drag) cancelDrag(view);
       else if (view.annotating || view.connectFrom || view.measureDraft) {
         view.annotating = false;

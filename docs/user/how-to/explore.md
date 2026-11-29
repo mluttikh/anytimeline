@@ -43,6 +43,23 @@ a saved page there is no Python to read the row, so the card has the tooltip's c
 (and the links, saved with the page). Links open in a new tab; only http, https and mailto
 links are shown.
 
+## Focus on one route, one span, one chain
+
+Point at a mark that is joined to others and what it is joined to stays while the rest of
+its layer fades:
+
+- an event on a route (`route=`): every event of its route, and that route's line drawn
+  stronger;
+- a bar in a tree (`spans()`, or `parent=`): its ancestors up to the root and everything
+  under it, not its siblings;
+- a task with dependencies (`depends=`, as in `gantt()`): the tasks it waits for, and
+  those waiting for it, all the way along; not the other branches of those.
+
+A click keeps the focus while the pointer moves on, so you can follow one request through
+1,800 others; Escape, or a click on empty space, lets it go. A mark joined to nothing fades
+nothing. Large layers sent as [levels](large.md) focus once zoomed in, on the events
+drawn there (bars sent as levels do not).
+
 ## The selection in numbers
 
 While something is selected, a panel at the bottom right of the plot counts it: in total,

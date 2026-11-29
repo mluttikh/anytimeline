@@ -34,6 +34,8 @@ export interface BarsData {
   /** States layers: each bar's state. */
   states: string[] | null;
   links: Uint32Array | null;
+  /** A tree of bars sent whole: each bar's parent (0xFFFFFFFF: a root). */
+  parents: Uint32Array | null;
   critical: Uint32Array | null;
   /** Per lane, the longest bar: how far left of the view a bar in view may start. */
   maxDur: Float64Array;
@@ -116,6 +118,7 @@ export function decodeBars(spec: IntervalsLayerSpec, source: DataSource, hide: H
     text: spec.text ? decodeStrings(spec.text, source) : null,
     states: spec.states ? decodeStrings(spec.states.values, source) : null,
     links: spec.links ? (view(spec.links.pairs, source) as Uint32Array) : null,
+    parents: spec.parents ? (view(spec.parents, source) as Uint32Array) : null,
     critical: spec.critical?.count ? (view(spec.critical.segments, source) as Uint32Array) : null,
     maxDur,
     maxDurRank,
@@ -437,26 +440,33 @@ export class BarLayer {
     const [lo, hi] = this.ends(v.sequence);
     const at = (code: number) => ((code & 1) === 0 ? lo : hi)[code >>> 1];
     const right = v.left + v.plot.w / v.scale;
+    const { hide, codes } = this.data;
+    const dims = hide.dim !== null || hide.marks !== null;
     ctx.save();
     ctx.strokeStyle = color;
     ctx.lineWidth = 2;
     ctx.lineCap = "round";
-    ctx.beginPath();
-    for (let k = 0; k < seg.length; k += 3) {
-      const i = seg[k];
-      if (hiddenAt(this.data.hide, this.data.codes, i, this.data.numbers)) continue;
-      const row = v.slot[this.data.lane[i]];
-      if (row < r0 || row > r1) continue;
-      const a = at(seg[k + 1]);
-      const b = at(seg[k + 2]);
-      if (b < v.left || a > right) continue;
-      const box = this.box(i, v);
-      const x0 = v.plot.x + (a - v.left) * v.scale;
-      const x1 = Math.max(x0 + 1, v.plot.x + (b - v.left) * v.scale);
-      ctx.moveTo(Math.max(x0, v.plot.x - 2) + 1, box.cy);
-      ctx.lineTo(Math.min(x1, v.plot.x + v.plot.w + 2) - 1, box.cy);
+    // over a dimmed bar faint, first (none dimmed: one pass)
+    for (const faint of dims ? [true, false] : [false]) {
+      ctx.globalAlpha = faint ? DIM_TEXT : 1;
+      ctx.beginPath();
+      for (let k = 0; k < seg.length; k += 3) {
+        const i = seg[k];
+        if (hiddenAt(hide, codes, i, this.data.numbers)) continue;
+        if (dims && dimmedAt(hide, codes, i) !== faint) continue;
+        const row = v.slot[this.data.lane[i]];
+        if (row < r0 || row > r1) continue;
+        const a = at(seg[k + 1]);
+        const b = at(seg[k + 2]);
+        if (b < v.left || a > right) continue;
+        const box = this.box(i, v);
+        const x0 = v.plot.x + (a - v.left) * v.scale;
+        const x1 = Math.max(x0 + 1, v.plot.x + (b - v.left) * v.scale);
+        ctx.moveTo(Math.max(x0, v.plot.x - 2) + 1, box.cy);
+        ctx.lineTo(Math.min(x1, v.plot.x + v.plot.w + 2) - 1, box.cy);
+      }
+      ctx.stroke();
     }
-    ctx.stroke();
     ctx.restore();
   }
 
@@ -473,7 +483,7 @@ export class BarLayer {
     ctx.lineWidth = 1.2;
     const { hide, codes } = this.data;
     // the links to or from a dimmed bar faint, after the others (none dimmed: one pass)
-    for (const faint of hide.dim ? [false, true] : [false]) {
+    for (const faint of hide.dim || hide.marks ? [false, true] : [false]) {
     ctx.globalAlpha = faint ? DIM_TEXT : 1;
     const heads: [number, number][] = [];
     ctx.beginPath();
