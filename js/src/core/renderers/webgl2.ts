@@ -36,7 +36,7 @@ ${ROW_GLSL}
 void main() {
   int c = gl_VertexID % 6;
   vec2 corner = vec2((c == 1 || c == 2 || c == 4) ? 1.0 : -1.0, (c == 2 || c == 4 || c == 5) ? 1.0 : -1.0);
-  float half_ = a_size * 0.5 + 4.0;
+  float half_ = a_size * 0.65 + 4.0; // (symbols reach 1.3 times the radius)
   if ((int(a_sf.y + 0.5) & 16) != 0) half_ = 0.0; // hidden: no area
   vec2 row = rowOf(u_rows, a_lane);
   vec2 center = vec2(u_plot.x + (a_x - u_offset) * u_scale, u_laneTop + row.x + row.y * 0.5 + a_dy);

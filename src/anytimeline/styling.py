@@ -122,7 +122,14 @@ OTHER_DARK = "#6b737c"
 DARK_STEPS.update({OTHER_COLOR: OTHER_DARK, MISSING_COLOR: MISSING_DARK})
 
 SYMBOLS = get_args(Symbol)
-"""The shapes of events; a category column gets them in this order."""
+"""The shapes of events, in the browser's order."""
+
+ICON_FROM = 13
+"""The first icon among SYMBOLS (flag, warning, deploy, person): filled, never open."""
+
+SYMBOL_CYCLE = SYMBOLS[:ICON_FROM]
+"""The shapes a category column gets, in this order: the geometric ones (icons mean
+something, so they are only given by name)."""
 
 PATTERNS = get_args(Pattern)
 """The fills of bars; a category column gets them in this order."""
@@ -447,9 +454,9 @@ def symbols(
         return Encoding(value=solid)
     cats = ordered_categories(values, declared)
     if isinstance(mapping, Mapping):
-        names = {k: mapping.get(k, SYMBOLS[i % len(SYMBOLS)]) for i, k in enumerate(cats)}
+        names = {k: mapping.get(k, SYMBOL_CYCLE[i % len(SYMBOL_CYCLE)]) for i, k in enumerate(cats)}
     else:
-        seq = list(mapping) if mapping is not None else list(SYMBOLS)
+        seq = list(mapping) if mapping is not None else list(SYMBOL_CYCLE)
         names = {k: seq[i % len(seq)] for i, k in enumerate(cats)}
     bad = [s for s in names.values() if s not in SYMBOLS]
     if bad:

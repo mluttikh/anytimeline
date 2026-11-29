@@ -408,3 +408,30 @@ def test_a_pattern_s_marks_stay_in_its_box() -> None:
         assert all(20.7 - 1e-9 <= y <= 38.2 + 1e-9 for y in ys)
     assert image.pattern_marks(0, 0, 0, 50, 20) == ([], [])
     assert image.pattern_marks(1, 0, 0, 0, 20) == ([], [])
+
+
+def test_icons_as_symbols() -> None:
+    """symbol="flag", "warning", "deploy", "person": filled icons, given by name only."""
+    ev = {
+        "time": [3.0, 12.0, 20.0, 26.0],
+        "kind": ["deploy", "alert", "page", "release"],
+    }
+    icons = {"deploy": "deploy", "alert": "warning", "page": "person", "release": "flag"}
+    plot = Timeline().events(ev, symbol="kind", color="kind", size=14, symbols=icons)
+    svg = plot.to_svg(width=600)
+    # filled, never outlined like the open symbols
+    marks = re.findall(r'<path d="([^"]+)" fill="(#[0-9a-f]{6})"', svg)
+    assert len(marks) >= 4
+    assert not any(image._hollow(s) for s in range(13, 17))
+    assert all(image._hollow(s) for s in range(8, 13))
+    # the warning's "!" is a hole: three polygons, the triangle and two wound the other way
+    warning = image.symbol_path(14, 0, 0, 10)
+    assert warning.count("M") == 3
+    assert warning.count("Z") == 3
+    # one legend block: each color with its icon
+    assert svg.count(">kind<") == 1
+    # a column gets the geometric symbols only: the icons say something
+    many = {"time": list(range(20)), "k": [f"c{i}" for i in range(20)]}
+    items = Timeline().events(many, symbol="k")._spec["layers"][0]["symbol"]["legend"]["items"]
+    assert {it["symbol"] for it in items}.isdisjoint({"flag", "warning", "deploy", "person"})
+    assert Timeline().events(ev, symbol="flag")._spec["layers"][0]["symbol"]["value"] == "flag"

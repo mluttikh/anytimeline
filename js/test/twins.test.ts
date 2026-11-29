@@ -23,6 +23,7 @@ import { bands } from "../src/core/common";
 import { clusterHidden, levelOffset, levelsFor, placeStems, type StemItem, wrapText } from "../src/core/stems";
 import { fmtNumber, formatDuration, niceStep, TimeAxis } from "../src/core/time";
 import { linesOf } from "../src/core/drawing";
+import { ICON_FROM, ICON_PARTS, ICON_POLYGONS, PERSON } from "../src/core/renderers/symbols";
 import { PATTERN_DOT, PATTERN_INK, PATTERN_STEP, PATTERN_WIDTH, PATTERNS, patternMarks } from "../src/core/renderers/patterns";
 import type { AxisLocale, AxisSpec, TimeSpec } from "../src/core/types";
 
@@ -409,7 +410,7 @@ function answers() {
     bands: [8, 11, 12, 13, 16, 24].flatMap((fs) =>
       [["T", "", ""], ["", "S", ""], ["", "", "C"], ["T", "S", "C"]].map(([t, s, c]) => [[fs, t, s, c], bands(fs, t, s, c)]),
     ),
-    constants: { PAD_RIGHT, PAD_BOTTOM, MIN_LANE, AUTO_LANE, LABEL_BUDGET, ROUTE_BUDGET, GAP_PX, BIN_PX, BIN_FILL, MERGE_PX, MAX_ROWS, MIN_STEP, LEGEND_ITEMS: MAX_ITEMS, SYMBOLS, PATTERNS, PATTERN_STEP, PATTERN_WIDTH, PATTERN_DOT, PATTERN_INK },
+    constants: { PAD_RIGHT, PAD_BOTTOM, MIN_LANE, AUTO_LANE, LABEL_BUDGET, ROUTE_BUDGET, GAP_PX, BIN_PX, BIN_FILL, MERGE_PX, MAX_ROWS, MIN_STEP, LEGEND_ITEMS: MAX_ITEMS, SYMBOLS, ICON_FROM, ICON_POLYGONS, ICON_PARTS, PERSON, PATTERNS, PATTERN_STEP, PATTERN_WIDTH, PATTERN_DOT, PATTERN_INK },
     axis: axisAnswers(),
     numbers: numberAnswers(),
     durations: durationAnswers(),

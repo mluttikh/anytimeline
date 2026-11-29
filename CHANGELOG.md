@@ -71,8 +71,15 @@ All notable changes to anytimeline. The format follows
   too). Bars in a bad state are also hatched, so the plot never rests on red against
   green. Also `Theme(palette="status")`.
 
+- **Icons for events**: `symbol="flag"`, `"warning"`, `"deploy"` (an arrow up) and
+  `"person"`, one for all events or per value with `symbols=`. A category column still
+  gets the geometric symbols by itself. Colored and shaped by one column, the legend shows
+  each color with its symbol in one block.
+
 ### Fixed
 
+- A layer drawn again over the same data with other symbols, sizes, patterns or colors (a
+  spec changed in the browser) kept its old buffers in WebGL2 and WebGPU.
 - A states layer's `end=` now reaches the time axis: the axis ran only to the last change,
   so the lanes' last states ended at the plot's edge.
 

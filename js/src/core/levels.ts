@@ -10,7 +10,7 @@
 // with Layer.index the index of each among the layer's).
 
 import { BarLayer, type BarView, decodeBars } from "./bars";
-import { type BarLayerDraw, barBox, FLAG_DIM, FLAG_HIDDEN, FLAG_SELECTED, type MarkLayerDraw } from "./renderers/renderer";
+import { type BarLayerDraw, barBox, FLAG_DIM, FLAG_HIDDEN, FLAG_SELECTED, freshVersion, type MarkLayerDraw } from "./renderers/renderer";
 import { decodeEvents, type EventsData, fillSolid, lowerBound, specBufferIds, SYMBOLS, type Tint, toStep, upperBound, view as bytes } from "./scene";
 import { binDimmed, binHidden, type Hide, SHOWN } from "./hiding";
 import type { Sequence } from "./sequence";
@@ -149,13 +149,14 @@ export class BinsLayer {
     const sf = new Uint8Array(marks * 4);
     for (let j = 0; j < marks; j++) sf[4 * j] = d.symbol[this.markBin[j]];
     const key = `bins:${d.spec.lo.id}`;
+    const v0 = freshVersion();
     this.bars = {
       key: `${key}:bars`,
       count: bars,
-      x: { data: new Float32Array(bars * 2), version: 0 },
-      geom: { data: geom, version: 0 },
-      color: { data: barColor, version: 0 },
-      flags: { data: new Uint8Array(bars * 4), version: 0 },
+      x: { data: new Float32Array(bars * 2), version: v0 },
+      geom: { data: geom, version: v0 },
+      color: { data: barColor, version: v0 },
+      flags: { data: new Uint8Array(bars * 4), version: v0 },
       offset: 0,
       scale: 1,
       laneTop: 0,
@@ -168,12 +169,12 @@ export class BinsLayer {
     this.marks = {
       key: `${key}:marks`,
       count: marks,
-      x: { data: new Float32Array(marks), version: 0 },
-      lane: { data: new Float32Array(marks), version: 0 },
-      dy: { data: new Float32Array(marks), version: 0 },
-      size: { data: new Float32Array(marks), version: 0 },
-      color: { data: new Uint8Array(marks * 4), version: 0 },
-      sf: { data: sf, version: 0 },
+      x: { data: new Float32Array(marks), version: v0 },
+      lane: { data: new Float32Array(marks), version: v0 },
+      dy: { data: new Float32Array(marks), version: v0 },
+      size: { data: new Float32Array(marks), version: v0 },
+      color: { data: new Uint8Array(marks * 4), version: v0 },
+      sf: { data: sf, version: v0 },
       offset: 0,
       scale: 1,
       laneTop: 0,

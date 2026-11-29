@@ -23,7 +23,7 @@ import { type FindAsk, Finder, type Match, reveal, revealLane, type StepAsk, ste
 import { buildSummary, type LayerSummary } from "./summary";
 import { type MarkRef, type MeasureChange, type MeasureLaid, type NewNote, type NoteEnd, type NoteMeasure, type Notes } from "./notes";
 import type { EndRef, MeasureDraft, SnapAsk } from "./measure";
-import { FLAG_SELECTED, type MarkLayerDraw, type Renderer } from "./renderers/renderer";
+import { FLAG_SELECTED, freshVersion, type MarkLayerDraw, type Renderer } from "./renderers/renderer";
 import { createRenderer } from "./renderers/select";
 import { type Align, compatible, convert, frameOf, join, leave, type LinkFrame, type LinkPeer, type LinkSpec, others } from "./link";
 import { legendPainter } from "./snapshot";
@@ -1380,15 +1380,16 @@ export class TimelineView implements DetailView {
     const sf = new Uint8Array(n * 4);
     for (let i = 0; i < n; i++) sf[4 * i] = data.symbol[i];
     const key = data.spec.time.id + data.spec.name;
+    const v0 = freshVersion();
     const draw: MarkLayerDraw = {
       key,
       count: n,
-      x: { data: new Float32Array(n), version: 0 },
-      lane: { data: rowsOf(data.lane, this.slot), version: 0 },
-      dy: { data: new Float32Array(n), version: 0 },
-      size: { data: data.size, version: 0 },
-      color: { data: data.color, version: 0 },
-      sf: { data: sf, version: 0 },
+      x: { data: new Float32Array(n), version: v0 },
+      lane: { data: rowsOf(data.lane, this.slot), version: v0 },
+      dy: { data: new Float32Array(n), version: v0 },
+      size: { data: data.size, version: v0 },
+      color: { data: data.color, version: v0 },
+      sf: { data: sf, version: v0 },
       offset: 0,
       scale: 1,
       laneTop: 0,
