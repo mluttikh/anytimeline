@@ -398,6 +398,9 @@ export class TimelineView implements DetailView {
   lastNameTap = { at: 0, lane: -1 };
   /** The last click on the time axis (a second one soon after, near it: zoom to its ticks). */
   lastAxisTap = { at: 0, x: -Infinity };
+  /** A click on the axis' date row opens the box to type a range in, after the time a
+   * double-click (zoom to the ticks) would take. */
+  gotoTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(
     private readonly host: HTMLElement,
