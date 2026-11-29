@@ -2265,12 +2265,13 @@ test("time cursor: a hairline at the pointer, its time on the axis; gone off the
   const tb = (await label.boundingBox())!;
   expect(tb.y + tb.height).toBeLessThanOrEqual(box.y + plot.y);
   expect(Math.abs(tb.x + tb.width / 2 - p.x)).toBeLessThan(1.5);
-  // what the axis says there: the time under the pointer
-  const expected = await view(page).evaluate((root: any, px: number) => {
+  // what the axis says there: the time under the pointer (where the plot has it: Firefox and
+  // WebKit move the mouse to whole px)
+  const expected = await view(page).evaluate((root: any) => {
     const v = root.__view;
     const cam = v.camera;
-    return v.axis.formatCursor(cam.fromPx(px - v.plot().x), cam.left, cam.right, v.plot().w);
-  }, p.x - box.x);
+    return v.axis.formatCursor(cam.fromPx(v.pointer.x - v.plot().x), cam.left, cam.right, v.plot().w);
+  });
   await expect(label).toHaveText(expected);
   await page.screenshot({ path: "test-results/shots/cursor.png" });
   // at the plot's right edge the label stays inside it
@@ -2303,4 +2304,34 @@ test("time cursor: a hairline at the pointer, its time on the axis; gone off the
   });
   await page.mouse.move(p.x, p.y);
   await expect(line).toBeHidden();
+});
+
+test("card: a story box's card keeps the lines of its text, and nothing shows through it", async ({ page }) => {
+  await open(page, "story_incident");
+  // the columns Python sends for the box
+  await page.evaluate(() => {
+    (window as any).__cardRows = [["time", "2026-10-12 14:06:00"], ["title", "Error rate above 2%"], ["kind", "alert"], ["team", "monitoring"], ["importance", "3", "atl-tip-num"]];
+  });
+  const hit = await view(page).evaluate((root: any) => {
+    const v = root.__view;
+    const r = root.querySelector(".atl-stage").getBoundingClientRect();
+    const h = v.stemHits[0];
+    return { x: r.left + (h.x0 + h.x1) / 2, y: r.top + (h.y0 + h.y1) / 2 };
+  });
+  await page.mouse.click(hit.x, hit.y);
+  const card = page.locator(".atl-card");
+  await expect(card.locator(".atl-tip-row", { hasText: "importance" })).toBeVisible();
+  // "{time:%H:%M}\n{title}": two lines on top, not one
+  const title = card.locator(".atl-tip-title");
+  const lines = await title.evaluate((e) => Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)));
+  expect(lines).toBe(2);
+  // an opaque card (and tooltip): the boxes' text under it does not show between its rows
+  const alpha = (sel: string) => page.locator(sel).evaluate((e) => {
+    const m = getComputedStyle(e).backgroundColor.match(/rgba?\(([^)]+)\)/);
+    const parts = m ? m[1].split(",").map(Number) : [];
+    return parts.length === 4 ? parts[3] : 1;
+  });
+  expect(await alpha(".atl-card")).toBe(1);
+  expect(await alpha(".atl-tooltip")).toBe(1);
+  await page.locator(".atl-root").screenshot({ path: "test-results/shots/story_card.png" });
 });
