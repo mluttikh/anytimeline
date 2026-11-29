@@ -1409,10 +1409,25 @@
       "description": "Timeline.lanes (parts.Lanes): every lane's height and the names' column's width in px (null: the lanes share the plot's height; as wide as the longest name), and whether long names wrap.",
       "properties": {
         "height": {
+          "description": "A unit's height (px): a lane of weight 1.",
           "type": [
             "number",
             "null"
           ]
+        },
+        "heights": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Per lane (in the order of the names): its height in units, 1 for the others (Lanes.heights)."
         },
         "width": {
           "type": [

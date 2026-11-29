@@ -159,7 +159,6 @@ export class BinsLayer {
       offset: 0,
       scale: 1,
       laneTop: 0,
-      laneHeight: 30,
       fill: BIN_FILL,
       maxBar: 1e6,
       fade: false,
@@ -178,7 +177,6 @@ export class BinsLayer {
       offset: 0,
       scale: 1,
       laneTop: 0,
-      laneHeight: 30,
       fade: false,
       visible: new Uint32Array(marks),
       visibleCount: 0,
@@ -291,8 +289,8 @@ export class BinsLayer {
     const x1 = v.plot.x + (d.hi[i] - v.left) * v.scale;
     const row = v.slot[d.lane[i]];
     const k = this.instance[i];
-    if (k < 0) return { x0, x1: x0, cy: v.laneTop + (row + 0.5) * v.laneH, h: d.size[i] * this.scaleFor, mark: true };
-    const { cy, h } = barBox(row, 0, 1, v.laneTop, v.laneH, BIN_FILL, 1e6, this.bars.geom.data[4 * k + 3]);
+    if (k < 0) return { x0, x1: x0, cy: v.laneTop + v.rowTop(row) + v.rowH(row) / 2, h: d.size[i] * this.scaleFor, mark: true };
+    const { cy, h } = barBox(v.laneTop + v.rowTop(row), v.rowH(row), 0, 1, BIN_FILL, 1e6, this.bars.geom.data[4 * k + 3]);
     return { x0, x1: Math.max(x1, x0 + 1), cy, h, mark: false };
   }
 

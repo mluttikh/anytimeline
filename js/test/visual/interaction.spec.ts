@@ -1047,7 +1047,7 @@ test("Measure: its extension lines start at the bars it measures, in their own s
       proto.moveTo = moveTo;
     }
     const plot = v.plot();
-    const bv = { left: v.camera.left, scale: v.camera.scale, plot, laneTop: plot.y - v.scrollY, laneH: v.laneH, maxBar: Math.max(16, Math.round(v.fs * 2.2)), sequence: false, slot: v.slot };
+    const bv = { left: v.camera.left, scale: v.camera.scale, plot, laneTop: plot.y - v.scrollY, rowTop: (r: number) => v.rowTop(r), rowH: (r: number) => v.rowH(r), maxBar: Math.max(16, Math.round(v.fs * 2.2)), sequence: false, slot: v.slot };
     const tops = [a, b].map((k) => {
       const box = v.bars[0].box(k, bv);
       return box.cy - box.h / 2;

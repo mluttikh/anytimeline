@@ -25,7 +25,7 @@ export interface MarkLayerDraw {
   count: number;
   /** Position along time, relative to the view's base (float32-safe). */
   x: Attr<Float32Array>;
-  /** Lane index per event. */
+  /** Row per event (its top and height in FrameDraw.rows). */
   lane: Attr<Float32Array>;
   /** Vertical offset in CSS px (dodging). */
   dy: Attr<Float32Array>;
@@ -38,9 +38,8 @@ export interface MarkLayerDraw {
   /** Screen x of an event: plot.x + (x − offset) × scale. */
   offset: number;
   scale: number;
-  /** Screen y of lane l's center: laneTop + (l + 0.5) × laneHeight. */
+  /** Screen y of row r's center: laneTop + its top + half its height (FrameDraw.rows). */
   laneTop: number;
-  laneHeight: number;
   /** A selection exists: unselected events are drawn faded. */
   fade: boolean;
   /** The events in view (for backends that cull on the CPU), and how many of them. */
@@ -54,7 +53,7 @@ export interface BarLayerDraw {
   count: number;
   /** Per bar: start and end, relative to the view's base (float32-safe). */
   x: Attr<Float32Array>;
-  /** Per bar: lane, sub-row, sub-rows of its lane, progress (0-1, or −1 for none; −2 − f:
+  /** Per bar: row, sub-row, sub-rows of its lane, progress (0-1, or −1 for none; −2 − f:
    * none, and the bar is f of its row's height, as the bins of levels of detail). */
   geom: Attr<Float32Array>;
   color: Attr<Uint8Array>;
@@ -63,7 +62,6 @@ export interface BarLayerDraw {
   offset: number;
   scale: number;
   laneTop: number;
-  laneHeight: number;
   /** The bars' height as a fraction of the lane, and their largest height in px. */
   fill: number;
   maxBar: number;
@@ -75,14 +73,22 @@ export interface BarLayerDraw {
 export const BAR_MILESTONE = 4;
 export const BAR_OPEN = 8;
 
-/** Where a bar is drawn: center y and height (px), from its lane and sub-row (and its
- * progress slot: −2 − f makes it f of the height). */
-export function barBox(lane: number, row: number, rows: number, laneTop: number, laneHeight: number, fill: number, maxBar: number, progress = -1): { cy: number; h: number } {
-  const pitch = (laneHeight * fill) / Math.max(1, rows);
+/** Where a bar is drawn: center y and height (px), from its row's top (on screen) and
+ * height and its sub-row (and its progress slot: −2 − f makes it f of the height). */
+export function barBox(top: number, height: number, row: number, rows: number, fill: number, maxBar: number, progress = -1): { cy: number; h: number } {
+  const pitch = (height * fill) / Math.max(1, rows);
   let h = Math.min(pitch * (rows > 1.5 ? 0.85 : 1), maxBar);
   if (progress < -1.5) h *= -progress - 2;
-  return { cy: laneTop + (lane + 0.5) * laneHeight + (row - (rows - 1) * 0.5) * pitch, h };
+  return { cy: top + height / 2 + (row - (rows - 1) * 0.5) * pitch, h };
 }
+
+/** Row r's top (from the lanes' top) and height in a row table (FrameDraw.rows). */
+export function rowOf(rows: Float32Array, r: number): [number, number] {
+  return [rows[2 * r] ?? 0, rows[2 * r + 1] ?? 0];
+}
+
+/** The longest side of a WebGL2 row texture: rows go in lines of this many. */
+export const ROW_TEXTURE_WIDTH = 1024;
 
 export interface SegmentDraw {
   count: number;
@@ -102,6 +108,9 @@ export interface Rect {
 
 export interface FrameDraw {
   plot: Rect;
+  /** Per row (the lanes in sight, folding done): its top from the lanes' top, and its
+   * height, in CSS px. The renderers place a row's marks and bars from it. */
+  rows: Attr<Float32Array>;
   bars: BarLayerDraw[];
   segments: SegmentDraw[];
   layers: MarkLayerDraw[];

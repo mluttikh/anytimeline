@@ -96,7 +96,7 @@ test.describe("in marimo", () => {
       const v = (root as any).__view;
       const bins = v.layers[0].detail.shown;
       const stage = root.querySelector(".atl-stage")!.getBoundingClientRect();
-      const bv = { left: v.camera.left, scale: v.camera.scale, plot: v.plot(), laneTop: v.plot().y - v.scrollY, laneH: v.laneH, maxBar: 24, sequence: false, slot: v.slot };
+      const bv = { left: v.camera.left, scale: v.camera.scale, plot: v.plot(), laneTop: v.plot().y - v.scrollY, rowTop: (r: number) => v.rowTop(r), rowH: (r: number) => v.rowH(r), maxBar: 24, sequence: false, slot: v.slot };
       for (let i = 0; i < bins.data.count; i++) {
         if (bins.data.n[i] < 20) continue;
         const b = bins.box(i, bv);

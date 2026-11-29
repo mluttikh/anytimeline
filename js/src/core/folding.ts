@@ -65,7 +65,7 @@ export function initRows(view: TimelineView, spec: SceneSpec): void {
   computeRows(view, names.length);
   if (!same) {
     if (tree) view.scrollY = 0;
-    view.autoRows = view.laneAt.length;
+    view.autoRows = view.rowUnits();
   }
 }
 
@@ -80,6 +80,7 @@ export function computeRows(view: TimelineView, n = view.spec?.lanes.names.lengt
   }
   view.laneAt = Int32Array.from(at);
   view.slot = slot;
+  view.setRowUnits(view.laneAt, view.spec?.lanes.layout?.heights);
   for (const l of view.layers) {
     l.draw.lane.data = rowsOf(l.data.lane, slot);
     l.draw.lane.version++;

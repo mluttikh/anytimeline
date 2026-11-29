@@ -28,7 +28,7 @@ export function renderFrame(view: TimelineView): void {
   backCtx.fillRect(0, 0, view.width, view.height);
   frontCtx.clearRect(0, 0, view.width, view.height);
   if (!view.spec || !view.axis) {
-    view.renderer?.render({ plot, bars: [], segments: [], layers: [], background: [1, 1, 1], selection: [1, 0, 0], hover: [0, 0, 0] });
+    view.renderer?.render({ plot, rows: view.rowTable(), bars: [], segments: [], layers: [], background: [1, 1, 1], selection: [1, 0, 0], hover: [0, 0, 0] });
     return;
   }
   view.rebase();
@@ -48,13 +48,13 @@ export function renderFrame(view: TimelineView): void {
       // a group's header: a tinted band with a line above it
       backCtx.fillStyle = view.theme.grid;
       backCtx.globalAlpha = 0.55;
-      backCtx.fillRect(0, laneTop + view.rowTop(l), view.width, view.laneH);
+      backCtx.fillRect(0, laneTop + view.rowTop(l), view.width, view.rowH(l));
       backCtx.globalAlpha = 1;
       backCtx.fillStyle = view.theme.muted;
       backCtx.fillRect(0, Math.round(laneTop + view.rowTop(l)), view.width, 1);
     } else if (l % 2 === 1) {
       backCtx.fillStyle = view.theme.band;
-      backCtx.fillRect(0, laneTop + view.rowTop(l), view.width, view.laneH);
+      backCtx.fillRect(0, laneTop + view.rowTop(l), view.width, view.rowH(l));
     }
   }
   const ticks = axisTicks(view, plot.w);
@@ -101,6 +101,7 @@ export function renderFrame(view: TimelineView): void {
   // cull, dodge, routes
   const frame: FrameDraw = {
     plot,
+    rows: view.rowTable(),
     bars: [],
     segments: [],
     layers: [],
@@ -125,7 +126,6 @@ export function renderFrame(view: TimelineView): void {
     d.offset = view.camera.left - view.base;
     d.scale = view.camera.scale;
     d.laneTop = laneTop;
-    d.laneHeight = view.laneH;
     d.maxBar = b.maxBar(bv.maxBar);
     d.fade = fade;
     frame.bars.push(d);
@@ -144,7 +144,6 @@ export function renderFrame(view: TimelineView): void {
             d.offset = view.camera.left - view.base;
             d.scale = view.camera.scale;
             d.laneTop = laneTop;
-            d.laneHeight = view.laneH;
             d.fade = fade;
           }
           frame.bars.push(what.bars);
@@ -161,7 +160,6 @@ export function renderFrame(view: TimelineView): void {
     d.offset = view.camera.left - view.base;
     d.scale = view.camera.scale;
     d.laneTop = laneTop;
-    d.laneHeight = view.laneH;
     d.fade = fade;
     frame.layers.push(d);
     const seg = segments(view, l, plot, laneTop, l0, l1);
@@ -238,11 +236,13 @@ export function cull(view: TimelineView, l: Layer, l0: number, l1: number, width
   l.draw.visibleCount = n;
 }
 
-/** Spread overlapping events of each lane over sub-rows; only when the scale or range changed. */
+/** Spread overlapping events of each lane over sub-rows; only when the scale or range
+ * changed. */
 export function dodgeLayer(view: TimelineView, l: Layer, l0: number, l1: number): void {
   const cam = view.camera;
   const d = l.dodged;
-  if (d && d.scale === cam.scale && d.laneH === view.laneH && cam.left >= d.left && cam.right <= d.right) return;
+  const rowsKey = `${view.rowsVersion}:${view.laneH}`;
+  if (d && d.scale === cam.scale && d.rows === rowsKey && cam.left >= d.left && cam.right <= d.right) return;
   const src = view.xsrc(l);
   const starts = l.data.laneStarts;
   const span = cam.span;
@@ -252,6 +252,7 @@ export function dodgeLayer(view: TimelineView, l: Layer, l0: number, l1: number)
   let maxSize = 1;
   const dy = l.draw.dy.data;
   dy.fill(0);
+  // per lane dodged: its first and last event, and its row's height
   const order: number[] = [];
   // dodge every lane in a wider range than the view, so panning needs no new pass
   for (let r = Math.max(0, l0 - 2); r <= l1 + 2 && r < view.laneAt.length; r++) {
@@ -263,20 +264,24 @@ export function dodgeLayer(view: TimelineView, l: Layer, l0: number, l1: number)
       l.xs[i] = (src[i] - cam.left) * cam.scale;
       maxSize = Math.max(maxSize, sizes[i]);
     }
-    order.push(i0, i1);
+    order.push(i0, i1, view.rowH(r));
   }
-  // the most sub-rows the lanes hold (at the closest spacing); dodge in sub-rows, then space
-  // the rows the events needed as far apart as the lanes allow (one spacing for all lanes,
-  // so a column's height still compares between lanes)
-  const rows = rowsFor(view.laneH, maxSize, spacing(view.laneH, maxSize, Infinity));
+  // the most sub-rows each lane holds (at the closest spacing); dodge in sub-rows, then
+  // space the rows the events needed as far apart as the lanes allow (one count of sub-rows
+  // for all lanes, so a column's height still compares between lanes of the same height)
   const skip = hides(l.data.hide) ? (i: number) => hiddenAt(l.data.hide, l.data.codes, i, l.data.numbers) : undefined;
-  for (let k = 0; k < order.length; k += 2) dodge(l.xs, order[k], order[k + 1], maxSize * 0.85, rows, 1, dy, skip);
+  for (let k = 0; k < order.length; k += 3) {
+    const rows = rowsFor(order[k + 2], maxSize, spacing(order[k + 2], maxSize, Infinity));
+    dodge(l.xs, order[k], order[k + 1], maxSize * 0.85, rows, 1, dy, skip);
+  }
   let pairs = 0;
-  for (let k = 0; k < order.length; k += 2) for (let i = order[k]; i < order[k + 1]; i++) pairs = Math.max(pairs, Math.abs(dy[i]));
-  const step = spacing(view.laneH, maxSize, pairs);
-  for (let k = 0; k < order.length; k += 2) for (let i = order[k]; i < order[k + 1]; i++) dy[i] *= step;
+  for (let k = 0; k < order.length; k += 3) for (let i = order[k]; i < order[k + 1]; i++) pairs = Math.max(pairs, Math.abs(dy[i]));
+  for (let k = 0; k < order.length; k += 3) {
+    const step = spacing(order[k + 2], maxSize, pairs);
+    for (let i = order[k]; i < order[k + 1]; i++) dy[i] *= step;
+  }
   l.draw.dy.version++;
-  l.dodged = { left: a, right: b, scale: cam.scale, laneH: view.laneH };
+  l.dodged = { left: a, right: b, scale: cam.scale, rows: rowsKey };
 }
 
 export function segments(view: TimelineView, l: Layer, plot: { x: number; y: number; w: number; h: number }, laneTop: number, l0: number, l1: number): SegmentDraw | null {
