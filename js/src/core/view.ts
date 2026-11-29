@@ -1550,6 +1550,8 @@ export class TimelineView implements DetailView {
 
   private setLimits(): void {
     if (!this.spec) return;
+    const zoom = this.xscale === "order" ? null : this.spec.time.zoom;
+    this.camera.setSpans(zoom?.min ?? null, zoom?.max ?? null);
     if (this.xscale === "order") {
       const n = this.spec.sequence?.count ?? 1;
       this.camera.setLimits([-0.5, Math.max(0.5, n - 0.5)], 1 / 200);

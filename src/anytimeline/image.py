@@ -1141,13 +1141,14 @@ class _Picture:
             if self.order:
                 assert self.seq is not None
                 lo, hi = -0.5, max(0.5, self.seq.count - 0.5)
-            return _fit_range(lo, hi, 0.03, self.spec["time"])
+            return _zoom_range(*_fit_range(lo, hi, 0.03, self.spec["time"]), self.spec["time"])
         a = plot._ticks(view.start) if view.start is not None else lo
         b = plot._ticks(view.end) if view.end is not None else hi
         if self.order:
             assert self.seq is not None
             a, b = self.seq.lower(a) - 0.5, self.seq.upper(b) - 0.5
-        return _fit_range(a, b, 0.0, self.spec["time"])
+            return _fit_range(a, b, 0.0, self.spec["time"])
+        return _zoom_range(*_fit_range(a, b, 0.0, self.spec["time"]), self.spec["time"])
 
     # -- drawing
 
@@ -3709,6 +3710,21 @@ def _fit_range(a: float, b: float, margin: float, time: Mapping[str, Any]) -> tu
         lo, hi = lo - pad, hi + pad
     pad = (hi - lo) * margin
     return lo - pad, hi + pad
+
+
+def _zoom_range(lo: float, hi: float, time: Mapping[str, Any]) -> tuple[float, float]:
+    """The range grown or shrunk about its middle to zoom_min and zoom_max (the camera's
+    ``setSpans``)."""
+    zoom = time.get("zoom")
+    if not zoom:
+        return lo, hi
+    span = hi - lo
+    least, most = zoom.get("min") or 0.0, zoom.get("max") or math.inf
+    want = min(max(span, least), max(most, least))
+    if want == span:
+        return lo, hi
+    mid = (lo + hi) / 2
+    return mid - want / 2, mid + want / 2
 
 
 ARROW_LEN = 7
