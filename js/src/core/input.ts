@@ -371,7 +371,7 @@ function note(view: TimelineView, p: { x: number; y: number }, box: Box | null):
   const plot = view.plot();
   const inside = (y: number) => Math.max(plot.y, Math.min(plot.y + plot.h - 1, y));
   const laneTop = plot.y - view.scrollY;
-  const rowOf = (y: number) => Math.floor((inside(y) - laneTop) / view.laneH);
+  const rowOf = (y: number) => view.rowAt(inside(y) - laneTop);
   const r0 = rowOf(box ? Math.min(box.y0, box.y1) : p.y);
   const r1 = rowOf(box ? Math.max(box.y0, box.y1) : p.y);
   const lane = r0 === r1 && p.y >= plot.y ? (view.laneAt[r0] ?? null) : null;
@@ -382,7 +382,7 @@ function note(view: TimelineView, p: { x: number; y: number }, box: Box | null):
   const time = (v: number) => (view.xscale === "order" ? (view.seq?.count ? view.seq.time(Math.max(0, Math.min(view.seq.count - 1, Math.round(v)))) : v) : v);
   const x0 = time(at(xa));
   const x1 = box ? time(at(xb)) : null;
-  askText(view, xa, (lane === null ? plot.y : laneTop + Math.max(0, r0) * view.laneH) + 2, (text) => {
+  askText(view, xa, (lane === null ? plot.y : laneTop + view.rowTop(Math.max(0, r0))) + 2, (text) => {
     if (text !== null) view.callbacks.onAnnotate?.({ x0, x1, lane, text });
   });
 }
@@ -757,8 +757,8 @@ export function selectBox(view: TimelineView, b: Box, mode: SelectMode): void {
   let ra = 0;
   let rb = rows - 1;
   if (b.kind === "select") {
-    ra = Math.floor((Math.max(plot.y, Math.min(b.y0, b.y1)) - laneTop) / view.laneH);
-    rb = Math.floor((Math.min(plot.y + plot.h, Math.max(b.y0, b.y1)) - laneTop) / view.laneH);
+    ra = view.rowAt(Math.max(plot.y, Math.min(b.y0, b.y1)) - laneTop);
+    rb = view.rowAt(Math.min(plot.y + plot.h, Math.max(b.y0, b.y1)) - laneTop);
   }
   ra = Math.max(0, Math.min(rows - 1, ra));
   rb = Math.max(0, Math.min(rows - 1, rb));

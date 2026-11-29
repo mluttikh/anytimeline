@@ -243,8 +243,9 @@ export function revealLane(view: TimelineView, lane: number): void {
   const row = view.slot[lane];
   if (row < 0) return;
   const plot = view.plot();
-  const y = row * view.laneH;
-  if (y < view.scrollY || y + view.laneH > view.scrollY + plot.h) view.scrollY = y - Math.max(0, (plot.h - view.laneH) / 2);
+  const y = view.rowTop(row);
+  const h = view.rowH(row);
+  if (y < view.scrollY || y + h > view.scrollY + plot.h) view.scrollY = y - Math.max(0, (plot.h - h) / 2);
   folding.clampScroll(view);
   if (opened) view.layout();
 }
