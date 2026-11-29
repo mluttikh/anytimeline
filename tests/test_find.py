@@ -94,7 +94,7 @@ def test_the_widget_answers_find_and_step() -> None:
     w = p.widget
     assert isinstance(w, TimelineWidget)
     sent: list[dict] = []
-    w.send = lambda content, buffers=None: sent.append(content)  # ty: ignore[invalid-assignment]
+    w.send = lambda content, buffers=None: sent.append(content)
     w._on_msg(w, {"type": "find", "q": "fail", "scale": "time", "request": 7}, [])
     assert sent[-1]["request"] == 7
     assert sent[-1]["total"] == 1

@@ -143,7 +143,7 @@ def colormap_colors(name: str | Sequence[str]) -> list[str]:
     if name in _COLORMAPS:
         return _COLORMAPS[name]
     try:
-        import matplotlib as mpl  # ty: ignore[unresolved-import]
+        import matplotlib as mpl  # ty: ignore[import-not-found]
     except ImportError:
         raise ValueError(
             f"unknown colormap {name!r}; built in: {sorted(_COLORMAPS)} (any matplotlib name "

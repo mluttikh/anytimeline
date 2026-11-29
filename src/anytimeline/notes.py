@@ -275,7 +275,7 @@ def columns_of(
                     by_layer.setdefault(e["layer"], []).append(k)
             for layer, ks in by_layer.items():
                 rows = np.asarray([ends[end][k]["row"] for k in ks], dtype=np.int64)
-                for k, t in zip(ks, row_texts(layer, rows, template), strict=True):  # ty: ignore[call-non-callable]
+                for k, t in zip(ks, row_texts(layer, rows, template), strict=True):  # ty: ignore[not-callable]
                     got[k] = t
             filled[key] = got
         return filled[key]

@@ -61,7 +61,7 @@ def validates(*names: str) -> Callable[[Callable[..., Any]], Callable[..., Any]]
     """Mark a method ``(self, value, name) -> value`` that checks these settings further."""
 
     def mark(fn: Callable[..., Any]) -> Callable[..., Any]:
-        fn._validates = names  # ty: ignore[unresolved-attribute]
+        fn._validates = names  # ty: ignore[missing-attribute]
         return fn
 
     return mark
@@ -71,7 +71,7 @@ def observes(*names: str) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
     """Mark a method ``(self, change)`` called after these settings change."""
 
     def mark(fn: Callable[..., Any]) -> Callable[..., Any]:
-        fn._observes = names  # ty: ignore[unresolved-attribute]
+        fn._observes = names  # ty: ignore[missing-attribute]
         return fn
 
     return mark

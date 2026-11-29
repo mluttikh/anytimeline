@@ -386,9 +386,9 @@ def test_toolbar_shown_on_hover_none_or_some_buttons(tmp_path):
     with pytest.raises(ValueError, match="toolbar"):
         plot.toolbar = "always"
     with pytest.raises(ValueError, match="'lasso'"):
-        Timeline(toolbar=["pan", "lasso"])  # ty: ignore[invalid-argument-type]
+        Timeline(toolbar=["pan", "lasso"])
     with pytest.raises(TypeError, match="toolbar"):
-        Timeline(toolbar=1)  # ty: ignore[invalid-argument-type]
+        Timeline(toolbar=1)
     # a default for every plot
     with defaults(plot={"toolbar": False}):
         assert Timeline().toolbar is False
