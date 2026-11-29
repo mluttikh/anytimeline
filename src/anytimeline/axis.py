@@ -176,6 +176,8 @@ class TimeAxis:
         self.week_start: str = "sunday" if a.get("week_start") == "sunday" else "monday"
         grid = a.get("grid")
         self.grid: str = grid if isinstance(grid, str) and grid in ("major", "none") else "ticks"
+        position = a.get("position")
+        self.position: str = position if position in ("bottom", "both") else "top"
 
     def grid_ticks(self, ticks: AxisTicks) -> list[Tick]:
         """The ticks that get a line across the lanes (``gridTicks``)."""

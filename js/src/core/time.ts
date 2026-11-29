@@ -146,6 +146,8 @@ export class TimeAxis {
   private readonly weekStart: "monday" | "sunday";
   /** Axis.grid: which ticks get a line across the lanes. */
   readonly grid: "ticks" | "major" | "none";
+  /** Axis.position: above the lanes, below them, or both. */
+  readonly position: "top" | "bottom" | "both";
 
   constructor(spec: TimeSpec) {
     this.kind = spec.kind;
@@ -159,6 +161,7 @@ export class TimeAxis {
     this.anchor = timed && typeof a.anchor_ns === "string" && /^-?\d+$/.test(a.anchor_ns) ? BigInt(a.anchor_ns) : null;
     this.weekStart = a.week_start === "sunday" ? "sunday" : "monday";
     this.grid = a.grid === "major" || a.grid === "none" ? a.grid : "ticks";
+    this.position = a.position === "bottom" || a.position === "both" ? a.position : "top";
   }
 
   /** The ticks that get a line across the lanes (Axis.grid): all, the larger unit's starts

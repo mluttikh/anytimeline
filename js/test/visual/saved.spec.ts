@@ -20,6 +20,8 @@ test("a saved page draws from disk, fills the window, has tooltips and folds", a
   // the plot fills the window
   const box = (await page.locator(".atl-root").boundingBox())!;
   expect(box.height).toBeGreaterThan(600);
+  // inside the page's padding: no scroll bar (an axis at the bottom stays in view)
+  expect(await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight)).toBe(true);
   // a span's tooltip has its columns, from the page
   const p = await page.locator(".atl-root").evaluate((root: any) => root.__view.barPosition(0, 0));
   const stage = (await page.locator(".atl-stage").boundingBox())!;

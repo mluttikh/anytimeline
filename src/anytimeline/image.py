@@ -569,16 +569,55 @@ class _Frame:
     marks: dict[str, np.ndarray] = field(default_factory=dict)
     head_h: int = 0  # the band of measures above the lanes
     foot_h: int = 0  # and below them
+    position: str = "top"  # Axis.position: "top", "bottom" or "both"
     plot: tuple[float, float, float, float] = (0, 0, 0, 0)
     scale: float = 1.0
     lane_top: float = 0.0
 
     def __post_init__(self) -> None:
         w = max(10, self.width - self.gutter - self.pad_right)
-        h = self.height - self.axis_h - self.head_h - self.foot_h - PAD_BOTTOM
-        self.plot = (self.gutter, self.axis_h + self.head_h, w, max(10, h))
+        h = self.height - self.axis_top - self.axis_bottom - self.head_h - self.foot_h
+        self.plot = (self.gutter, self.axis_top + self.head_h, w, max(10, h - PAD_BOTTOM))
         self.scale = w / (self.right - self.left)
-        self.lane_top = self.axis_h + self.head_h - self.scroll
+        self.lane_top = self.axis_top + self.head_h - self.scroll
+
+    @property
+    def axis_top(self) -> int:
+        """The axis above the lanes (``axisTopH``): its height, else 0."""
+        return 0 if self.position == "bottom" else self.axis_h
+
+    @property
+    def axis_bottom(self) -> int:
+        """The axis below the lanes (``axisBottomH``): its height, else 0."""
+        return self.axis_h if self.position in ("bottom", "both") else 0
+
+    def axis_bands(self) -> list[tuple[float, int, bool]]:
+        """The axes' bands, top to bottom (``axisBands``): their top, height, and whether
+        below the lanes."""
+        out: list[tuple[float, int, bool]] = []
+        if self.axis_top:
+            out.append((0, self.axis_top, False))
+        if self.axis_bottom:
+            _, py, _, ph = self.plot
+            out.append((py + ph + self.foot_h, self.axis_bottom, True))
+        return out
+
+    def axis_rows(self, band: tuple[float, int, bool]) -> dict[str, float]:
+        """Where an axis band's parts go (``axisRows``)."""
+        y, h, below = band
+        fs = self.fs
+        mark_h = ax.js_round(fs * 1.17)
+        if not below:
+            return {
+                "line": y + h - 0.5, "tick0": y + h - 5, "tick1": y + h,
+                "label": y + h - ax.js_round(fs * 0.75), "context": y + ax.js_round(fs * 1.25),
+                "mark": y + 4,
+            }  # fmt: skip
+        return {
+            "line": y + 0.5, "tick0": y, "tick1": y + 5,
+            "label": y + 5 + ax.js_round(fs * 1.05), "context": y + h - ax.js_round(fs * 0.45),
+            "mark": y + h - 4 - mark_h,
+        }  # fmt: skip
 
     @property
     def area(self) -> tuple[float, float, float, float]:
@@ -700,6 +739,8 @@ class _Picture:
         lane_at, slot = self._rows(len(names))
         # sizes, as the browser's layout
         axis_h = ax.js_round(44 * fs / 12)
+        position = self.time_axis.position
+        axes_h = axis_h * (2 if position == "both" else 1)
         min_lane = max(MIN_LANE, ax.js_round(fs * 1.5))
         self.legend = self._legend_rows(fs) if plot.legend else []
         legend_w = self._legend_width(fs)
@@ -736,8 +777,8 @@ class _Picture:
                 stage_h = max(120, height - self.top_h - self.legend_bottom_h - self.caption_h)
             else:
                 plot_h = max(min(560, max(80, rows * AUTO_LANE)), rows * min_lane)
-                stage_h = axis_h + head_h + foot_h + PAD_BOTTOM + plot_h
-            plot_h = max(10, stage_h - axis_h - head_h - foot_h - PAD_BOTTOM)
+                stage_h = axes_h + head_h + foot_h + PAD_BOTTOM + plot_h
+            plot_h = max(10, stage_h - axes_h - head_h - foot_h - PAD_BOTTOM)
             lane_h = max(min_lane, plot_h / rows)
             if tree and tree.get("compact"):
                 lane_h = max(min_lane, min(lane_h, ax.js_round(fs * 2.4)))
@@ -751,7 +792,7 @@ class _Picture:
                 lane_at=lane_at, slot=slot, order=self.order, theme=theme,
                 mark_scale=plot.mark_scale, dodge=plot.dodge,
                 fade=any(len(m) for m in marks.values()), marks=marks, head_h=head_h,
-                foot_h=foot_h,
+                foot_h=foot_h, position=position,
             )  # fmt: skip
 
         self.f = frame(0, 0)
@@ -942,10 +983,15 @@ class _Picture:
             self.svg.line(x, py, x, py + ph, t.grid)
 
     def _axis(self, ticks: ax.AxisTicks) -> None:
+        for band in self.f.axis_bands():
+            self._axis_band(ticks, band)
+
+    def _axis_band(self, ticks: ax.AxisTicks, band: tuple[float, int, bool]) -> None:
         f, t, s = self.f, self.theme, self.svg
         px, _, pw, _ = f.plot
-        s.rect(0, 0, f.width, f.axis_h, t.bg)
-        s.line(px, f.axis_h - 0.5, px + pw, f.axis_h - 0.5, t.muted)
+        rows = f.axis_rows(band)
+        s.rect(0, band[0], f.width, band[1], t.bg)
+        s.line(px, rows["line"], px + pw, rows["line"], t.muted)
         size = f.font(-1)
         last_end = -math.inf
         marks: list[str] = []
@@ -955,7 +1001,7 @@ class _Picture:
             x = f.px(tick.x)
             mx = round(x) + 0.5
             if px <= mx <= px + pw:
-                marks.append(f"M{_f(mx)} {f.axis_h - 5}V{f.axis_h}")
+                marks.append(f"M{_f(mx)} {_f(rows['tick0'])}V{_f(rows['tick1'])}")
             if x < px or x > px + pw:
                 continue
             w = text_width(tick.label, size)
@@ -965,7 +1011,7 @@ class _Picture:
                 s.text(
                     tick.label,
                     cx,
-                    f.axis_h - ax.js_round(f.fs * 0.75),
+                    rows["label"],
                     size,
                     t.text if major else t.muted,
                     anchor="middle",
@@ -974,7 +1020,7 @@ class _Picture:
                 last_end = cx + w / 2
         s.path("".join(marks), stroke=t.muted, fill="none")
         # context row: boundaries, and the unit of the left edge pinned there
-        y = ax.js_round(f.fs * 1.25)
+        y = rows["context"]
         pinned_end = px + 4 + text_width(ticks.pinned, size)
         first = f.px(ticks.context[0].x) if ticks.context else math.inf
         if ticks.pinned and first > pinned_end + 8:
@@ -983,7 +1029,7 @@ class _Picture:
             x = f.px(c.x)
             if x < px - 1 or x > px + pw:
                 continue
-            s.rect(round(x), 4, 1, ax.js_round(f.fs * 1.17), t.muted)
+            s.rect(round(x), rows["mark"], 1, ax.js_round(f.fs * 1.17), t.muted)
             # whole or not at all: "Nove" at the right edge reads as a word of its own
             if x + 4 + text_width(c.label, size) <= px + pw:
                 s.text(c.label, x + 4, y, size, t.muted)
@@ -1046,7 +1092,9 @@ class _Picture:
         if lanes.get("title"):
             size = f.font(-1)
             title = _ellipsize(lanes["title"], px - 12, size)
-            s.text(title, px - 8, f.axis_h - ax.js_round(f.fs * 0.75), size, t.muted, anchor="end")
+            bands = f.axis_bands()
+            y = f.axis_rows(bands[0])["label"] if bands else f.axis_h - ax.js_round(f.fs * 0.75)
+            s.text(title, px - 8, y, size, t.muted, anchor="end")
         total = len(f.lane_at) * f.lane_h
         if total > ph + 1:  # a scroll bar: there are more lanes than the picture shows
             s.rect(f.width - 5, py, 3, ph, t.grid)
@@ -2869,13 +2917,17 @@ class _Picture:
 
     def _gap_marks(self, gaps: list[tuple[float, str | None]]) -> None:
         f, t = self.f, self.theme
-        y = f.axis_h - 1
-        d = "".join(
-            _path([(x - 4, y + 3), (x - 1, y - 3)]) + _path([(x + 1, y + 3), (x + 4, y - 3)])
-            for x, _ in gaps
-        )
-        self.svg.path(d, fill="none", stroke=t.muted, stroke_width=1.2)
-        top = ax.js_round(f.fs * 1.25)
+        bands = f.axis_bands()
+        for band in bands:
+            y = band[0] + 1 if band[2] else band[0] + band[1] - 1
+            d = "".join(
+                _path([(x - 4, y + 3), (x - 1, y - 3)]) + _path([(x + 1, y + 3), (x + 4, y - 3)])
+                for x, _ in gaps
+            )
+            self.svg.path(d, fill="none", stroke=t.muted, stroke_width=1.2)
+        if not bands:
+            return
+        top = f.axis_rows(bands[0])["context"]
         for x, label in gaps:
             if label:
                 self.svg.text(label, x, top, f.font(-1), t.muted, anchor="middle")
@@ -3011,7 +3063,7 @@ class _Picture:
             else:
                 heights.append(line + (2 if kind == "title" else 0))
         w = self._legend_width(fs)
-        x, y = f.width - 8 - w + 9, f.axis_h + 7
+        x, y = f.width - 8 - w + 9, f.axis_top + 7
         for (kind, value), rh in zip(self.legend, heights, strict=True):
             self._legend_entry(kind, value, x, y, rh)
             y += rh

@@ -39,6 +39,8 @@ AxisGrid = Literal["ticks", "major", "none"]
 AXIS_GRIDS = get_args(AxisGrid)
 WeekStart = Literal["monday", "sunday"]
 WEEK_STARTS = get_args(WeekStart)
+AxisPosition = Literal["top", "bottom", "both"]
+AXIS_POSITIONS = get_args(AxisPosition)
 
 
 @dataclass(frozen=True)
@@ -52,6 +54,7 @@ class Axis:
     atl.Timeline(axis=atl.Axis(format="%H:%M", grid="major"))
     atl.Timeline(axis=atl.Axis(format={"day": "%a %-d", "hour": "%-I %p"}))
     atl.Timeline(axis=atl.Axis(relative_to="2026-10-12 08:00"))  # T0, T+5 min, ...
+    atl.Timeline(axis=atl.Axis(position="both"))  # above and below the lanes
     ```
 
     Args:
@@ -70,12 +73,17 @@ class Axis:
         grid: Lines across the lanes at every tick (``"ticks"`` or True), only at the
             larger unit's starts (``"major"``: midnights of hour ticks, the 1st of day
             ticks; an axis without them keeps every tick), or none (``"none"`` or False).
+        position: Where the axis is: above the lanes (``"top"``), below them
+            (``"bottom"``), or both (``"both"``: a tall plot keeps a time scale in reach).
+            Below, it reads upward: the tick labels next to the lanes, the larger units
+            under them.
     """
 
     format: str | Mapping[AxisUnit, str] | None = None
     relative_to: Any = None
     week_start: WeekStart = "monday"
     grid: AxisGrid | bool = "ticks"
+    position: AxisPosition = "top"
 
     def __post_init__(self) -> None:
         f = self.format
@@ -94,6 +102,8 @@ class Axis:
         if grid not in AXIS_GRIDS:
             raise ValueError(f"Axis' grid is one of {AXIS_GRIDS} or a bool, got {self.grid!r}")
         object.__setattr__(self, "grid", grid)
+        if self.position not in AXIS_POSITIONS:
+            raise ValueError(f"Axis' position is one of {AXIS_POSITIONS}, got {self.position!r}")
 
     def replace(self, **changes: Any) -> Axis:
         """This axis with some of its fields changed: ``axis.replace(grid="major")``."""

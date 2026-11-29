@@ -678,6 +678,25 @@ export class TimelineView implements DetailView {
     return Math.round((44 * this.fs) / FONT_SIZES.default);
   }
 
+  /** The axis above the lanes (Axis.position "top" or "both"): its height, else 0. */
+  get axisTopH(): number {
+    return this.axis?.position === "bottom" ? 0 : this.axisH;
+  }
+
+  /** The axis below the lanes (Axis.position "bottom" or "both"): its height, else 0. */
+  get axisBottomH(): number {
+    const p = this.axis?.position;
+    return p === "bottom" || p === "both" ? this.axisH : 0;
+  }
+
+  /** The axes' bands, top to bottom: where each is (CSS px from the stage's top). */
+  axisBands(plot = this.plot()): { y: number; h: number; below: boolean }[] {
+    const out: { y: number; h: number; below: boolean }[] = [];
+    if (this.axisTopH) out.push({ y: 0, h: this.axisTopH, below: false });
+    if (this.axisBottomH) out.push({ y: plot.y + plot.h + this.measureBands.foot, h: this.axisBottomH, below: true });
+    return out;
+  }
+
   /** The smallest lane: room for its name. */
   private minLane(): number {
     return Math.max(MIN_LANE, Math.round(this.fs * 1.5));
@@ -718,7 +737,7 @@ export class TimelineView implements DetailView {
   private placeSummary(): void {
     if (this.summaryEl) this.summaryEl.style.right = `${this.padRight + 6}px`;
     this.finder.el.style.left = `${this.gutter + 6}px`;
-    this.finder.el.style.top = `${this.axisH + 4}px`;
+    this.finder.el.style.top = `${this.axisTopH + 4}px`;
   }
 
   setNotes(notes: Notes): void {
@@ -1617,7 +1636,7 @@ export class TimelineView implements DetailView {
     // the overview strip: a plot of its own height grows by it, a set height gives it room
     this.overviewH = overviewStrip.wanted(this) ? overviewStrip.stripHeight(this.fs) + overviewStrip.STRIP_GAP : 0;
     const bands = this.measureBands.head + this.measureBands.foot + this.overviewH;
-    const auto = this.axisH + bands + PAD_BOTTOM + Math.min(560, Math.max(80, this.autoRows * AUTO_LANE));
+    const auto = this.axisTopH + this.axisBottomH + bands + PAD_BOTTOM + Math.min(560, Math.max(80, this.autoRows * AUTO_LANE));
     const full = this.isFullscreen();
     const stageH = full
       ? Math.max(120, (this.root.clientHeight || window.innerHeight) - headerH)
@@ -1810,7 +1829,7 @@ export class TimelineView implements DetailView {
     legend.classList.toggle("atl-legend-column", where === "right");
     legend.classList.toggle("atl-legend-band", where !== "right");
     if (where === "right") {
-      legend.style.top = `${this.axisH}px`;
+      legend.style.top = `${this.axisTopH}px`;
       if (legend.parentNode !== this.stage) this.stage.append(legend);
       this.padRight = w + 20;
       return;
@@ -1850,7 +1869,8 @@ export class TimelineView implements DetailView {
 
   plot(): { x: number; y: number; w: number; h: number } {
     const { head, foot } = this.measureBands;
-    return { x: this.gutter, y: this.axisH + head, w: Math.max(10, this.width - this.gutter - this.padRight), h: Math.max(10, this.height - this.axisH - head - foot - this.overviewH - PAD_BOTTOM) };
+    const top = this.axisTopH;
+    return { x: this.gutter, y: top + head, w: Math.max(10, this.width - this.gutter - this.padRight), h: Math.max(10, this.height - top - this.axisBottomH - head - foot - this.overviewH - PAD_BOTTOM) };
   }
 
   /** The measures laid out use bands this high (px): when they change, the lanes make room

@@ -61,7 +61,7 @@ export function wanted(view: TimelineView): boolean {
 export function stripRect(view: TimelineView): Strip | null {
   if (!view.overviewH) return null;
   const plot = view.plot();
-  return { x: plot.x, y: plot.y + plot.h + view.measureBands.foot + STRIP_GAP, w: plot.w, h: view.overviewH - STRIP_GAP };
+  return { x: plot.x, y: plot.y + plot.h + view.measureBands.foot + view.axisBottomH + STRIP_GAP, w: plot.w, h: view.overviewH - STRIP_GAP };
 }
 
 const toStrip = (s: Strip, range: [number, number], x: number) => s.x + ((x - range[0]) / (range[1] - range[0])) * s.w;

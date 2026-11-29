@@ -5,6 +5,7 @@ pictures, and changed without making the layers again. The two axes agree on the
 from __future__ import annotations
 
 import json
+import re
 
 import numpy as np
 import pytest
@@ -37,15 +38,20 @@ def test_an_axis_is_checked() -> None:
         Axis(week_start="friday")  # ty: ignore[invalid-argument-type]
     with pytest.raises(ValueError, match="grid"):
         Axis(grid="minor")  # ty: ignore[invalid-argument-type]
+    with pytest.raises(ValueError, match="position"):
+        Axis(position="left")  # ty: ignore[invalid-argument-type]
     with pytest.raises(TypeError, match="axis must be an Axis"):
         Timeline(axis="%H:%M")  # ty: ignore[invalid-argument-type]
     assert Timeline(axis=None).axis == Axis()
 
 
 def test_the_spec_carries_the_axis() -> None:
-    p = plot(axis=Axis(format="%-H:%M", week_start="sunday", grid="major"))
+    p = plot(axis=Axis(format="%-H:%M", week_start="sunday", grid="major", position="both"))
     a = p._spec["time"]["axis"]
-    assert a == {"format": "%-H:%M", "anchor_ns": None, "week_start": "sunday", "grid": "major"}
+    assert a == {
+        "format": "%-H:%M", "anchor_ns": None, "week_start": "sunday", "grid": "major",
+        "position": "both",
+    }  # fmt: skip
     assert json.loads(page.data(p))["spec"]["time"]["axis"] == a
 
 
@@ -105,3 +111,27 @@ def test_pictures_draw_the_axis_options() -> None:
     assert "T0 = 2026-10-12 08:00:00 UTC" in rel
     lines = svg(Axis()).count('stroke="#e6e9ed"')
     assert svg(Axis(grid="none")).count('stroke="#e6e9ed"') < lines
+
+
+def test_pictures_put_the_axis_above_below_or_both() -> None:
+    def picture(position: str) -> tuple[float, list[float], list[float]]:
+        """The picture's height, the y of its "08:20" tick labels, and of its lanes' names."""
+        svg = plot(axis=Axis(position=position)).to_svg(width=700)  # ty: ignore[invalid-argument-type]
+        height = float(re.search(r'<svg[^>]* height="([\d.]+)"', svg)[1])  # ty: ignore[not-subscriptable]
+        ticks = [float(y) for y in re.findall(r'<text[^>]* y="([\d.]+)"[^>]*>08:20<', svg)]
+        lanes = [float(y) for y in re.findall(r'<text[^>]* y="([\d.]+)"[^>]*>[a-d]<', svg)]
+        return height, ticks, lanes
+
+    h_top, top, lanes_top = picture("top")
+    h_bottom, bottom, lanes_bottom = picture("bottom")
+    h_both, both, _ = picture("both")
+    assert len(top) == len(bottom) == 1
+    assert len(both) == 2
+    assert top[0] < min(lanes_top)  # above the lanes
+    assert bottom[0] > max(lanes_bottom)  # below them
+    assert both[0] == top[0]
+    assert both[1] > max(lanes_top)
+    # the plot makes room for a second axis; one axis at either end takes the same room
+    assert h_bottom == h_top
+    assert h_both > h_top
+    assert min(lanes_bottom) < min(lanes_top)
