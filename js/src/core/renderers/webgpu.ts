@@ -31,7 +31,7 @@ struct VOut {
   var corner = vec2f(-1.0, -1.0);
   if (c == 1u || c == 2u || c == 4u) { corner.x = 1.0; }
   if (c == 2u || c == 4u || c == 5u) { corner.y = 1.0; }
-  var half = size * 0.5 + 4.0;
+  var half = size * 0.65 + 4.0; // (symbols reach 1.3 times the radius)
   if ((sf.y & 16u) != 0u) { half = 0.0; } // hidden: no area
   let row = rows[u32(lane + 0.5)];
   let center = vec2f(u.plot.x + (x - u.offset) * u.scale, u.laneTop + row.x + row.y * 0.5 + dy);

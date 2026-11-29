@@ -120,8 +120,13 @@ Symbol = Literal[
     "diamond-open",
     "triangle-open",
     "triangle-down-open",
+    "flag",
+    "warning",
+    "deploy",
+    "person",
 ]
-"""The shapes of events."""
+"""The shapes of events: geometric ones, their open versions, and icons (a flag, a warning
+triangle, an arrow up for a deploy, a person)."""
 Pattern = Literal["solid", "hatch", "dots", "crosshatch"]
 """A bar's fill: plain, diagonal lines, dots, or lines both ways (in the background's color
 over the bar's)."""

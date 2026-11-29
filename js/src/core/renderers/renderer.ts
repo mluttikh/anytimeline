@@ -73,6 +73,14 @@ export interface BarLayerDraw {
 
 export const BAR_MILESTONE = 4;
 
+let built = 0;
+/** The first version of a layer's new buffers: past any handed out before. A layer built
+ * again (a spec of other symbols, sizes, patterns or colors over the same data) keeps its
+ * buffers' keys, and renderers upload what changed by version. */
+export function freshVersion(): number {
+  return (built += 1 << 20);
+}
+
 export const BAR_OPEN = 8;
 
 /** Where a bar is drawn: center y and height (px), from its row's top (on screen) and

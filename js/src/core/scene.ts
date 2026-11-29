@@ -54,6 +54,7 @@ export function specBufferIds(spec: unknown, levels = false): string[] {
 export const SYMBOLS = [
   "circle", "square", "diamond", "triangle", "triangle-down", "cross", "x", "tick",
   "circle-open", "square-open", "diamond-open", "triangle-open", "triangle-down-open",
+  "flag", "warning", "deploy", "person",
 ];
 
 /** One events layer, decoded: sorted by lane, then time. */
