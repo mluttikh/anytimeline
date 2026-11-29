@@ -38,3 +38,21 @@ test("docs: plots follow the dark theme", async ({ page: p }) => {
   expect(bg).toBe("rgb(18, 23, 29)");
   await p.screenshot({ path: "test-results/docs/index-dark.png" });
 });
+
+// Opened from disk, with no network: search runs (zensical.toml's offline plugin and our
+// copy of the iframe-worker shim; a browser allows no web worker on file://)
+test("docs: search works opened from disk, offline", async ({ browser }) => {
+  test.skip(!existsSync(`${site}/index.html`), "build the docs first");
+  const context = await browser.newContext({ offline: true });
+  const p = await context.newPage();
+  await p.setViewportSize({ width: 1280, height: 900 });
+  await p.goto(pathToFileURL(`${site}/how-to/axis.html`).href);
+  const button = p.locator(".md-search__button").first();
+  await expect(button).toBeVisible();
+  await button.click();
+  await p.getByRole("combobox", { name: "Search" }).fill("relative");
+  await expect(p.getByText(/^\d+ results?$/)).toBeVisible({ timeout: 10_000 });
+  await expect(p.getByText("The time axis: labels, relative time and grid").first()).toBeVisible();
+  await p.screenshot({ path: "test-results/docs/search-offline.png" });
+  await context.close();
+});
