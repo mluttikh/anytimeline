@@ -15,6 +15,7 @@ export function helpSections(tools: Tool[], fullscreen: boolean, tree = false): 
         ["Drag on the time axis", "zoom to that range (Select: select it)"],
         ["Hover", "the event's details"],
         ["Click a mark", "its card: every column, to copy, and its link (Esc closes it)"],
+        ["Hover an event on a route, a span, a task", "what it is joined to stays, the rest fades (a click keeps it)"],
       ],
     ],
     [

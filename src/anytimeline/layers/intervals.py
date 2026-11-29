@@ -349,6 +349,7 @@ class Bars:
     critical: np.ndarray | None  # (m, 3): bar, from, to (instants: 2 × bar, + 1 for its end)
     codes: np.ndarray | None = None  # each bar's color category (uint16), or None
     numbers: np.ndarray | None = None  # each bar's number of a continuous color, or None
+    parents: np.ndarray | None = None  # a tree: each bar's parent bar (-1: a root), or None
 
 
 @dataclass
@@ -435,6 +436,11 @@ def layout(
             if len(found)
             else found
         )
+    parents = None
+    if tree is not None and n:
+        # each bar's parent, as sorted bars (focus: a bar's ancestors and descendants)
+        up = tree.parent[perm]
+        parents = np.where(up >= 0, inverse[np.maximum(up, 0)], -1)
     bars = Bars(
         lo=lo_s,
         hi=hi_s,
@@ -451,6 +457,7 @@ def layout(
         critical=critical,
         codes=codes[perm] if (codes := styling.category_codes(c)) is not None else None,
         numbers=nums[perm] if (nums := styling.color_numbers(c)) is not None else None,
+        parents=parents,
     )
     rows_sent = np.zeros(0, dtype=np.int64) if leveled else None
     spec, buffers = encode_bars(rec, bars, rows_sent, unit_ns=UNITS.get(base.unit, 1))
@@ -582,6 +589,9 @@ def encode_bars(
         if critical is not None and len(critical)
         else None,
     }
+    if full and b.parents is not None:
+        # (a layer sent whole: one set of bars a parent points into)
+        spec["parents"] = put(encode(np.where(b.parents >= 0, b.parents, 0xFFFFFFFF), "uint32"))
     if not full:
         index = np.where(real, mine, 0xFFFFFFFF)
         n = np.where(real, 1, g.n[merged_at] if len(g) else 1)

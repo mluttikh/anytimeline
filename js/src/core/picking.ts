@@ -104,6 +104,7 @@ export function setHovered(view: TimelineView, h: Hit | null): void {
     return;
   }
   view.hovered = h;
+  view.focusLinked();
   view.requestRender();
   clearTimeout(view.tipTimer);
   view.tipTimer = undefined;

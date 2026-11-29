@@ -3,7 +3,7 @@
 
 import { drawStrip } from "./overview";
 import { placeCard } from "./card";
-import { dimmedAt, flagMarks, hiddenAt, hides } from "./hiding";
+import { dimmedAt, flagMarks, hiddenAt, hides, joinedAt } from "./hiding";
 import { drawNotes } from "./notes";
 import { dodge, rowsFor, spacing } from "./dodge";
 import type { FrameDraw, SegmentDraw } from "./renderers/renderer";
@@ -314,8 +314,10 @@ export function segments(view: TimelineView, l: Layer, plot: { x: number; y: num
       colors[4 * n + 1] = color[4 * i + 1];
       colors[4 * n + 2] = color[4 * i + 2];
     }
-    // (fainter to or from a dimmed event: another category than the legend's in focus)
-    colors[4 * n + 3] = dimmedAt(l.data.hide, l.data.codes, i) || dimmedAt(l.data.hide, l.data.codes, j) ? 30 : 140;
+    // (fainter to or from a dimmed event: another category than the legend's in focus, or
+    // another route than the one in focus; that one stronger)
+    const hide = l.data.hide;
+    colors[4 * n + 3] = dimmedAt(hide, l.data.codes, i) || dimmedAt(hide, l.data.codes, j) ? 30 : joinedAt(hide, i) && joinedAt(hide, j) ? 230 : 140;
     n++;
   }
   return { count: n, coords, colors, width: route.width };

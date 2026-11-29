@@ -14,7 +14,8 @@ import { BarLayer, decodeBars, fit } from "./bars";
 import { TimeCamera } from "./camera";
 import { GLIDE_MS, glidePath, type GlideState, MORPH_MARKS, MORPH_MS } from "./motion";
 import { buildHelp } from "./help";
-import { type Focus, type Hidden, type Hide, noHide, setDim, setHide, type Shown } from "./hiding";
+import { type Focus, type Hidden, type Hide, noHide, setDim, setHide, setMarks, type Shown } from "./hiding";
+import { Linked } from "./linked";
 import { buildLegend, syncLegend } from "./legend";
 import { type FindAsk, Finder, type Match, reveal, revealLane, type StepAsk, stepHeld } from "./find";
 import { buildSummary, type LayerSummary } from "./summary";
@@ -940,6 +941,9 @@ export class TimelineView implements DetailView {
     this.lineDrag = null;
     this.selectMeasure(null);
     this.hovered = null;
+    this.kept = null; // (its marks are another data's)
+    this.linkedKey = "";
+    for (const hide of this.hides.values()) setMarks(hide, null);
     folding.initRows(this, spec);
     const sq = spec.sequence;
     this.seq = sq ? new Sequence(new Float64Array(source.get(sq.times.id)), sq.step ?? 1, sq.count) : null;
@@ -1073,6 +1077,78 @@ export class TimelineView implements DetailView {
     this.infoText = this.countText();
     this.updateToolbar();
     this.requestRender();
+  }
+
+  /** The mark a click keeps in focus (linked.ts): the marks joined to it stay, the rest of
+   * its layer dims, while the pointer moves on. */
+  kept: Hit | null = null;
+  /** The mark whose joined marks are in focus now ("layer:index"; "": none). */
+  private linkedKey = "";
+  private linkedOf = new WeakMap<object, Linked>();
+
+  /** A click kept this mark in focus (null: none is kept). */
+  keep(h: Hit | null): void {
+    this.kept = h;
+    this.focusLinked();
+  }
+
+  /** Bring forward the marks joined to the mark kept, or else to the one under the pointer
+   * (an event's route, a bar's tree and chain): the others of its layer dim. A mark that
+   * joins none dims nothing. */
+  focusLinked(): void {
+    let found: { name: string; key: string; mask: Uint8Array } | null = null;
+    for (const h of [this.kept, this.hovered]) {
+      const t = h && this.joinsOf(h);
+      if (!h || !t) continue;
+      const key = `${t.name}:${h.index}`;
+      if (key === this.linkedKey) return;
+      const mask = t.linked.of(h.index);
+      if (mask) {
+        found = { name: t.name, key, mask };
+        break;
+      }
+    }
+    const key = found?.key ?? "";
+    if (key === this.linkedKey) return;
+    this.linkedKey = key;
+    for (const hide of this.hides.values()) setMarks(hide, null);
+    if (found) setMarks(this.hideFor(found.name), found.mask);
+    this.requestRender();
+  }
+
+  /** The marks of a layer changed (a window's events came): what was in focus is gone. */
+  private dropLinked(at: number): void {
+    if (this.kept && !this.kept.bar && !this.kept.val && this.kept.layer === at) this.kept = null;
+    this.linkedKey = "";
+    for (const hide of this.hides.values()) setMarks(hide, null);
+    this.focusLinked();
+  }
+
+  /** What joins the marks of a hit's layer (an events layer, or bars sent whole), when it
+   * joins any. */
+  private joinsOf(h: Hit): { name: string; linked: Linked } | null {
+    if (h.val || h.bin) return null;
+    let data: { spec: { name: string } };
+    let make: () => Linked;
+    if (h.bar) {
+      const d = this.bars[h.layer]?.data;
+      if (!d || d.index || d.spec.levels) return null;
+      data = d;
+      make = () => new Linked({ count: d.count, parents: d.parents, links: d.links, linkCount: d.spec.links?.count });
+    } else {
+      // (a layer sent as levels: the events of its window, with their routes in it)
+      const l = this.layers[h.layer];
+      if (!l) return null;
+      const d = l.data;
+      data = d;
+      make = () => new Linked({ count: d.count, route: d.segments, routeCount: d.spec.route?.count });
+    }
+    let linked = this.linkedOf.get(data);
+    if (!linked) {
+      linked = make();
+      this.linkedOf.set(data, linked);
+    }
+    return linked.joins ? { name: data.spec.name, linked } : null;
   }
 
   /** The legend entry under the pointer (or the keyboard's): the other categories dim. */
@@ -1214,6 +1290,7 @@ export class TimelineView implements DetailView {
     layer.detail = detail;
     this.layers[at] = layer;
     if (this.hovered && !this.hovered.bar && !this.hovered.val && this.hovered.layer === at) picking.setHovered(this, null);
+    this.dropLinked(at);
     this.rebase(true);
     this.retainDraws();
     this.requestRender();
