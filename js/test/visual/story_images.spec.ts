@@ -42,6 +42,7 @@ for (const renderer of ["webgl2", "canvas2d", "webgpu"] as const) {
     page.on("pageerror", (e) => errors.push(String(e)));
     const perf = await open(page, renderer);
     if (renderer === "webgpu" && perf.renderer !== "webgpu") test.skip(true, "no WebGPU here");
+    if (renderer === "webgpu" && /\(software\)/.test(perf.description ?? "")) test.skip(true, "software WebGPU");
     expect(perf.renderer).toBe(renderer);
     await page.locator("#plot").screenshot({ path: `test-results/shots/story_images-${renderer}.png` });
     const shown = await thumbs(page);

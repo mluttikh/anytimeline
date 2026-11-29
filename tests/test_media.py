@@ -48,6 +48,8 @@ def test_what_is_no_image_is_refused(tmp_path: Path) -> None:
         media.source("javascript:alert(1)")
     with pytest.raises(ValueError, match="no such image file"):
         media.source(str(tmp_path / "missing.png"))
+    with pytest.raises(ValueError, match="no such image file"):  # a drive, not a link
+        media.source("C:\\photos\\missing.png")
     text = tmp_path / "notes.txt"
     text.write_text("hi")
     with pytest.raises(ValueError, match="not an image"):
