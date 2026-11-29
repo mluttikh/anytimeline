@@ -1,4 +1,4 @@
-# Colors, symbols and sizes
+# Colors, symbols, sizes and patterns
 
 ## Colors
 
@@ -161,6 +161,33 @@ versions (circle-open, square-open, ...). Choose them with `symbols=`, a list or
 value → symbol. The names are in `anytimeline.SYMBOLS`.
 
 `"tick"` (a short vertical bar) suits dense events, like a rug plot.
+
+## Patterns
+
+Bars (`intervals()`, `spans()`, `states()`, `gantt()`) take `pattern=` as events take
+`symbol=`: a category column, or one pattern for all. A pattern draws lines or dots in the
+background's color over the bar's own, so the bars still tell their categories apart
+printed in black and white, or for a reader who cannot tell the colors apart.
+
+```python exec="on" source="above" session="encodings" html="true"
+runs = {
+    "start": np.array([0, 20, 50, 5, 30, 62, 12, 44], dtype="timedelta64[m]"),
+    "end": np.array([18, 46, 70, 28, 58, 80, 40, 75], dtype="timedelta64[m]"),
+    "runner": ["a", "a", "a", "b", "b", "b", "c", "c"],
+    "result": ["passed", "failed", "passed", "passed", "flaky", "failed", "passed", "flaky"],
+}
+plot = Timeline(height=200, title="Test runs: failed and flaky ones patterned")
+plot.intervals(runs, lane="runner", color="result", pattern="result",
+               palette={"passed": "#2ca02c", "flaky": "#ff7f0e", "failed": "#d62728"},
+               patterns={"failed": "crosshatch", "flaky": "hatch"})
+print(plot._embed_html())
+```
+
+A column gets the patterns in this order: `"solid"`, `"hatch"` (diagonal lines), `"dots"`,
+`"crosshatch"` (lines both ways). Choose them with `patterns=`, a list or a dict of value →
+pattern (values it leaves out are solid). The names are in `anytimeline.PATTERNS`.
+Patterned by the column the bars are colored by, the legend shows each color with its
+pattern; by another column, the legend gets a block of the patterns.
 
 ## Sizes
 

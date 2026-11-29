@@ -59,6 +59,8 @@ class IntervalsRecord:
     critical: bool = False
     durations: bool = False
     text_at: BarLabel = "inside"  # label=: where a bar's text goes
+    # pattern=: each bar's fill (an index into PATTERNS), or one for all
+    pattern: styling.Encoding = field(default_factory=lambda: styling.Encoding(value="solid"))
     fade_open: bool = True  # an open bar fades out at its end (states: it does not)
     chained: bool = False  # states: each bar ends where its lane's next one starts
     states: list[str] | None = None  # states: each bar's state, as text (for the tooltip)
@@ -105,6 +107,8 @@ def build(
     durations: bool = False,
     flame: bool = False,
     text_at: BarLabel = "inside",
+    pattern: str | None = None,
+    patterns: Mapping[Any, str] | Sequence[str] | None = None,
 ) -> IntervalsRecord:
     """Read an intervals layer from a table (``flame``: with ``parent``, a lane per depth of
     the tree, not per bar)."""
@@ -255,6 +259,30 @@ def build(
         critical=critical_path,
         durations=durations,
         text_at=text_at,
+        pattern=pattern_of(table, rows, pattern, patterns),
+    )
+
+
+def pattern_of(
+    table: Any,
+    rows: np.ndarray,
+    pattern: str | None,
+    patterns: Mapping[Any, str] | Sequence[str] | None,
+) -> styling.Encoding:
+    """pattern= and patterns=: a pattern per bar from a column, or one pattern for all."""
+    names = tables.column_names(table)
+    if pattern is not None and pattern not in names and pattern not in styling.PATTERNS:
+        raise ValueError(
+            f"pattern={pattern!r} is neither a column nor a pattern "
+            f"({list(styling.PATTERNS)}); columns: {names}"
+        )
+    is_column = pattern is not None and pattern in names
+    return styling.patterns(
+        tables.column(table, pattern)[rows] if is_column and pattern else None,
+        solid=pattern if pattern is not None and not is_column else "solid",
+        title=pattern or "",
+        declared=tables.categories(table, pattern) if is_column and pattern else None,
+        mapping=patterns,
     )
 
 
@@ -356,6 +384,7 @@ class Bars:
     codes: np.ndarray | None = None  # each bar's color category (uint16), or None
     numbers: np.ndarray | None = None  # each bar's number of a continuous color, or None
     parents: np.ndarray | None = None  # a tree: each bar's parent bar (-1: a root), or None
+    pattern: np.ndarray | None = None  # each bar's pattern (an index into PATTERNS), or None
 
 
 @dataclass
@@ -464,6 +493,7 @@ def layout(
         codes=codes[perm] if (codes := styling.category_codes(c)) is not None else None,
         numbers=nums[perm] if (nums := styling.color_numbers(c)) is not None else None,
         parents=parents,
+        pattern=rec.pattern.values[perm] if rec.pattern.values is not None else None,
     )
     rows_sent = np.zeros(0, dtype=np.int64) if leveled else None
     spec, buffers = encode_bars(rec, bars, rows_sent, unit_ns=UNITS.get(base.unit, 1))
@@ -582,6 +612,14 @@ def encode_bars(
         "unit_ns": unit_ns,
         "durations": rec.durations,
         "text_at": rec.text_at,
+        "pattern": {
+            "values": put(encode(pick(b.pattern, b.pattern[g.longest]), "uint8"))
+            if b.pattern is not None
+            else None,
+            "value": rec.pattern.value,
+            "names": list(styling.PATTERNS),
+            "legend": rec.pattern.legend,
+        },
         "fade_open": rec.fade_open,
         "states": {
             "values": put(encode_strings(_pick_list(b.states, mine, real, g.longest, merged_at))),

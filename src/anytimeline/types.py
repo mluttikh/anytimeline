@@ -32,6 +32,7 @@ __all__ = [
     "MeasureLabel",
     "MeasurePlace",
     "PaletteName",
+    "Pattern",
     "Renderer",
     "SelectionMode",
     "SpanLayout",
@@ -120,3 +121,6 @@ Symbol = Literal[
     "triangle-down-open",
 ]
 """The shapes of events."""
+Pattern = Literal["solid", "hatch", "dots", "crosshatch"]
+"""A bar's fill: plain, diagonal lines, dots, or lines both ways (in the background's color
+over the bar's)."""

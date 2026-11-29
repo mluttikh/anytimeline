@@ -18,7 +18,7 @@ import numpy as np
 from anytimeline import data as tables
 from anytimeline import styling
 from anytimeline.layers.common import texts
-from anytimeline.layers.intervals import IntervalsRecord
+from anytimeline.layers.intervals import IntervalsRecord, pattern_of
 from anytimeline.timebase import Times, times
 
 
@@ -39,6 +39,8 @@ def build(
     time_unit: str | None,
     hover: bool,
     select: bool,
+    pattern: str | None = None,
+    patterns: Mapping[Any, str] | Sequence[str] | None = None,
 ) -> IntervalsRecord:
     """Read a states layer from a table of changes."""
     if not 0 < height <= 1:
@@ -143,6 +145,7 @@ def build(
         chained=True,
         states=[styling.label(v) for v in values.tolist()],
         state_title=state,
+        pattern=pattern_of(table, rows, pattern, patterns),
     )
 
 

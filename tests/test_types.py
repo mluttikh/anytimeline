@@ -30,6 +30,8 @@ USES: dict[Any, Callable[[Any], Any]] = {
     types.ValuesScale: lambda v: Timeline().values(METRICS, value="cpu", scale=v),
     types.StemShape: lambda v: story(STORY, "title", stems=v),
     types.Symbol: lambda v: Timeline().events(LOG, lane="service", symbol=v),
+    types.Pattern: lambda v: Timeline().intervals(TRACE, lane="service", pattern=v),
+    types.BarLabel: lambda v: Timeline().intervals(TRACE, lane="service", label=v),
     types.PaletteName: lambda v: Timeline().events(LOG, lane="service", color="level", palette=v),
 }
 

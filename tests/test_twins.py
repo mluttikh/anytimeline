@@ -14,7 +14,7 @@ import numpy as np
 import pytest
 
 from anytimeline import axis, image, measuring, stems
-from anytimeline.styling import SYMBOLS
+from anytimeline.styling import PATTERNS, SYMBOLS
 
 ROOT = Path(__file__).resolve().parent.parent
 TWINS = json.loads((ROOT / "tests" / "fixtures" / "twins.json").read_text(encoding="utf-8"))
@@ -29,9 +29,11 @@ def test_the_constants_are_the_browsers() -> None:
     for name in (
         "PAD_RIGHT", "PAD_BOTTOM", "MIN_LANE", "AUTO_LANE", "LABEL_BUDGET", "ROUTE_BUDGET",
         "GAP_PX", "BIN_PX", "BIN_FILL", "MERGE_PX", "MAX_ROWS", "MIN_STEP", "LEGEND_ITEMS",
+        "PATTERN_STEP", "PATTERN_WIDTH", "PATTERN_DOT", "PATTERN_INK",
     ):  # fmt: skip
         assert getattr(image, name) == c[name], name
     assert list(SYMBOLS) == c["SYMBOLS"]
+    assert list(PATTERNS) == c["PATTERNS"]
 
 
 def test_the_themes_are_the_stylesheets() -> None:
@@ -202,6 +204,15 @@ def test_the_locales_of_the_cases_are_babels() -> None:
     fixed = json.loads((ROOT / "tests" / "fixtures" / "locales.json").read_text(encoding="utf-8"))
     for name, spec in fixed.items():
         assert locale_spec(name) == spec, name
+
+
+def test_patterns() -> None:
+    """Bars' patterns: the same lines and dots in a box as the browser's Canvas2D."""
+    for case in TWINS["patterns"]:
+        for kind, want in enumerate(case["marks"]):
+            lines, dots = image.pattern_marks(kind, *case["box"])
+            assert lines == pytest.approx(want["lines"]), (case["box"], kind)
+            assert dots == pytest.approx(want["dots"]), (case["box"], kind)
 
 
 def test_bar_text() -> None:
