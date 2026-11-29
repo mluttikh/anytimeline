@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import copy
 import dataclasses
+import datetime as dt
 import logging
 import math
 import string
@@ -27,6 +28,7 @@ from anytimeline import (
     grouping,
     image,
     locales,
+    measuring,
     page,
     scene,
     styling,
@@ -173,6 +175,31 @@ def _overview(value: Any, name: str) -> bool | str:
     raise ValueError(f'{name} must be True, False or "auto", got {value!r}')
 
 
+def _zoom_limit(value: Any, name: str) -> Any:
+    """A span the view may show at least or at most: a duration ("15min", a timedelta), a
+    positive number (a plot of numbers), or None (no limit)."""
+    if value is None:
+        return None
+    if isinstance(value, str):
+        if not measuring.DURATION.match(value):
+            raise ValueError(
+                f"{name} is a duration such as '15min', '1 h', '7d' (ns, us, ms, s, min, h, d), "
+                f"got {value!r}"
+            )
+        return value
+    if isinstance(value, bool) or not isinstance(
+        value, int | float | dt.timedelta | np.timedelta64 | np.integer | np.floating
+    ):
+        raise TypeError(
+            f"{name} is a duration ('15min', a timedelta), a number or None, got {value!r}"
+        )
+    ns = measuring.duration_ns(value)
+    size = ns if ns is not None else float(value)
+    if not (math.isfinite(size) and size > 0):
+        raise ValueError(f"{name} is a span longer than 0, got {value!r}")
+    return value
+
+
 def _hidden(value: Any, name: str) -> dict[str, list[str]]:
     """Hidden categories: a color column's name → the categories to hide (as the legend names
     them; ``"missing"``: rows without a value)."""
@@ -274,6 +301,11 @@ class Timeline:
         card: A click on a mark leaves its card: every column of its row, and its link
             (``href=``).
         cursor: A hairline follows the pointer down the lanes, with its time on the axis.
+        zoom_min: The shortest time range the view may show, so zooming in stops there: a
+            duration (``"1s"``, ``"15min"``, a timedelta), or a number on a plot of numbers.
+            On the Time scale (not Order). None: as far as the data's unit allows.
+        zoom_max: The longest time range the view may show, so zooming out stops there (and
+            the whole timeline shows its middle that long). None: 50 × the data's range.
         axis: The time axis' labels, where its time starts and its grid lines: an
             [`Axis`][anytimeline.Axis].
         lanes: The lanes' height (or each lane's own), the width of their names and whether
@@ -349,6 +381,11 @@ class Timeline:
     """A hairline follows the pointer down the lanes, with its time in a label on the axis,
     as precise as the view tells apart (the date only when the view spans more than a
     day). Not on touch screens, and not in pictures."""
+    zoom_min: Any = setting(None, _zoom_limit, sync=False)
+    """The shortest time range the view may show (``"1s"``, ``"15min"``, a timedelta; a number
+    on a plot of numbers); None: no limit but the data's unit. On the Time scale only."""
+    zoom_max: Any = setting(None, _zoom_limit, sync=False)
+    """The longest time range the view may show; None: 50 × the data's range."""
     axis: Axis = setting(Axis(), Axis.of, sync=False)
     """The time axis: an [`Axis`][anytimeline.Axis] (its tick labels' format, a time the axis
     counts from, the day weeks start on, its grid lines). None: the default. It draws the
@@ -486,6 +523,8 @@ class Timeline:
         hover: bool = True,
         card: bool = True,
         cursor: bool = True,
+        zoom_min: Any = None,
+        zoom_max: Any = None,
         axis: Axis | None = None,
         lanes: Lanes | None = None,
         theme: ThemeName | Theme = "auto",
@@ -520,6 +559,8 @@ class Timeline:
             "hover": hover,
             "card": card,
             "cursor": cursor,
+            "zoom_min": zoom_min,
+            "zoom_max": zoom_max,
             "axis": axis,
             "lanes": lanes,
             "theme": theme,
@@ -1878,6 +1919,7 @@ class Timeline:
         self._snappable = None
         self._notes = self._notes_of()
         made.spec["time"]["axis"] = self._axis_spec(made.base, made.spec["time"])
+        made.spec["time"]["zoom"] = self._zoom_spec(made.base)
         made.spec["lanes"]["layout"] = self.lanes.to_spec(made.spec["lanes"]["names"])
         self._spec = made.spec
         self._description = self.alt or describe.describe(self)  # of the new spec
@@ -2814,6 +2856,53 @@ class Timeline:
             "position": a.position,
             "locale": locales.locale_spec(a.locale) if a.locale else None,
         }  # fmt: skip
+
+    def _zoom_spec(self, base: TimeBase | None) -> dict[str, float | None] | None:
+        """zoom_min and zoom_max in ticks (``spec.time.zoom``); None without either."""
+        if self.zoom_min is None and self.zoom_max is None:
+            return None
+        if base is None:
+            return None  # a plot of order only: no time to limit
+        out: dict[str, float | None] = {}
+        for key in ("min", "max"):
+            value = getattr(self, f"zoom_{key}")
+            if value is None:
+                out[key] = None
+                continue
+            ns = measuring.duration_ns(value)
+            if base.kind == "number":
+                if ns is not None:
+                    raise TypeError(
+                        f"zoom_{key}: a plot of numbers takes a number (in its units), "
+                        f"got {value!r}"
+                    )
+                out[key] = float(value)
+            else:
+                if ns is None:
+                    raise TypeError(
+                        f"zoom_{key}: a plot of {base.kind}s takes a duration such as '15min' "
+                        f"or a timedelta, got {value!r}"
+                    )
+                out[key] = ns / UNITS[base.unit]
+        if out["min"] is not None and out["max"] is not None and not out["min"] < out["max"]:
+            raise ValueError(
+                f"zoom_min must be shorter than zoom_max, got {self.zoom_min!r} and "
+                f"{self.zoom_max!r}"
+            )
+        return out
+
+    @observes("zoom_min", "zoom_max")
+    def _zoom_changed(self, change: dict[str, Any]) -> None:
+        if self._scene is None:
+            return
+        try:
+            zoom = self._zoom_spec(self._base)
+        except (TypeError, ValueError):
+            self._settings[change["name"]] = change["old"]
+            raise
+        self._scene.spec["time"]["zoom"] = zoom
+        self._page = None
+        self._spec = {**self._scene.spec, "time": {**self._scene.spec["time"]}}
 
     @observes("lanes")
     def _lanes_changed(self, change: dict[str, Any]) -> None:

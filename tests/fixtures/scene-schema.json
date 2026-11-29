@@ -2023,6 +2023,36 @@
             "ns"
           ],
           "type": "string"
+        },
+        "zoom": {
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "max": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "min": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "min",
+                "max"
+              ],
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "zoom_min and zoom_max: the smallest and largest span the view may show, in ticks (on the time scale; not on the order scale)."
         }
       },
       "required": [
