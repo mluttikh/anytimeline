@@ -40,6 +40,8 @@ dependencies = [
 [project.optional-dependencies]
 # PNG images drawn in Python (Timeline.save_image); SVG needs nothing more
 png = ["resvg-py>=0.5"]
+# Axis(locale=...): month and day names in other languages
+locale = ["babel>=2.12"]
 
 [project.urls]
 Homepage = "https://github.com/mluttikh/anytimeline"
@@ -50,6 +52,7 @@ Changelog = "https://github.com/mluttikh/anytimeline/blob/main/CHANGELOG.md"
 
 [dependency-groups]
 dev = [
+    "babel>=2.12",
     "jupyterlab>=4",
     "marimo>=0.20",
     "pytest>=8",

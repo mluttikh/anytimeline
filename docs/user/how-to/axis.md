@@ -1,8 +1,8 @@
 # The time axis: labels, relative time and grid
 
 `axis=` takes an [`Axis`][anytimeline.Axis]: how the ticks are labeled, a time to count
-from, the day weeks start on, which ticks draw a line across the lanes, and where the axis
-is. The plot,
+from, the day weeks start on, which ticks draw a line across the lanes, where the axis
+is, and the language of its month and day names. The plot,
 saved pages and pictures draw it alike.
 
 ## Times from a start: T+5 min
@@ -69,6 +69,35 @@ tall plot keeps a time scale in reach. Below the lanes the axis reads upward: th
 labels next to the lanes, the dates under them. Dragging along either axis zooms to the
 dragged time, and the time cursor writes its time on the first one. Measures in a band
 below the lanes (`level="footer"`) sit between the lanes and the axis.
+
+## Month and day names in another language
+
+```python exec="on" source="above" html="true"
+import polars as pl
+from anytimeline import Axis, Timeline
+from anytimeline.synthetic import service_log
+
+log = pl.DataFrame(service_log(150))
+plot = Timeline(axis=Axis(locale="nl-NL"), height=260, title="In het Nederlands")
+plot.events(log, time="time", lane="service", color="level")
+print(plot._embed_html())
+```
+
+`locale=` names a language, and optionally a region: `"de"`, `"fr-CA"`, `"ja"`. Month and
+day names are that language's, and so is the order of a date's parts: "ma 12 okt 2026"
+for "Mon Oct 12, 2026", "2026年10月12日(月)" in Japanese. A `format` writes its `%b`,
+`%A` and `%p` in that language too; `%OB` is a month's name standing alone, which differs
+from `%B` in languages such as Russian ("октябрь 2026", not "октября 2026").
+
+The names come from [Babel](https://babel.pocoo.org), resolved in Python, so the notebook,
+a saved page and a picture write the same labels on any machine:
+
+```bash
+pip install 'anytimeline[locale]'
+```
+
+Times stay 24-hour, as in the default axis. For 12-hour ticks give a format:
+`Axis(locale="en-US", format={"hour": "%-I %p"})`.
 
 ## Weeks and grid lines
 

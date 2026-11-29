@@ -15,7 +15,7 @@ from typing import Any, Literal, get_args
 
 import numpy as np
 
-from anytimeline import measuring
+from anytimeline import locales, measuring
 from anytimeline.types import (
     MeasureEnds,
     MeasureExtend,
@@ -62,8 +62,9 @@ class Axis:
             every tick, or one per unit of the ticks in view (``"year"``, ``"month"``,
             ``"week"``, ``"day"``, ``"hour"``, ``"minute"``, ``"second"``; others keep
             theirs). Codes: ``%Y %y %m %b %B %d %a %A %H %I %p %M %S %f %j %%``, and
-            ``%-m %-d %-H %-I`` without the leading zero. Names are English. Ticks under a
-            second keep their decimals. None: labels as precise as the step.
+            ``%-m %-d %-H %-I`` without the leading zero; ``%Ob %OB``: a month's name
+            standing alone (``"октябрь"``, not ``"октября"``). Names are the ``locale``'s.
+            Ticks under a second keep their decimals. None: labels as precise as the step.
         relative_to: Write times as durations from this one: ``"T0"``, ``"T+5 min"``,
             ``"T−30 s"``, its date pinned at the left (an incident's start, a run's
             start). A time of the data's kind (a datetime, ISO text, a duration), or
@@ -77,6 +78,10 @@ class Axis:
             (``"bottom"``), or both (``"both"``: a tall plot keeps a time scale in reach).
             Below, it reads upward: the tick labels next to the lanes, the larger units
             under them.
+        locale: The language of month and day names and the order of a date's parts
+            (``"nl-NL"``, ``"de"``, ``"ja"``): "12 okt" for "Oct 12". Needs Babel
+            (``pip install 'anytimeline[locale]'``). Times stay 24-hour; for 12-hour ticks
+            give a ``format`` with ``%-I %p``. None: English.
     """
 
     format: str | Mapping[AxisUnit, str] | None = None
@@ -84,6 +89,7 @@ class Axis:
     week_start: WeekStart = "monday"
     grid: AxisGrid | bool = "ticks"
     position: AxisPosition = "top"
+    locale: str | None = None
 
     def __post_init__(self) -> None:
         f = self.format
@@ -104,6 +110,10 @@ class Axis:
         object.__setattr__(self, "grid", grid)
         if self.position not in AXIS_POSITIONS:
             raise ValueError(f"Axis' position is one of {AXIS_POSITIONS}, got {self.position!r}")
+        if self.locale is not None:
+            if not (isinstance(self.locale, str) and self.locale):
+                raise TypeError(f"Axis' locale is a locale's name (text), got {self.locale!r}")
+            locales.locale_spec(self.locale)  # known, and Babel is there
 
     def replace(self, **changes: Any) -> Axis:
         """This axis with some of its fields changed: ``axis.replace(grid="major")``."""
