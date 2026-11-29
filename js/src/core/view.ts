@@ -396,6 +396,8 @@ export class TimelineView implements DetailView {
   private own = { gutter: 80, padRight: PAD_RIGHT };
   /** The last click on a lane's name: a second one soon after on the same lane zooms to it. */
   lastNameTap = { at: 0, lane: -1 };
+  /** The last click on the time axis (a second one soon after, near it: zoom to its ticks). */
+  lastAxisTap = { at: 0, x: -Infinity };
 
   constructor(
     private readonly host: HTMLElement,
