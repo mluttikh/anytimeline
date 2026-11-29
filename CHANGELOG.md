@@ -100,6 +100,10 @@ All notable changes to anytimeline. The format follows
   (08:10 to 08:20, a day between two midnights); again for the next level down. Back
   steps out.
 
+- **Type a range**: a click on the time axis' date, or the key `g`, opens a box: `14:00 to
+  14:30`, `last 2 h`, `Oct 12`, `2026-10`, `T+5min to T+10min`, `all`. In the plot's time
+  zone and the axis' locale; durations and numbers on plots of them; in saved pages too.
+
 ### Fixed
 
 - A layer drawn again over the same data with other symbols, sizes, patterns or colors (a
