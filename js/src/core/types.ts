@@ -329,13 +329,22 @@ export interface SceneSpec {
   version: number;
   time: TimeSpec;
   /** show_names false: no column of lane names (a story of one lane). */
-  lanes: { names: string[]; title: string; tree?: LaneTree | null; show_names?: boolean };
+  lanes: { names: string[]; title: string; tree?: LaneTree | null; show_names?: boolean; layout?: LanesLayout | null };
   layers: LayerSpec[];
   /** Every instant's time, in the order (the Order scale). With layers sent as levels, every
    * `step`-th (and the last), and the long gaps between them (rows of rank, span). */
   sequence: { times: BufferRef; count: number; step?: number; gaps?: BufferRef } | null;
   /** When Python made it (seconds since the epoch): a new spec is always a change, so it syncs. */
   t?: number;
+}
+
+/** Timeline.lanes (parts.Lanes): every lane's height and the names' column's width in px
+ * (null: the lanes share the plot's height; as wide as the longest name), and whether long
+ * names wrap. */
+export interface LanesLayout {
+  height?: number | null;
+  width?: number | null;
+  wrap?: boolean;
 }
 
 /** Where buffers come from: Python (BufferStore), or a page with the data in it. */

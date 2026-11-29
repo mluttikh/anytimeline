@@ -39,6 +39,11 @@ All notable changes to anytimeline. The format follows
   pictures alike, from Babel (`pip install 'anytimeline[locale]'`). A format's `%b`, `%A`
   and `%p` follow it, and the new `%OB`/`%Ob` write a month's name standing alone.
 
+- **The lanes as a part**: `Timeline(lanes=Lanes(height=28, width=140, wrap=True))` sets
+  every lane's height (a plot of its own height fits them; pictures show them all), the
+  width of the names' column, and wraps long names onto the lines a lane has room for.
+  `plot.lanes = plot.lanes.replace(...)` changes a showing plot.
+
 ### Fixed
 
 - A saved page (`save_html`) no longer scrolls by a few pixels: the plot fills the window

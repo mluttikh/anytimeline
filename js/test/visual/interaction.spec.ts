@@ -2547,3 +2547,57 @@ test("axis: below the lanes, or both: the layout, zooming by the axis, the curso
   expect(both.bands[1].y + both.axisH + both.overviewH).toBeLessThanOrEqual(both.height);
   await page.locator("#plot").screenshot({ path: "test-results/shots/axis_both.png" });
 });
+
+test("lanes: a set height, a names column of a set width, wrapped names", async ({ page }) => {
+  await open(page, "service_time");
+  // names of several words, to wrap
+  const setLanes = (layout: unknown) =>
+    page.evaluate((l) => {
+      const m = (window as any).__model;
+      const spec = m.state._spec;
+      const names = spec.lanes.names.map((n: string) => `${n} service in the west region`);
+      m.state._spec = { ...spec, lanes: { ...spec.lanes, names, layout: l } };
+      m.emit("change:_spec");
+    }, layout);
+  const state = () =>
+    view(page).evaluate((root: any) => {
+      const v = root.__view;
+      return { laneH: v.laneH, plot: v.plot(), height: v.height, rows: v.laneAt.length };
+    });
+  const before = await state();
+  await setLanes({ height: 22, width: 90, wrap: false });
+  await page.waitForTimeout(300);
+  const set = await state();
+  expect(set.laneH).toBe(22);
+  expect(set.plot.x).toBe(90);
+  await page.locator("#plot").screenshot({ path: "test-results/shots/lanes_set.png" });
+  // a plot of its own height (no Timeline(height=)) fits its lanes
+  await view(page).evaluate((root: any) => root.__view.setHeight(0));
+  await page.waitForTimeout(300);
+  const fit = await state();
+  expect(fit.plot.h).toBeGreaterThanOrEqual(fit.rows * 22);
+  expect(fit.plot.h).toBeLessThan(fit.rows * 22 + 22);
+  // tall lanes and a narrow column: long names wrap onto two lines
+  const gutter = async () => {
+    const box = await stageBox(page);
+    const p = await state();
+    return page.screenshot({ clip: { x: box.x, y: box.y + p.plot.y, width: p.plot.x, height: p.laneH * 2 } });
+  };
+  await setLanes({ height: 44, width: 70, wrap: false });
+  await page.waitForTimeout(300);
+  const oneLine = await gutter();
+  await setLanes({ height: 44, width: 70, wrap: true });
+  await page.waitForTimeout(300);
+  expect((await state()).laneH).toBe(44);
+  const wrapped = await gutter();
+  expect(wrapped.equals(oneLine)).toBe(false);
+  await page.locator("#plot").screenshot({ path: "test-results/shots/lanes_wrap.png" });
+  // back to the default
+  await setLanes(null);
+  await view(page).evaluate((root: any, h: number) => root.__view.setHeight(h), before.height);
+  await page.waitForTimeout(300);
+  const back = await state();
+  // the lanes share the plot's height again, the names' column as wide as they need
+  expect(back.laneH).toBeCloseTo(back.plot.h / back.rows, 5);
+  expect(back.plot.x).toBeGreaterThan(before.plot.x); // (the longer names)
+});

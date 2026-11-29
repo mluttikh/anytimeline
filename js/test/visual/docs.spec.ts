@@ -5,7 +5,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 // The built documentation (uv run python scripts/build_docs.py): its live plots draw.
 const site = resolve(dirname(fileURLToPath(import.meta.url)), "../../../site");
-const pages = ["index.html", "tutorials/first-chart.html", "tutorials/order.html", "how-to/time.html", "how-to/large.html", "how-to/gantt.html", "how-to/intervals.html", "how-to/traces.html", "how-to/states-values.html", "how-to/groups.html", "how-to/story.html", "how-to/axis.html"];
+const pages = ["index.html", "tutorials/first-chart.html", "tutorials/order.html", "how-to/time.html", "how-to/large.html", "how-to/gantt.html", "how-to/intervals.html", "how-to/traces.html", "how-to/states-values.html", "how-to/groups.html", "how-to/story.html", "how-to/axis.html", "how-to/lanes.html"];
 
 for (const page of pages) {
   test(`docs: ${page}`, async ({ page: p }) => {
@@ -33,9 +33,9 @@ test("docs: plots follow the dark theme", async ({ page: p }) => {
   await p.goto(pathToFileURL(`${site}/index.html`).href);
   await expect(p.locator(".anytimeline-embed").first()).toHaveAttribute("data-state", "ready", { timeout: 15_000 });
   await p.evaluate(() => document.body.setAttribute("data-md-color-scheme", "slate"));
-  await p.waitForTimeout(300);
-  const bg = await p.locator(".atl-root").first().evaluate((el) => getComputedStyle(el).backgroundColor);
-  expect(bg).toBe("rgb(18, 23, 29)");
+  // (waits for it: a slow machine takes longer than a fixed pause)
+  const bg = () => p.locator(".atl-root").first().evaluate((el) => getComputedStyle(el).backgroundColor);
+  await expect.poll(bg, { timeout: 5_000 }).toBe("rgb(18, 23, 29)");
   await p.screenshot({ path: "test-results/docs/index-dark.png" });
 });
 
