@@ -2723,7 +2723,10 @@ class Timeline:
                         f"'start', got {a.relative_to!r}"
                     ) from err
             anchor = str(base.origin_ns + round(tick * per))
-        return {"format": a.format, "anchor_ns": anchor, "week_start": a.week_start, "grid": a.grid}
+        return {
+            "format": a.format, "anchor_ns": anchor, "week_start": a.week_start, "grid": a.grid,
+            "position": a.position,
+        }  # fmt: skip
 
     @observes("axis")
     def _axis_changed(self, change: dict[str, Any]) -> None:

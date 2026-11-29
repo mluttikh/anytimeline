@@ -1,7 +1,8 @@
 # The time axis: labels, relative time and grid
 
 `axis=` takes an [`Axis`][anytimeline.Axis]: how the ticks are labeled, a time to count
-from, the day weeks start on, and which ticks draw a line across the lanes. The plot,
+from, the day weeks start on, which ticks draw a line across the lanes, and where the axis
+is. The plot,
 saved pages and pictures draw it alike.
 
 ## Times from a start: T+5 min
@@ -49,6 +50,25 @@ theirs; that is usually what you want. Ticks under a second keep their decimals.
 | `%a` `%A` | Thu, Thursday | `%j` | day of the year (064) |
 
 `%%` is a percent sign. Names are in English.
+
+## Below the lanes, or on both sides
+
+```python exec="on" source="above" html="true"
+import polars as pl
+from anytimeline import Axis, Timeline
+from anytimeline.synthetic import service_log
+
+log = pl.DataFrame(service_log(150))
+plot = Timeline(axis=Axis(position="both"), height=320, title="An axis above and below")
+plot.events(log, time="time", lane="service", color="level")
+print(plot._embed_html())
+```
+
+`position="bottom"` puts the axis under the lanes; `"both"` draws it above and below, so a
+tall plot keeps a time scale in reach. Below the lanes the axis reads upward: the tick
+labels next to the lanes, the dates under them. Dragging along either axis zooms to the
+dragged time, and the time cursor writes its time on the first one. Measures in a band
+below the lanes (`level="footer"`) sit between the lanes and the axis.
 
 ## Weeks and grid lines
 

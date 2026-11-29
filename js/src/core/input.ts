@@ -138,7 +138,7 @@ export function bindInput(view: TimelineView): void {
       view.handleDrag = { id: handle.m.id, end: handle.end, to: handle.m[handle.end] };
     } else if (view.annotating) mode = "note";
     else if (view.spaceDown) mode = "pan";
-    else if (p.y < plot.y && p.x >= plot.x) mode = "axis";
+    else if (p.x >= plot.x && onAxis(view, plot, p.y)) mode = "axis";
     else if (view.tool === "zoom") mode = "zoom";
     else if (view.tool === "select") mode = "select";
     else if (view.tool === "measure") {
@@ -767,4 +767,10 @@ export function selectBox(view: TimelineView, b: Box, mode: SelectMode): void {
   const folded = view.laneAt.length < (view.spec?.lanes.names.length ?? 0);
   const shown = folded ? Array.from(view.laneAt.subarray(ra, rb + 1)) : undefined;
   view.callbacks.onGesture?.({ kind: "box", x: [xa, xb], lanes, shown, xscale: view.xscale, mode });
+}
+
+/** Whether a point's y is on an axis (Axis.position): above the lanes (also over the
+ * measures' band there), or in the band of the axis below them. */
+function onAxis(view: TimelineView, plot: { y: number; h: number }, y: number): boolean {
+  return view.axisBands().some((b) => (b.below ? y >= b.y && y < b.y + b.h : y < plot.y));
 }

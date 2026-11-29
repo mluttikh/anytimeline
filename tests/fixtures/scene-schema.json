@@ -60,6 +60,15 @@
           ],
           "type": "string"
         },
+        "position": {
+          "description": "Where the axis is: above the lanes, below them, or both.",
+          "enum": [
+            "top",
+            "bottom",
+            "both"
+          ],
+          "type": "string"
+        },
         "week_start": {
           "enum": [
             "monday",

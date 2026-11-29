@@ -99,8 +99,13 @@ async function show(host: HTMLElement, payload: Payload): Promise<TimelineView> 
   view.setDescription(payload.description ?? "");
   view.setCaption(payload.caption ?? "");
   if (host.dataset.fill === "window") {
-    // a page of its own (Timeline.save_html): the plot fills the window
-    const fit = () => view.setHeight(Math.max(240, window.innerHeight - host.getBoundingClientRect().top * 2));
+    // a page of its own (Timeline.save_html): the plot fills the window, inside the page's
+    // padding (with no scroll bar: an axis at the bottom stays in view)
+    const fit = () => {
+      const css = getComputedStyle(host);
+      const pad = parseFloat(css.paddingTop) + parseFloat(css.paddingBottom);
+      view.setHeight(Math.max(240, window.innerHeight - host.getBoundingClientRect().top * 2 - pad));
+    };
     fit();
     window.addEventListener("resize", fit);
   } else view.setHeight(payload.height ?? 0);

@@ -29,6 +29,16 @@ All notable changes to anytimeline. The format follows
   or `False`). The plot, pages and pictures draw it alike; a new axis on a showing plot
   keeps its zoom.
 
+- **The axis below the lanes, or on both sides**: `Axis(position="bottom")` or
+  `position="both"`, which keeps a time scale in reach on a tall plot. Dragging along
+  either axis zooms, the time cursor writes its time on the first one, and pictures draw
+  them alike.
+
+### Fixed
+
+- A saved page (`save_html`) no longer scrolls by a few pixels: the plot fills the window
+  inside the page's padding.
+
 ### Changed
 
 - `save_image` and `to_svg` draw in the plot's theme by default (light when it follows the
