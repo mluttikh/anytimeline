@@ -264,8 +264,8 @@ class Timeline:
         cursor: A hairline follows the pointer down the lanes, with its time on the axis.
         axis: The time axis' labels, where its time starts and its grid lines: an
             [`Axis`][anytimeline.Axis].
-        lanes: The lanes' height, the width of their names and whether long names wrap:
-            a [`Lanes`][anytimeline.Lanes].
+        lanes: The lanes' height (or each lane's own), the width of their names and whether
+            long names wrap: a [`Lanes`][anytimeline.Lanes].
         theme: The plot's colors and font: a built-in theme's name (``"auto"``,
             ``"light"``, ``"dark"``, ``"minimal"``, ``"print"``, ``"high-contrast"``) or a
             [`Theme`][anytimeline.Theme].
@@ -342,8 +342,9 @@ class Timeline:
     counts from, the day weeks start on, its grid lines). None: the default. It draws the
     plot, saved pages and pictures alike: ``plot.axis = plot.axis.replace(grid="major")``."""
     lanes: Lanes = setting(Lanes(), Lanes.of, sync=False)
-    """The lanes: a [`Lanes`][anytimeline.Lanes] (their height, the width of their names,
-    whether long names wrap). None: the default. ``plot.lanes = Lanes(height=24)``."""
+    """The lanes: a [`Lanes`][anytimeline.Lanes] (their height or each lane's own, the width
+    of their names, whether long names wrap). None: the default.
+    ``plot.lanes = Lanes(height=24)``."""
     theme: Theme = setting(Theme(), theme_of, sync=False)
     """The plot's colors and font: a [`Theme`][anytimeline.Theme], or a built-in one's name:
     ``"auto"`` (light or dark as the notebook or page is; the default), ``"light"``,
@@ -1820,7 +1821,7 @@ class Timeline:
         self._snappable = None
         self._notes = self._notes_of()
         made.spec["time"]["axis"] = self._axis_spec(made.base, made.spec["time"])
-        made.spec["lanes"]["layout"] = self.lanes.to_spec()
+        made.spec["lanes"]["layout"] = self.lanes.to_spec(made.spec["lanes"]["names"])
         self._spec = made.spec
         self._description = self.alt or describe.describe(self)  # of the new spec
 
@@ -2769,7 +2770,7 @@ class Timeline:
                 self._settings["lanes"] = old
                 raise
             return
-        self._scene.spec["lanes"]["layout"] = self.lanes.to_spec()
+        self._scene.spec["lanes"]["layout"] = self.lanes.to_spec(self._scene.spec["lanes"]["names"])
         self._page = None
         self._spec = {**self._scene.spec, "lanes": {**self._scene.spec["lanes"]}}
 
