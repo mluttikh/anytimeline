@@ -67,6 +67,41 @@ these light steps also gets its dark step.
   (Petroff's, matplotlib's `petroff10`). These have one step, and repeat after their last
   color.
 
+## Status colors
+
+`palette="status"` colors states by what they mean, not by their order:
+
+| kind | color | words |
+| --- | --- | --- |
+| good | green `#008300` | up, ok, healthy, done, complete, success, passed, resolved, online |
+| in progress | blue `#2a78d6` | active, running, in progress, started, building, deploying |
+| warning | yellow `#eda100` | degraded, warning, slow, flaky, at risk, partial, unstable |
+| bad | red `#e34948` | down, error, failed, failure, late, overdue, crit, critical, outage, blocked |
+| says nothing | gray `#a0a0a0` | unknown, idle, pending, queued, planned, skipped, cancelled, paused, maintenance |
+
+Words are compared in lowercase, with `_` and `-` read as spaces (`IN_PROGRESS` is "in
+progress"); the full lists are in `anytimeline.styling.STATUS`. The legend lists the
+states best first, unless the column declares its own order (a Polars `Enum`, a pandas
+`Categorical`). Values that are no known state get the default palette's other colors.
+
+Green and red are the pair colorblind readers tell apart least, so **bars in a bad state
+are also hatched** (`intervals()`, `spans()`, `states()`, `gantt()`): the plot never rests
+on red against green. A `pattern=` of the layer's own replaces that.
+
+```python exec="on" source="above" session="encodings" html="true"
+checks = {
+    "time": np.array([0, 9, 14, 31, 40, 0, 22, 27, 50], dtype="timedelta64[m]"),
+    "service": ["api"] * 5 + ["db"] * 4,
+    "state": ["up", "degraded", "down", "degraded", "up", "up", "maintenance", "up", "down"],
+}
+plot = Timeline(height=160, title="Health: down is red and hatched")
+plot.states(checks, lane="service", palette="status", end=np.timedelta64(60, "m"))
+print(plot._embed_html())
+```
+
+The colors are the default palette's green, blue, yellow and red, so they get its dark
+steps on a dark background. `Theme(palette="status")` gives them to every layer.
+
 To get the earlier look back for every plot:
 
 ```python

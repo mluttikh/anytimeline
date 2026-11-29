@@ -50,7 +50,65 @@ PETROFF10 = [
 """Petroff's ten colors (2021), matplotlib's ``petroff10``."""
 
 PALETTES = {"anytimeline": PALETTE, "tab10": TAB10, "okabe-ito": OKABE_ITO, "petroff10": PETROFF10}
-"""The palettes ``palette=`` takes by name."""
+"""The palettes ``palette=`` takes by name (and ``"status"``, by meaning: ``STATUS``)."""
+
+STATUS_COLORS = {
+    "ok": "#008300",
+    "active": "#2a78d6",
+    "warning": "#eda100",
+    "bad": "#e34948",
+    "neutral": "#a0a0a0",
+}
+"""``palette="status"``: a color per kind of state, from best to worst and then the states
+that say nothing (green, blue, yellow and red of the default palette, so they have its dark
+steps, and a gray). Green and red stay closest for colorblind readers: bars in a "bad"
+state are also hatched."""
+
+STATUS = {
+    "ok": (
+        "up", "ok", "okay", "healthy", "good", "done", "complete", "completed", "success",
+        "succeeded", "successful", "pass", "passed", "passing", "resolved", "available",
+        "online", "green", "on",
+    ),
+    "active": (
+        "active", "running", "in progress", "started", "doing", "busy", "deploying",
+        "building", "blue",
+    ),
+    "warning": (
+        "degraded", "warning", "warn", "slow", "flaky", "at risk", "partial", "unstable",
+        "retrying", "yellow", "amber",
+    ),
+    "bad": (
+        "down", "error", "failed", "fail", "failing", "failure", "late", "overdue", "crit",
+        "critical", "outage", "blocked", "broken", "offline", "unavailable", "red",
+    ),
+    "neutral": (
+        "unknown", "idle", "pending", "queued", "waiting", "todo", "to do", "planned",
+        "skipped", "cancelled", "canceled", "paused", "maintenance", "off", "none", "n/a",
+    ),
+}  # fmt: skip
+"""The words of each kind of state (``palette="status"``), compared in lowercase with
+``_`` and ``-`` as spaces: Mermaid's ``done``, ``active`` and ``crit``, a service's ``up``,
+``degraded`` and ``down``, a test's ``passed`` and ``failed``, and the like."""
+
+_STATUS_OF = {w: kind for kind, words in STATUS.items() for w in words}
+
+
+def status_of(value: Any) -> str | None:
+    """The kind of state (a key of ``STATUS``) a value names, or None."""
+    return _STATUS_OF.get(re.sub(r"[_\-\s]+", " ", label(value)).strip().lower())
+
+
+def status_palette(cats: Sequence[Any], *, best_first: bool = True) -> dict[Any, str]:
+    """``palette="status"`` for these categories: those that name a state in its kind's
+    color, best first (or in the categories' order); the others get the default palette's
+    other colors, after them."""
+    kinds = list(STATUS)
+    known = [(kinds.index(k), i, c) for i, c in enumerate(cats) if (k := status_of(c))]
+    if best_first:
+        known.sort()
+    return {c: STATUS_COLORS[kinds[k]] for k, _, c in known}
+
 
 MISSING_COLOR = "#878d94"
 """Rows without a color value: the lighter gray, 3:1 on white (its dark step: on dark)."""
@@ -253,6 +311,12 @@ def colors(
         numbers = np.where(ok, nums, np.nan)
         out[:, 3] = (out[:, 3].astype(np.uint16) * alpha // 255).astype(np.uint8)
         return Encoding(values=out, legend=legend, extra={"numbers": numbers})
+    reserved: set[str] = set()
+    if isinstance(palette, str) and palette == "status":
+        # (other categories get the default palette's other colors: blue says "active")
+        reserved = set(STATUS_COLORS.values())
+        # (best first, unless the column declares its order: an Enum's, a Categorical's)
+        palette = status_palette(ordered_categories(values, declared), best_first=not declared)
     # a palette given as a dict also gives the order (legend first to last)
     cats = ordered_categories(
         values, declared, list(palette) if isinstance(palette, Mapping) else None
@@ -265,7 +329,7 @@ def colors(
     if isinstance(palette, Mapping):
         mapped = {k: palette[k] for k in cats if k in palette}
         rest = [k for k in cats if k not in mapped]
-        chosen = {hex_of(rgba(c)) for c in mapped.values()}
+        chosen = {hex_of(rgba(c)) for c in mapped.values()} | reserved
         free = [c for c in PALETTE if c not in chosen and DARK_STEPS[c] not in chosen]
         mapped.update(_assign(rest, [counts[code_of[k]] for k in rest], free))
     elif palette is None:
@@ -321,10 +385,12 @@ def category_codes(color: Encoding) -> np.ndarray | None:
 def named_palette(palette: str | Sequence[str]) -> list[str]:
     """A palette's colors: by name (``PALETTES``), or the list itself."""
     if isinstance(palette, str):
+        if palette == "status":
+            return list(STATUS_COLORS.values())
         if palette not in PALETTES:
             raise ValueError(
-                f"unknown palette {palette!r}; use one of {list(PALETTES)}, a list of colors "
-                "or a dict of value → color"
+                f"unknown palette {palette!r}; use one of {[*PALETTES, 'status']}, a list of "
+                "colors or a dict of value → color"
             )
         return PALETTES[palette]
     return list(palette)

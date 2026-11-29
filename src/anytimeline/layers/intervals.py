@@ -259,7 +259,14 @@ def build(
         critical=critical_path,
         durations=durations,
         text_at=text_at,
-        pattern=pattern_of(table, rows, pattern, patterns),
+        pattern=pattern_of(
+            table,
+            rows,
+            pattern,
+            patterns,
+            status=color if color_is_column else None,
+            palette=palette,
+        ),
     )
 
 
@@ -268,9 +275,20 @@ def pattern_of(
     rows: np.ndarray,
     pattern: str | None,
     patterns: Mapping[Any, str] | Sequence[str] | None,
+    *,
+    status: str | None = None,
+    palette: Any = None,
 ) -> styling.Encoding:
-    """pattern= and patterns=: a pattern per bar from a column, or one pattern for all."""
+    """pattern= and patterns=: a pattern per bar from a column, or one pattern for all.
+    Without them, bars colored by column ``status`` with ``palette="status"``: those in a
+    bad state hatched (so it never rests on red against green)."""
     names = tables.column_names(table)
+    if pattern is None and status is not None and isinstance(palette, str) and palette == "status":
+        values = tables.column(table, status)[rows]
+        bad = {v: "hatch" for v in set(values.tolist()) if styling.status_of(v) == "bad"}
+        if not bad:
+            return styling.Encoding(value="solid")
+        pattern, patterns = status, bad
     if pattern is not None and pattern not in names and pattern not in styling.PATTERNS:
         raise ValueError(
             f"pattern={pattern!r} is neither a column nor a pattern "

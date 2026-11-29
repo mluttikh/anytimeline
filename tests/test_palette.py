@@ -11,7 +11,7 @@ import numpy as np
 import pytest
 from colorcheck import colorblind_distance, contrast, distance, oklch
 
-from anytimeline import Timeline, image, styling, traces
+from anytimeline import Theme, Timeline, gantt, image, styling, traces
 from anytimeline.codec import decode
 
 LIGHT_BG = image.THEMES["light"].bg
@@ -190,3 +190,78 @@ def test_a_dark_picture_draws_the_dark_steps() -> None:
         assert d not in light
         assert d in dark  # the marks and the legend
         assert c not in dark
+
+
+# ---------------------------------------------------------------------- the status palette
+
+
+def test_the_status_colors_stay_apart_and_have_dark_steps() -> None:
+    colors = styling.STATUS_COLORS
+    for (a, x), (b, y) in itertools.combinations(colors.items(), 2):
+        assert distance(x, y) >= NORMAL_MIN, (a, b)
+        # green and red are closest for colorblind readers: bad bars are hatched as well
+        assert colorblind_distance(x, y) >= (7.0 if {a, b} == {"ok", "bad"} else 11.0), (a, b)
+    for kind in ("ok", "active", "warning", "bad"):
+        assert colors[kind] in styling.DARK_STEPS, kind
+        assert contrast(styling.DARK_STEPS[colors[kind]], DARK_BG) >= 3.0, kind
+
+
+def test_states_are_known_by_their_words() -> None:
+    assert styling.status_of("UP") == "ok"
+    assert styling.status_of("in_progress") == "active"
+    assert styling.status_of("In-Progress") == "active"
+    assert styling.status_of(" degraded ") == "warning"
+    assert styling.status_of("crit") == "bad"  # Mermaid's
+    assert styling.status_of("skipped") == "neutral"
+    assert styling.status_of("weird") is None
+    words = [w for kind in styling.STATUS.values() for w in kind]
+    assert len(words) == len(set(words))  # each word one kind
+
+
+def test_the_status_palette_colors_by_meaning_best_first() -> None:
+    kinds = ["down", "up", "degraded", "weird", "maintenance", "active", "odd"]
+    plot = Timeline().events(events(kinds), color="kind", palette="status")
+    colors = legend(plot)
+    s = styling.STATUS_COLORS
+    assert list(colors) == ["up", "active", "degraded", "down", "maintenance", "odd", "weird"]
+    assert [colors[k] for k in ("up", "active", "degraded", "down", "maintenance")] == [
+        s["ok"], s["active"], s["warning"], s["bad"], s["neutral"],
+    ]  # fmt: skip
+    # the others: the default palette's colors that say no state (not blue: "active")
+    assert {colors["odd"], colors["weird"]} <= set(styling.PALETTE) - set(s.values())
+
+
+def test_a_declared_order_stays_with_the_status_palette() -> None:
+    pd = pytest.importorskip("pandas")
+    kinds = pd.Categorical(["up", "down", "degraded"], categories=["down", "degraded", "up"])
+    t = np.datetime64("2026-11-01T08:00", "s") + np.arange(3)
+    plot = Timeline().events(
+        pd.DataFrame({"time": t, "kind": kinds}), color="kind", palette="status"
+    )
+    assert list(legend(plot)) == ["down", "degraded", "up"]
+
+
+def test_bars_in_a_bad_state_are_hatched() -> None:
+    health = {"time": [0, 5, 9, 12], "state": ["up", "degraded", "down", "up"]}
+    layer = Timeline().states(health, palette="status")._spec["layers"][0]
+    marks = {i["label"]: i["pattern"] for i in layer["pattern"]["legend"]["items"]}
+    assert marks == {"up": "solid", "degraded": "solid", "down": "hatch"}
+    # the theme's palette too; a pattern= of the layer's own wins; nothing bad: none
+    themed = Timeline(theme=Theme(palette="status")).states(health)._spec["layers"][0]
+    assert themed["pattern"]["legend"]["items"] == layer["pattern"]["legend"]["items"]
+    own = Timeline().states(health, palette="status", pattern="dots")._spec["layers"][0]
+    assert own["pattern"] == {**own["pattern"], "value": "dots", "values": None}
+    fine = Timeline().states({"time": [0, 5], "state": ["up", "degraded"]}, palette="status")
+    assert fine._spec["layers"][0]["pattern"]["value"] == "solid"
+    # intervals and gantt: colored by a column of states
+    jobs = {
+        "start": [0.0, 2.0],
+        "end": [1.0, 3.0],
+        "task": ["a", "b"],
+        "status": ["done", "late"],
+    }
+    chart = gantt(jobs, color="status", palette="status")
+    marks = {
+        i["label"]: i["pattern"] for i in chart._spec["layers"][0]["pattern"]["legend"]["items"]
+    }
+    assert marks == {"done": "solid", "late": "hatch"}
