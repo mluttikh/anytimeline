@@ -70,6 +70,28 @@ plot.overview = False
 
 A plot without a set height grows by the strip; with `height=`, the lanes give it room.
 
+## Type a range
+
+Click the date on the time axis (its row of dates), or press ++g++, and type where to
+go. Enter shows it, and **Back** (Backspace) goes back:
+
+| Typed | Shows |
+| --- | --- |
+| `14:00 to 14:30` (also `14:00 – 14:30`, `2pm - 2:30 pm`) | that half hour, on the day in view; `23:00 to 01:00` goes past midnight |
+| `last 2 h`, `first 30 min`, `last day` | the end or the start of the data |
+| `Oct 12`, `12 October 2026`, `Mon Oct 12, 2026`, `2026-10-12` | that whole day; `Oct 12 to Oct 14` is three days |
+| `2026-10`, `Oct 2026`, `2026` | that month, that year |
+| `2026-10-12T09:00 to 10:30` | a date and time, then a time on that date |
+| `14:30` | that time, in the middle of the view as zoomed as it is |
+| `T+5min to T+10min` | with `Axis(relative_to=...)`: times from it |
+| `all` | the whole timeline |
+
+Dates and times are in the plot's time zone. A date can use the month names of the axis'
+locale too. On a plot of durations type durations (`1 min to 2 min 30 s`, `last 30s`), and
+on a plot of numbers type numbers (`100 to 250`, `last 50`). On the Order scale a range
+shows the events in it. Text the box cannot read stays in it, with what it can read under
+it. It works in saved pages too, without Python.
+
 ## Buttons for ranges
 
 `ranges=` puts buttons for spans of time at the left of the toolbar, as in dashboards:
