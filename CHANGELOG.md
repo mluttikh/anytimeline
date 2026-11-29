@@ -65,7 +65,16 @@ All notable changes to anytimeline. The format follows
   and for readers who cannot tell the colors apart. The legend shows them, and the plot,
   PNG snapshots and pictures draw them alike.
 
+- **Status colors**: `palette="status"` colors states by what they mean: up, done and
+  passed green; active and running blue; degraded and warning yellow; down, failed and
+  late red; unknown, pending and skipped gray (Mermaid's `done`, `active` and `crit`
+  too). Bars in a bad state are also hatched, so the plot never rests on red against
+  green. Also `Theme(palette="status")`.
+
 ### Fixed
+
+- A states layer's `end=` now reaches the time axis: the axis ran only to the last change,
+  so the lanes' last states ended at the plot's edge.
 
 - A saved page (`save_html`) no longer scrolls by a few pixels: the plot fills the window
   inside the page's padding.

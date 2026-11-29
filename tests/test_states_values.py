@@ -64,6 +64,15 @@ def test_states_end_and_order_of_rows():
         Timeline().states(CHANGES, lane="service", end=np.datetime64("2026-10-12T08:35"))
 
 
+def test_the_time_axis_runs_to_the_states_end():
+    # the states take their changes' places in the order; the axis covers end= too
+    changes = {"time": np.array([0, 50], dtype="timedelta64[m]"), "state": ["up", "down"]}
+    assert Timeline().states(changes)._spec["time"]["extent"] == [0.0, 3000.0]
+    plot = Timeline().states(changes, end=np.timedelta64(60, "m"))
+    assert plot._spec["time"]["extent"] == [0.0, 3600.0]
+    assert plot._spec["sequence"]["count"] == 2
+
+
 def test_states_simultaneous_changes_draw_no_empty_bar():
     d = {"time": np.array([0, 5, 5, 9]), "state": ["a", "b", "c", "a"]}
     rec = states_of(Timeline().states(d))
