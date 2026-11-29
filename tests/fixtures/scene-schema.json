@@ -2,6 +2,88 @@
   "$ref": "#/definitions/SceneSpec",
   "$schema": "http://json-schema.org/draft-07/schema#",
   "definitions": {
+    "AxisLocale": {
+      "additionalProperties": false,
+      "description": "A locale's names (months from January, weekdays from Sunday) and the strftime patterns of the labels the axis writes itself.",
+      "properties": {
+        "am_pm": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "day": {
+          "description": "The context row at hours (\"Mon Oct 12, 2026\").",
+          "type": "string"
+        },
+        "month": {
+          "description": "The context row at days (\"October 2026\").",
+          "type": "string"
+        },
+        "month_day": {
+          "description": "A day tick at weekly steps (\"Oct 12\").",
+          "type": "string"
+        },
+        "months": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "months_long": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "months_standalone": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "months_standalone_long": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "name": {
+          "type": "string"
+        },
+        "second": {
+          "description": "The context row under a second (\"Oct 12, 2026 08:00:00\").",
+          "type": "string"
+        },
+        "weekdays": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "weekdays_long": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "months",
+        "months_long",
+        "months_standalone",
+        "months_standalone_long",
+        "weekdays",
+        "weekdays_long",
+        "am_pm",
+        "month_day",
+        "day",
+        "month",
+        "second"
+      ],
+      "type": "object"
+    },
     "AxisSpec": {
       "additionalProperties": false,
       "description": "Timeline.axis, as Python sends it.",
@@ -59,6 +141,17 @@
             "none"
           ],
           "type": "string"
+        },
+        "locale": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/AxisLocale"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Axis.locale, resolved in Python (locales.py); null: English."
         },
         "position": {
           "description": "Where the axis is: above the lanes, below them, or both.",
