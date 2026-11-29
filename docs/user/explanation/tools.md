@@ -27,6 +27,10 @@ Dragging on the time axis zooms to that range in any tool, and with Select selec
 over all lanes. Trace viewers use the axis the same way; it is the quickest way to zoom
 exactly.
 
+A double-click on the axis zooms to the interval between its two ticks there: between
+"08:10" and "08:20", or the day between two midnights. Double-click again for the
+interval of the new ticks, and go on down to the second. **Back** steps out again.
+
 ## The wheel waits for a click
 
 In a notebook the wheel scrolls the page. A plot that zoomed on every scroll would catch the

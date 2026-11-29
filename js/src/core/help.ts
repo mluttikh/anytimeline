@@ -13,6 +13,7 @@ export function helpSections(tools: Tool[], fullscreen: boolean, tree = false): 
         ["Shift + wheel", "scroll lanes"],
         ["Hold Space + drag", "pan"],
         ["Drag on the time axis", "zoom to that range (Select: select it)"],
+        ["Double-click on the time axis", "zoom to the interval between its two ticks there"],
         ["Hover", "the event's details"],
         ["Click a mark", "its card: every column, to copy, and its link (Esc closes it)"],
         ["Hover an event on a route, a span, a task", "what it is joined to stays, the rest fades (a click keeps it)"],
