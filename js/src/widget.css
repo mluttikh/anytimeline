@@ -1055,6 +1055,31 @@ body.vscode-high-contrast:not(.vscode-high-contrast-light) .atl-root,
   background: var(--atl-grid);
   font-weight: 600;
 }
+/* the box to type a range in (g, or a click on the axis' date) */
+.atl-goto {
+  position: absolute;
+  z-index: 3;
+}
+.atl-goto .atl-goto-input {
+  position: static;
+  width: 270px;
+}
+.atl-goto-input[aria-invalid="true"] {
+  border-color: var(--atl-select);
+}
+.atl-goto-error {
+  margin-top: 2px;
+  padding: 2px 6px;
+  max-width: 270px;
+  font-size: 0.92em;
+  color: var(--atl-text);
+  background: var(--atl-panel);
+  border: 1px solid var(--atl-border);
+  border-radius: 3px;
+}
+.atl-goto-error[hidden] {
+  display: none;
+}
 .atl-note-input {
   position: absolute;
   z-index: 3;

@@ -30,6 +30,7 @@ notebook is running.
 | Hold Space + drag | pan |
 | Drag on the time axis | zoom to that range (with Select: select that range in all lanes) |
 | Double-click on the time axis | zoom to the interval between its two ticks there (08:10 to 08:20); Back undoes it |
+| Click the axis' date (its row of dates) | type a range to go to: `14:00 to 14:30`, `last 2 h`, `Oct 12`, `all` |
 | Hover | the event's details |
 | Hover a measure's time | both ends' times, and the time between exactly |
 | Click (or right-click) a measure's time | select it, with its menu beside it: its place, back to automatic, its text, remove (a rule's measure: the rule's place and text, remove the rule) |
@@ -63,6 +64,7 @@ For spans ([`spans`](../how-to/traces.md)) and tasks with sub-tasks (`parent=`):
 | <kbd>d</kbd> | spread overlapping events, or draw them on the lane's line |
 | <kbd>l</kbd> | show or hide the legend |
 | <kbd>f</kbd> | full screen |
+| <kbd>g</kbd> | go to a range you type: `14:00 to 14:30`, `last 2 h`, `Oct 12`, `all` (also a click on the axis' date) |
 | <kbd>/</kbd> or <kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>F</kbd> | find text and lanes; <kbd>Enter</kbd>, <kbd>Shift</kbd> <kbd>Enter</kbd>: the next, the previous match |
 | <kbd>.</kbd> <kbd>,</kbd> | the next, the previous mark of the lane |
 | <kbd>F</kbd> | fit the view to that mark |

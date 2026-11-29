@@ -9,6 +9,7 @@ import * as overviewStrip from "./overview";
 import { closeCard, openCard } from "./card";
 import { placeCursor } from "./cursor";
 import { axisTicks } from "./rendering";
+import { openGoto } from "./goto";
 import { askText, markOf, type MeasureLabel, type MeasurePlace, type NoteMeasure } from "./notes";
 import type { MenuItem, TimelineView } from "./view";
 
@@ -224,7 +225,7 @@ export function bindInput(view: TimelineView): void {
       view.requestRender();
     }
     const onStrip = overviewStrip.partAt(view, p);
-    view.stage.style.cursor = overviewStrip.cursorFor(onStrip);
+    view.stage.style.cursor = overviewStrip.cursorFor(onStrip) || (onDateRow(view, p) ? "pointer" : "");
     if (onStrip) {
       picking.setHovered(view, null);
       view.shareCursor(null);
@@ -482,10 +483,15 @@ export function click(view: TimelineView, p: { x: number; y: number }, e: MouseE
   if (mode === "axis") {
     // a double-click between two ticks zooms to them
     const now = performance.now();
+    clearTimeout(view.gotoTimer);
     if (now - view.lastAxisTap.at < DOUBLE_CLICK_MS && Math.abs(p.x - view.lastAxisTap.x) < 6) {
       view.lastAxisTap = { at: 0, x: -Infinity };
       zoomToTicks(view, p.x - plot.x);
-    } else view.lastAxisTap = { at: now, x: p.x };
+      return;
+    }
+    view.lastAxisTap = { at: now, x: p.x };
+    // a click on the date row: the box to type a range in, once it is no double-click
+    if (onDateRow(view, p)) view.gotoTimer = setTimeout(() => openGoto(view), DOUBLE_CLICK_MS);
     return;
   }
   if (!inPlot) return;
@@ -674,6 +680,9 @@ export function key(view: TimelineView, e: KeyboardEvent): void {
     case "f":
       view.toggleFullscreen();
       break;
+    case "g":
+      openGoto(view);
+      break;
     case "e":
       view.toggleExport();
       break;
@@ -802,6 +811,13 @@ export function selectBox(view: TimelineView, b: Box, mode: SelectMode): void {
 
 /** Whether a point's y is on an axis (Axis.position): above the lanes (also over the
  * measures' band there), or in the band of the axis below them. */
+/** Whether a point is on an axis' date row (its context row: the half away from the lanes). */
+export function onDateRow(view: TimelineView, p: { x: number; y: number }): boolean {
+  const plot = view.plot();
+  if (p.x < plot.x || p.x > plot.x + plot.w) return false;
+  return view.axisBands(plot).some((b) => (b.below ? p.y >= b.y + b.h / 2 && p.y < b.y + b.h : p.y >= b.y && p.y < b.y + b.h / 2));
+}
+
 function onAxis(view: TimelineView, plot: { y: number; h: number }, y: number): boolean {
   return view.axisBands().some((b) => (b.below ? y >= b.y && y < b.y + b.h : y < plot.y));
 }

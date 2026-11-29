@@ -186,6 +186,14 @@ export class TimeAxis {
     return this.grid === "major" && ticks.context.length ? ticks.context : ticks.minor;
   }
 
+  /** The names a typed date may use: each month's (index 0: January), weekdays and AM/PM,
+   * in English and in the axis' locale. */
+  calendarNames(): { months: string[][]; weekdays: string[]; amPm: string[] } {
+    const n = this.names;
+    const months = MONTHS.map((_, i) => [MONTHS[i], MONTHS_LONG[i], n.months[i], n.monthsLong[i], n.monthsAlone[i], n.monthsAloneLong[i]]);
+    return { months, weekdays: [...WEEKDAYS, ...WEEKDAYS_LONG, ...n.weekdays, ...n.weekdaysLong], amPm: n.amPm };
+  }
+
   /** Absolute ns of a tick (datetime: since the epoch; duration: since zero). */
   nsOf(x: number): bigint {
     const whole = Math.floor(x);
