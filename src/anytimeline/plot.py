@@ -20,8 +20,19 @@ from typing import TYPE_CHECKING, Any, Literal, Self, TypeVar, get_args
 
 import numpy as np
 
+from anytimeline import (
+    code,
+    describe,
+    find,
+    grouping,
+    image,
+    locales,
+    page,
+    scene,
+    styling,
+    tooltips,
+)
 from anytimeline import data as tables
-from anytimeline import describe, find, grouping, image, locales, page, scene, styling, tooltips
 from anytimeline import notes as notelist
 from anytimeline import summary as summaries
 from anytimeline.data import NotFoundError
@@ -2852,6 +2863,38 @@ class Timeline:
     def _alt_changed(self, change: dict[str, Any]) -> None:
         if self._scene is not None:
             self._description = self.alt or describe.describe(self)
+
+    def code(self, data: str | Mapping[str, str] | None = None, *, name: str = "plot") -> str:
+        """The Python that makes this plot as it is now: its settings, each layer's call with
+        the arguments it was made with, and what was done to it in the plot (the view, the
+        hidden categories, the ranges shown, the selection, the notes, the tool, the text
+        size and the other settings the toolbar changes).
+
+        ```python
+        print(plot.code())
+        ```
+
+        ```python
+        import anytimeline as atl
+
+        plot = atl.Timeline(title="Checkout incident", tool="select")
+        plot.events(data, time="time", lane="service", color="level")
+        plot.view = atl.View("2026-10-12T08:30", "2026-10-12T08:45")
+        plot.hidden = {"level": ["info"]}
+        ```
+
+        The view's ends are rounded as far as the view keeps its place (to a thousandth of
+        its span). Tables are not code: each layer's call takes its table by a name, and a
+        value without Python source (a function) is ``...`` with a comment. Not in it: folded
+        lanes, links between plots and callbacks.
+
+        Args:
+            data: The name of the layers' table, or one per layer name
+                (``{"events": "log", "intervals": "spans"}``). Default: ``data`` when the
+                layers share a table, else each layer's name.
+            name: The plot's name in the code.
+        """
+        return code.code(self, data, name)
 
     def describe(self) -> str:
         """The plot described in a few sentences, from all its data: the kind of chart, how

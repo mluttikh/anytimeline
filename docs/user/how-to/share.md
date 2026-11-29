@@ -79,3 +79,32 @@ plot.save_image("checkout-trace.svg")  # shapes and text, for slides
 ```
 
 See [how to make images for slides](images.md).
+
+## As code
+
+[`plot.code()`][anytimeline.Timeline.code] gives the Python that makes the plot as it is
+now. That covers its settings, each layer's call and what you did in the plot: the view you
+zoomed to, the categories you hid in the legend, the ranges you brushed on a color bar, the
+selection, the measures and notes, and the tool and text size. Paste it into a script, and
+the plot comes back the same:
+
+```python exec="on" source="above" result="python" session="share-code"
+from anytimeline import Timeline, View
+from anytimeline.synthetic import service_log
+
+log = service_log()
+plot = Timeline(title="Service log", tool="select")
+plot.events(log, lane="service", color="level")
+plot.view = View("2026-10-12T08:10", "2026-10-12T08:20", lanes=("db",))  # as if zoomed
+plot.hidden = {"level": ["debug"]}  # as if clicked in the legend
+print(plot.code(data="log"))
+```
+
+- **Tables are not code**: each layer's call takes its table by a name. `data=` sets it,
+  one name for all or one per layer (`{"events": "log", "intervals": "jobs"}`).
+  Otherwise it is `data`, or each layer's own name when the layers have tables of their own.
+- **A view from the plot is rounded** as far as it stays where it is (to a thousandth of
+  its span), so its ends read as `"08:07:26"` rather than to the microsecond.
+- A preset such as `story()` comes back as the plot and layer it makes.
+- Not in it: folded lanes, links between plots and callbacks. A value without Python source
+  (a function) is `...`, with a comment above the code.
