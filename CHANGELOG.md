@@ -81,6 +81,11 @@ All notable changes to anytimeline. The format follows
   Files and bytes (PNG, JPEG, GIF, WebP, SVG) are embedded, so saved pages show them
   offline; links load in the browser. The plot, PNG snapshots and pictures show them alike.
 
+- **The plot as code**: `plot.code()` gives the Python that makes the plot as it is now:
+  its settings, each layer's call with its arguments, and what was done in the plot (the
+  view, rounded as far as it keeps its place; hidden categories; ranges shown; the
+  selection; measures and notes; the tool and text size). `data=` names the tables.
+
 ### Fixed
 
 - A layer drawn again over the same data with other symbols, sizes, patterns or colors (a
