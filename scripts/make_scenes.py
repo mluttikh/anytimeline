@@ -159,6 +159,8 @@ def main() -> None:
 
     specs = {name: Theme(name).to_spec() for name in BASES}  # ty: ignore[invalid-argument-type]
     specs["custom"] = Theme(base="minimal", font="Georgia", accent="#0b7285").to_spec()
+    specs["square"] = Theme(radius=0, bar_height=12).to_spec()
+    specs["round"] = Theme(radius=8, bar_height=20).to_spec()
     (OUT / "themes.json").write_text(json.dumps(specs), encoding="utf-8")
 
     def span(*requests: str) -> tuple[np.datetime64, np.datetime64]:

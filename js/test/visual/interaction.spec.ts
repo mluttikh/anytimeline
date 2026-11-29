@@ -2404,3 +2404,40 @@ test("themes: Windows' high contrast still wins over a theme", async ({ page }) 
   const accent = await view(page).evaluate((root: any) => getComputedStyle(root).getPropertyValue("--atl-accent").trim());
   expect(accent).toBe("Highlight");
 });
+
+test("themes: the bars' corner radius and height come from the theme, in every backend", async ({ page }) => {
+  for (const renderer of ["canvas2d", "webgl2"]) {
+    await page.goto(`/test/visual/harness.html?scene=gantt_plan&renderer=${renderer}&height=640`);
+    await page.waitForFunction(() => (window as any).__perf?.frame_ms !== undefined, null, { timeout: 15_000 });
+    const specs = await themeSpecs(page);
+    const drawn = () =>
+      view(page).evaluate(
+        (root: any) =>
+          new Promise<any>((done) =>
+            requestAnimationFrame(() =>
+              requestAnimationFrame(() => {
+                const v = root.__view;
+                done({ radius: v.theme.radius, maxBar: v.bars[0].draw.maxBar });
+              }),
+            ),
+          ),
+      );
+    // by default: 2.5 px corners, and bars at most 2.2 × the text size
+    let d = await drawn();
+    expect(d.radius).toBe(2.5);
+    expect(d.maxBar).toBe(26);
+    await setTheme(page, specs.square);
+    d = await drawn();
+    expect(d).toEqual({ radius: 0, maxBar: 12 });
+    const square = await page.locator(".atl-stage canvas").first().screenshot();
+    await setTheme(page, specs.round);
+    d = await drawn();
+    expect(d).toEqual({ radius: 8, maxBar: 20 });
+    await page.locator("#plot").screenshot({ path: `test-results/shots/theme_round_${renderer}.png` });
+    // the same height, other corners: other pixels
+    await setTheme(page, { ...specs.square, radius: 8 });
+    await drawn();
+    const round = await page.locator(".atl-stage canvas").first().screenshot();
+    expect(round.equals(square)).toBe(false);
+  }
+});

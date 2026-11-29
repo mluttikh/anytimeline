@@ -2,7 +2,7 @@
 // them), in one render pass.
 
 import type { RendererKind } from "../types";
-import type { BarLayerDraw, FrameDraw, MarkLayerDraw, Renderer, RendererOptions, SegmentDraw } from "./renderer";
+import { BAR_RADIUS, type BarLayerDraw, type FrameDraw, type MarkLayerDraw, type Renderer, type RendererOptions, type SegmentDraw } from "./renderer";
 import { SYMBOL_WGSL } from "./symbols";
 
 const MARKS_WGSL = /* wgsl */ `
@@ -66,7 +66,7 @@ ${SYMBOL_WGSL}
 // Bars: the same drawing as WebGL2's BAR_VS / BAR_FS.
 const BARS_WGSL = /* wgsl */ `
 struct U {
-  canvas: vec2f, pad0: vec2f,
+  canvas: vec2f, radius: f32, pad0: f32,
   plot: vec4f,
   offset: f32, scale: f32, laneTop: f32, laneH: f32,
   fill: f32, maxBar: f32, fade: f32, aa: f32,
@@ -132,7 +132,7 @@ fn sdRound(p: vec2f, b: vec2f, r: f32) -> f32 {
   let milestone = (f & 4u) != 0u;
   var d: f32;
   if (milestone) { d = (abs(i.local.x) + abs(i.local.y) - i.half.x) * 0.7071; }
-  else { d = sdRound(i.local, i.half, min(2.5, min(i.half.x, i.half.y))); }
+  else { d = sdRound(i.local, i.half, min(u.radius, min(i.half.x, i.half.y))); }
   let fill = 1.0 - smoothstep(-u.aa, u.aa, d);
   var rgb = i.color.rgb;
   var a = i.color.a;
@@ -423,7 +423,7 @@ export class WebGPURenderer implements Renderer {
     pass.setVertexBuffer(2, this.upload(`${k}:color`, layer.color.data, layer.color.version));
     pass.setVertexBuffer(3, this.upload(`${k}:flags`, layer.flags.data, layer.flags.version));
     const u = new Float32Array(24);
-    u.set([this.cssW, this.cssH, 0, 0, frame.plot.x, frame.plot.y, frame.plot.w, frame.plot.h]);
+    u.set([this.cssW, this.cssH, frame.radius ?? BAR_RADIUS, 0, frame.plot.x, frame.plot.y, frame.plot.w, frame.plot.h]);
     u.set([layer.offset, layer.scale, layer.laneTop, layer.laneHeight], 8);
     u.set([layer.fill, layer.maxBar, layer.fade ? 1 : 0, 0.5 + 0.5 / this.dpr], 12);
     u.set([...frame.background, 1], 16);

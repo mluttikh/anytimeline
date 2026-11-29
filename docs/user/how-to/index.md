@@ -14,8 +14,8 @@ Recipes for a task. They assume you know the basics from the
 - [Arrange the lanes](lanes.md)
 - [Colors, symbols and sizes](encodings.md)
 - [Labels and tooltips](labels.md)
-- [Colors and fonts: themes](themes.md): built-in themes, your own colors and font, for
-  the plot, pages and pictures
+- [Colors and fonts: themes](themes.md): built-in themes, your own colors, font, palettes
+  and bars, for the plot, pages and pictures
 - [Join events into routes](routes.md)
 - [Draw a Gantt chart](gantt.md)
 - [Tell a story with a timeline](story.md): each event's text in a box on a stem

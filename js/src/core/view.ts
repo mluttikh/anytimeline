@@ -16,7 +16,8 @@ import { GLIDE_MS, glidePath, type GlideState, MORPH_MARKS, MORPH_MS } from "./m
 import { buildHelp } from "./help";
 import { type Focus, type Hidden, type Hide, noHide, setDim, setHide, setMarks, type Shown } from "./hiding";
 import { Linked } from "./linked";
-import { applyTheme, isThemeSpec, type ThemeSpec } from "./theme";
+import { BAR_RADIUS } from "./renderers/renderer";
+import { applyTheme, isThemeSpec, sizeOf, type ThemeSpec } from "./theme";
 import { buildLegend, syncLegend } from "./legend";
 import { type FindAsk, Finder, type Match, reveal, revealLane, type StepAsk, stepHeld } from "./find";
 import { buildSummary, type LayerSummary } from "./summary";
@@ -1910,6 +1911,8 @@ export class TimelineView implements DetailView {
       over: v("--atl-over", "#e03131"),
       dark: isDark(bg),
       font: getComputedStyle(this.root).getPropertyValue("--atl-font").trim() || fontFamily,
+      radius: sizeOf(this.themeSpec?.radius, 0, 20) ?? BAR_RADIUS,
+      barHeight: sizeOf(this.themeSpec?.bar_height, 4, 200) ?? 0,
     };
   }
 
