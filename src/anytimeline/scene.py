@@ -442,6 +442,14 @@ def make(
         lows = [a for a, _ in spans] + ([extent[0]] if sequence else [])
         highs = [b for _, b in spans] + ([extent[1]] if sequence else [])
         extent = (min(lows), max(highs))
+    # states take their changes' places only, but the axis runs to an end= given them
+    ends = [
+        float(lay.hi.max())
+        for lay in laid.values()
+        if getattr(lay, "following", None) is not None and len(lay.hi)
+    ]
+    if ends and base is not None:
+        extent = (extent[0], max(extent[1], *ends))
 
     if base is not None:
         if any(k is not None for k in kept):  # the axis of all the rows, hidden or not

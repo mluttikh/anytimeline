@@ -145,7 +145,14 @@ def build(
         chained=True,
         states=[styling.label(v) for v in values.tolist()],
         state_title=state,
-        pattern=pattern_of(table, rows, pattern, patterns),
+        pattern=pattern_of(
+            table,
+            rows,
+            pattern,
+            patterns,
+            status=column if color_is_column else None,
+            palette=palette,
+        ),
     )
 
 
