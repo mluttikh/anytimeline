@@ -3,7 +3,8 @@
 # dependencies (pyproject.toml, uv.lock). CI checks each PR.
 #
 # hatchling stays below 1.30 (pyproject.toml's build-system) until PyPI and twine accept the
-# Metadata-Version 2.5 it writes: decline a PR that raises it before then.
+# Metadata-Version 2.5 it writes (still not on 29 November 2026: hatchling 1.33 and the latest
+# twine). The uv group ignores those versions; remove the rule when twine accepts 2.5.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -29,3 +30,6 @@ updates:
     groups:
       python:
         patterns: ["*"]
+    ignore:
+      - dependency-name: hatchling
+        versions: [">=1.30"]
