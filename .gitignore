@@ -27,3 +27,5 @@ _scratch/
 # user documentation: the built site, and the plot bundle copied in by scripts/build_docs.py
 site/
 docs/user/assets/anytimeline/
+# the gallery's pages and thumbnails, made from docs/gallery/ by scripts/make_gallery.py
+docs/user/gallery/

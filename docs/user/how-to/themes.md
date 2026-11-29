@@ -28,6 +28,31 @@ print(plot._embed_html())
 Every built-in theme keeps text at 4.5:1 or more against the background and the lane bands,
 and marks at 3:1 or more, in light and in dark.
 
+## Every theme
+
+One plot in each built-in theme, light and dark, as `to_svg(theme=...)` draws it:
+
+```python exec="on" html="true"
+import base64
+
+from anytimeline import Theme, Timeline
+from anytimeline.synthetic import service_log
+
+plot = Timeline(title="Requests", height=220)
+plot.events(service_log(80, seed=2), lane="service", color="level")
+cards = []
+for name in ["light", "dark", "minimal", "minimal dark", "print", "high-contrast",
+             "high-contrast dark"]:
+    base, _, scheme = name.partition(" ")
+    theme = Theme(base, scheme=scheme or None)
+    svg = plot.to_svg(width=480, height=240, theme=theme)
+    src = "data:image/svg+xml;base64," + base64.b64encode(svg.encode()).decode()
+    label = f'theme="{base}"' + (" in dark" if scheme else "")
+    cards.append(f'<figure><img src="{src}" alt="{label}"><figcaption><code>{label}</code>'
+                 "</figcaption></figure>")
+print('<div class="atl-themes">' + "".join(cards) + "</div>")
+```
+
 ## Your own theme
 
 [`Theme`][anytimeline.Theme] starts from a built-in theme (`base`) and changes some of it:

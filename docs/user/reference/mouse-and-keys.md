@@ -1,7 +1,7 @@
 # Mouse and keys
 
 Press **?** in a plot to see this list there. Keys work while the plot has focus (after a
-click into it).
+click into it). The [cheat sheet](cheat-sheet.md) has the ones used most on one page.
 
 ## Tools
 
@@ -32,6 +32,7 @@ notebook is running.
 | Double-click on the time axis | zoom to the interval between its two ticks there (08:10 to 08:20); Back undoes it |
 | Click the axis' date (its row of dates) | type a range to go to: `14:00 to 14:30`, `last 2 h`, `Oct 12`, `all` |
 | Hover | the event's details |
+| Click a legend entry | hide its marks; again to show them (Alt + click or double-click: only that category) |
 | Hover a measure's time | both ends' times, and the time between exactly |
 | Click (or right-click) a measure's time | select it, with its menu beside it: its place, back to automatic, its text, remove (a rule's measure: the rule's place and text, remove the rule) |
 | Drag a measure's time | move it at once to another level, place or lane, or into the band above or below the lanes (no menu in the way) |
