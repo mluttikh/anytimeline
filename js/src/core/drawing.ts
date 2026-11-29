@@ -100,6 +100,24 @@ function drawAxisBand(view: TimelineView, ctx: CanvasRenderingContext2D, plot: {
   ctx.restore();
 }
 
+/** The distance between the lines of a wrapped lane name (px). */
+export function nameLineHeight(fs: number): number {
+  return Math.round(fs * 1.25);
+}
+
+/** A lane's name in lines no wider than ``room`` (Lanes.wrap): as many as the lane has room
+ * for, the last ending in "…" when text is left over. */
+export function laneLines(view: TimelineView, ctx: CanvasRenderingContext2D, name: string, room: number): string[] {
+  const lines = Math.max(1, Math.floor((view.laneH - 2) / nameLineHeight(view.fs)));
+  return wrapText(name, room, lines, (s) => ctx.measureText(s).width);
+}
+
+/** Lines of text centered on ``y``, ``lineH`` apart. */
+function fillLines(ctx: CanvasRenderingContext2D, lines: string[], x: number, y: number, lineH: number): void {
+  const top = y - ((lines.length - 1) * lineH) / 2;
+  lines.forEach((line, i) => ctx.fillText(line, x, top + i * lineH));
+}
+
 export function drawLanes(view: TimelineView, ctx: CanvasRenderingContext2D, plot: { x: number; y: number; w: number; h: number }, laneTop: number, l0: number, l1: number): void {
   if (view.spec!.lanes.show_names === false) return;
   const names = view.spec!.lanes.names;
@@ -113,13 +131,17 @@ export function drawLanes(view: TimelineView, ctx: CanvasRenderingContext2D, plo
   ctx.textAlign = "right";
   const tree = view.spec!.lanes.tree;
   const tri = Math.max(3, Math.round(view.fs * 0.32));
+  // Lanes.wrap: long names on as many lines as the lane has room for
+  const wrap = view.spec!.lanes.layout?.wrap === true;
+  const lineH = nameLineHeight(view.fs);
   for (let r = l0; r <= l1; r++) {
     const l = view.laneAt[r];
     const y = laneTop + (r + 0.5) * view.laneH;
     if (!tree || l >= tree.depth.length) {
       ctx.font = view.font(0);
       ctx.textAlign = "right";
-      ctx.fillText(ellipsize(ctx, names[l], plot.x - 12), plot.x - 8, y);
+      if (wrap) fillLines(ctx, laneLines(view, ctx, names[l], plot.x - 12), plot.x - 8, y, lineH);
+      else ctx.fillText(ellipsize(ctx, names[l], plot.x - 12), plot.x - 8, y);
       continue;
     }
     // a tree: names indented by depth, a triangle to fold the lanes under them
@@ -145,6 +167,13 @@ export function drawLanes(view: TimelineView, ctx: CanvasRenderingContext2D, plo
     const header = folding.headerSet(view)?.has(l) ?? false;
     ctx.font = header ? `600 ${view.fs}px ${view.theme.font}` : view.font(0);
     const room = plot.x - 8 - x;
+    if (wrap) {
+      const lines = laneLines(view, ctx, names[l], room);
+      if (lines.length > 1) {
+        fillLines(ctx, lines, x, y, lineH);
+        continue;
+      }
+    }
     let name = ellipsize(ctx, names[l], room);
     if (!view.open[l] && tree.size[l] > 1) {
       // folded: how many lanes it hides, when there is room

@@ -744,8 +744,11 @@ class _Picture:
         min_lane = max(MIN_LANE, ax.js_round(fs * 1.5))
         self.legend = self._legend_rows(fs) if plot.legend else []
         legend_w = self._legend_width(fs)
+        layout = spec["lanes"].get("layout") or {}
         if spec["lanes"].get("show_names") is False:
             gutter = 12.0
+        elif layout.get("width"):  # Lanes.width
+            gutter = float(ax.js_round(max(12, layout["width"])))
         else:
             w = 0.0
             for i, n in enumerate(names[:2000]):
@@ -772,16 +775,25 @@ class _Picture:
         marks = {k: np.frombuffer(v, dtype="<i4") for k, v in plot._marks.items()}
         left, right = self._range(view)
 
+        set_lane = layout.get("height")
+
         def frame(head_h: int, foot_h: int) -> _Frame:
             if height:
                 stage_h = max(120, height - self.top_h - self.legend_bottom_h - self.caption_h)
             else:
-                plot_h = max(min(560, max(80, rows * AUTO_LANE)), rows * min_lane)
+                # a picture shows every lane: at Lanes.height, else as the browser's at most
+                plot_h = (
+                    rows * set_lane
+                    if set_lane
+                    else max(min(560, max(80, rows * AUTO_LANE)), rows * min_lane)
+                )
                 stage_h = axes_h + head_h + foot_h + PAD_BOTTOM + plot_h
             plot_h = max(10, stage_h - axes_h - head_h - foot_h - PAD_BOTTOM)
             lane_h = max(min_lane, plot_h / rows)
             if tree and tree.get("compact"):
                 lane_h = max(min_lane, min(lane_h, ax.js_round(fs * 2.4)))
+            if set_lane:  # Lanes.height: that, whatever the room
+                lane_h = max(6.0, float(set_lane))
             scroll = 0.0
             if top_lane is not None and top_lane in names:
                 scroll = max(0, int(slot[names.index(top_lane)])) * lane_h
@@ -1034,6 +1046,22 @@ class _Picture:
             if x + 4 + text_width(c.label, size) <= px + pw:
                 s.text(c.label, x + 4, y, size, t.muted)
 
+    def _lane_lines(self, name: str, room: float) -> list[str]:
+        """A lane's name in lines no wider than ``room`` (``laneLines``)."""
+        f = self.f
+        lines = max(1, math.floor((f.lane_h - 2) / _name_line_height(f.fs)))
+        return st.wrap_text(name, room, lines, lambda x: text_width(x, f.fs))
+
+    def _name_lines(self, lines: list[str], x: float, y: float, anchor: str) -> None:
+        """Lines of a lane's name centered on ``y`` (``fillLines``)."""
+        f = self.f
+        step = _name_line_height(f.fs)
+        top = y - (len(lines) - 1) * step / 2
+        for i, line in enumerate(lines):
+            self.svg.text(
+                line, x, top + i * step, f.fs, self.theme.text, anchor=anchor, middle=True
+            )
+
     def _lanes(self, l0: int, l1: int) -> None:
         f, t, s = self.f, self.theme, self.svg
         px, py, _, ph = f.plot
@@ -1042,6 +1070,8 @@ class _Picture:
             tree = self.tree
             headers = set(tree.get("header") or []) if tree else set()
             tri = max(3, ax.js_round(f.fs * 0.32))
+            # Lanes.wrap: long names on as many lines as the lane has room for
+            wrap = (lanes.get("layout") or {}).get("wrap") is True
             for r in range(l0, l1 + 1):
                 lane = f.lane_at[r]
                 y = f.lane_top + (r + 0.5) * f.lane_h
@@ -1049,6 +1079,9 @@ class _Picture:
                     continue
                 name = self.names[lane]
                 if not tree or lane >= len(tree["depth"]):
+                    if wrap:
+                        self._name_lines(self._lane_lines(name, px - 12), px - 8, y, "end")
+                        continue
                     s.text(
                         _ellipsize(name, px - 12, f.fs),
                         px - 8,
@@ -1079,6 +1112,11 @@ class _Picture:
                     s.path(d, fill=t.muted)
                 bold = lane in headers
                 room = px - 8 - x
+                if wrap and not bold:
+                    lines = self._lane_lines(name, room)
+                    if len(lines) > 1:
+                        self._name_lines(lines, x, y, "start")
+                        continue
                 shown = _ellipsize(name, room, f.fs, bold)
                 if folded and tree["size"][lane] > 1:
                     more = f" +{ax.fmt_number(tree['size'][lane] - 1)}"
@@ -3592,3 +3630,8 @@ def _local_index(index: np.ndarray | None, g: int, count: int) -> int | None:
     at = index[real]
     j = int(np.searchsorted(at, g))
     return int(real[j]) if j < len(at) and int(at[j]) == g else None
+
+
+def _name_line_height(fs: int) -> int:
+    """The distance between the lines of a wrapped lane name (``nameLineHeight``)."""
+    return ax.js_round(fs * 1.25)
