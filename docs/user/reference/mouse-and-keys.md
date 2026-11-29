@@ -29,6 +29,7 @@ notebook is running.
 | Shift + wheel | scroll the lanes |
 | Hold Space + drag | pan |
 | Drag on the time axis | zoom to that range (with Select: select that range in all lanes) |
+| Double-click on the time axis | zoom to the interval between its two ticks there (08:10 to 08:20); Back undoes it |
 | Hover | the event's details |
 | Hover a measure's time | both ends' times, and the time between exactly |
 | Click (or right-click) a measure's time | select it, with its menu beside it: its place, back to automatic, its text, remove (a rule's measure: the rule's place and text, remove the rule) |

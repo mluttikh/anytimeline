@@ -8,6 +8,7 @@ import * as measure from "./measure";
 import * as overviewStrip from "./overview";
 import { closeCard, openCard } from "./card";
 import { placeCursor } from "./cursor";
+import { axisTicks } from "./rendering";
 import { askText, markOf, type MeasureLabel, type MeasurePlace, type NoteMeasure } from "./notes";
 import type { MenuItem, TimelineView } from "./view";
 
@@ -478,7 +479,16 @@ export function click(view: TimelineView, p: { x: number; y: number }, e: MouseE
     }
     return;
   }
-  if (mode === "axis" || !inPlot) return;
+  if (mode === "axis") {
+    // a double-click between two ticks zooms to them
+    const now = performance.now();
+    if (now - view.lastAxisTap.at < DOUBLE_CLICK_MS && Math.abs(p.x - view.lastAxisTap.x) < 6) {
+      view.lastAxisTap = { at: 0, x: -Infinity };
+      zoomToTicks(view, p.x - plot.x);
+    } else view.lastAxisTap = { at: now, x: p.x };
+    return;
+  }
+  if (!inPlot) return;
   const badge = drawing.badgeAt(view, p);
   if (badge) {
     drawing.zoomToBadge(view, badge);
@@ -541,6 +551,27 @@ export function click(view: TimelineView, p: { x: number; y: number }, e: MouseE
     return;
   }
   view.lastTap = now;
+}
+
+/** The interval between the axis' two ticks around `px` (CSS px in the plot): from the tick
+ * at or before it to the next. Past the first or last tick, a step of the ticks beyond. */
+export function tickInterval(view: TimelineView, px: number): [number, number] | null {
+  const xs = axisTicks(view, view.plot().w).minor.map((t) => t.x);
+  if (xs.length < 2) return null;
+  const at = view.camera.fromPx(px);
+  const k = xs.findIndex((x) => x > at);
+  if (k === 0) return [xs[0] - (xs[1] - xs[0]), xs[0]];
+  if (k < 0) return [xs[xs.length - 1], xs[xs.length - 1] + (xs[xs.length - 1] - xs[xs.length - 2])];
+  return [xs[k - 1], xs[k]];
+}
+
+/** A double-click on the time axis: show the interval between the ticks around it (from
+ * "08:10" to "08:20"); Back undoes it. */
+export function zoomToTicks(view: TimelineView, px: number): void {
+  const range = tickInterval(view, px);
+  if (!range) return;
+  view.pushHistory();
+  view.glide(() => view.camera.fit(range[0], range[1], 0));
 }
 
 export function zoomToBox(view: TimelineView, b: Box): void {
