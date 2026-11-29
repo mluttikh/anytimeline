@@ -28,6 +28,22 @@ export interface TimeSpec {
   origin: number;
   timezone: string;
   extent: [number, number];
+  /** Options of the axis (Timeline.axis); absent: the defaults. */
+  axis?: AxisSpec;
+}
+
+/** The units a tick label's format is chosen by (Axis.format). */
+export type AxisUnit = "year" | "month" | "week" | "day" | "hour" | "minute" | "second";
+
+/** Timeline.axis, as Python sends it. */
+export interface AxisSpec {
+  /** strftime-like labels: one for all ticks, or one per unit (others: the default). */
+  format?: string | Partial<Record<AxisUnit, string>> | null;
+  /** Axis.relative_to as absolute ns (int64 as a decimal string): ticks are "T+…" from it. */
+  anchor_ns?: string | null;
+  week_start?: "monday" | "sunday";
+  /** Lines across the lanes at every tick, at the larger unit's starts, or none. */
+  grid?: "ticks" | "major" | "none";
 }
 
 /** Pairs [light, dark] of the default palette's colors in a layer: on a dark background its

@@ -8,6 +8,7 @@ Recipes for a task. They assume you know the basics from the
 - [Install anytimeline](install.md)
 - [Plot your own tables](tables.md)
 - [Use your time column](time.md): datetimes, time zones, durations, numbers, order only
+- [The time axis](axis.md): tick labels, times from a start (T+5 min), weeks and grid lines
 
 **Drawing events**
 

@@ -2441,3 +2441,53 @@ test("themes: the bars' corner radius and height come from the theme, in every b
     expect(round.equals(square)).toBe(false);
   }
 });
+
+// Timeline.axis (spec.time.axis): labels, a time to count from, the grid
+test("axis: a new axis from Python relabels the ticks and the cursor, and keeps the view", async ({ page }) => {
+  await open(page, "service_time");
+  const box = await stageBox(page);
+  // a view of the reader's own: the middle third
+  await view(page).evaluate((root: any) => {
+    const v = root.__view;
+    const [a, b] = [v.camera.left, v.camera.right];
+    v.camera.fit(a + (b - a) / 3, b - (b - a) / 3, 0);
+    v.requestRender();
+  });
+  await page.waitForTimeout(200);
+  const before = await view(page).evaluate((root: any) => [root.__view.camera.left, root.__view.camera.right]);
+  const setAxis = (axis: unknown) =>
+    page.evaluate((a) => {
+      const m = (window as any).__model;
+      const spec = m.state._spec;
+      m.state._spec = { ...spec, time: { ...spec.time, axis: a } };
+      m.emit("change:_spec");
+    }, axis);
+  const labels = () =>
+    view(page).evaluate(
+      (root: any) =>
+        new Promise<string[]>((done) =>
+          requestAnimationFrame(() => {
+            const v = root.__view;
+            done(v.axis.ticks(v.camera.left, v.camera.right, v.plot().w).minor.map((t: any) => t.label));
+          }),
+        ),
+    );
+  // from the data's first time (what Python sends for relative_to="start")
+  const anchor = await view(page).evaluate((root: any) => String(root.__view.axis.nsOf(root.__view.spec.time.extent[0])));
+  await setAxis({ anchor_ns: anchor, grid: "none" });
+  await page.waitForTimeout(300);
+  const rel = await labels();
+  expect(rel.length).toBeGreaterThan(2);
+  expect(rel.every((l) => l.startsWith("T"))).toBe(true);
+  expect(await view(page).evaluate((root: any) => [root.__view.camera.left, root.__view.camera.right])).toEqual(before);
+  await page.mouse.move(box.x + box.width / 2 + 7, box.y + box.height / 2);
+  await expect(page.locator(".atl-cursor-label")).toHaveText(/^T[+−0]/);
+  await page.locator("#plot").screenshot({ path: "test-results/shots/axis_relative.png" });
+  // a format, and back to the default
+  await setAxis({ format: "%-H.%M" });
+  await page.waitForTimeout(300);
+  expect((await labels()).every((l) => /^\d{1,2}\.\d\d$/.test(l))).toBe(true);
+  await setAxis(undefined);
+  await page.waitForTimeout(300);
+  expect((await labels()).every((l) => /^\d\d:\d\d(:\d\d)?$/.test(l))).toBe(true);
+});

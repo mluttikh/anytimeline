@@ -73,7 +73,7 @@ export function renderFrame(view: TimelineView): void {
   backCtx.strokeStyle = view.theme.grid;
   backCtx.lineWidth = 1;
   backCtx.beginPath();
-  for (const t of ticks.minor) {
+  for (const t of view.axis.gridTicks(ticks)) {
     const x = Math.round(plot.x + view.camera.toPx(t.x)) + 0.5;
     backCtx.moveTo(x, plot.y);
     backCtx.lineTo(x, plot.y + plot.h);
