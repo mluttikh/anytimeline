@@ -8,6 +8,11 @@ All notable changes to anytimeline. The format follows
 
 ### Added
 
+- **Focus on one thing**: point at an event on a route and its route stays while the other
+  routes fade; point at a span and its ancestors and descendants stay; point at a task and
+  the tasks before and after it along `depends=` stay. A click keeps it while the pointer
+  moves on; Escape or a click on empty space lets it go.
+
 - **The card a click leaves**: click a mark and its details stay beside it, every column of
   its row with its times to the last digit, as text to select, with Copy. `href=` on
   events, intervals, spans and states (a column or a template such as

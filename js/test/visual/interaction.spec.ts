@@ -2120,9 +2120,22 @@ test("card: a click leaves a mark's details, which follow it, copy, link, and cl
   await expect(card).toHaveCount(0);
   await page.mouse.click(b.x, b.y);
   await expect(card).toBeVisible();
-  const box = await stageBox(page);
-  const plot = await view(page).evaluate((root: any) => root.__view.plot());
-  await page.mouse.click(box.x + plot.x + plot.w - 3, box.y + plot.y + plot.h - 3);
+  // (a point of the plot with no mark under it and outside the card: after the pan the
+  // marks reach the plot's corners)
+  const empty = await view(page).evaluate((root: any) => {
+    const v = root.__view;
+    const p = v.plot();
+    const stage = root.querySelector(".atl-stage").getBoundingClientRect();
+    const c = root.querySelector(".atl-card").getBoundingClientRect();
+    for (let y = p.y + p.h - 4; y > p.y + 4; y -= 4)
+      for (let x = p.x + p.w - 4; x > p.x + 4; x -= 4) {
+        const inCard = stage.x + x >= c.left - 4 && stage.x + x <= c.right + 4 && stage.y + y >= c.top - 4 && stage.y + y <= c.bottom + 4;
+        if (!inCard && !v.pick(x, y)) return { x: stage.x + x, y: stage.y + y };
+      }
+    return null;
+  });
+  expect(empty).not.toBeNull();
+  await page.mouse.click(empty!.x, empty!.y);
   await expect(card).toHaveCount(0);
   // card=False: clicks leave none
   await page.evaluate(() => {
@@ -2132,4 +2145,101 @@ test("card: a click leaves a mark's details, which follow it, copy, link, and cl
   await page.mouse.click(b.x, b.y);
   await page.waitForTimeout(100);
   await expect(card).toHaveCount(0);
+});
+
+// focus on one thing (linked.ts): per mark of a layer, whether it is dimmed (FLAG_DIM), in
+// the frame after
+const dimmedMarks = (page: Page, layer: number, bars: boolean) =>
+  view(page).evaluate(
+    (root: any, [at, isBar]) =>
+      new Promise<boolean[]>((done) =>
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            const v = root.__view;
+            const out: boolean[] = [];
+            if (isBar) {
+              const b = v.bars[at];
+              for (let i = 0; i < b.data.count; i++) out.push((b.draw.flags.data[4 * i] & 32) !== 0);
+            } else {
+              const l = v.layers[at];
+              for (let i = 0; i < l.data.count; i++) out.push((l.draw.sf.data[4 * i + 1] & 32) !== 0);
+            }
+            done(out);
+          }),
+        ),
+      ),
+    [layer, bars] as [number, boolean],
+  );
+
+test("focus: hovering an event of a route keeps its route and dims the others; a click keeps it", async ({ page }) => {
+  await open(page, "service_sequence");
+  // an event in view on a route (colored by its request, so a route is a color)
+  const info = await view(page).evaluate((root: any) => {
+    const v = root.__view;
+    const l = v.layers[0];
+    const seg = l.data.segments;
+    for (let k = 0; k < l.data.spec.route.count; k++) {
+      const i = seg[2 * k];
+      const p = v.eventPosition(0, i);
+      const plot = v.plot();
+      if (p && p.x > plot.x + 40 && p.x < plot.x + plot.w - 40) return { i, codes: Array.from(l.data.codes as Uint16Array) };
+    }
+    return null;
+  });
+  expect(info).not.toBeNull();
+  const { i, codes } = info!;
+  expect((await dimmedMarks(page, 0, false)).some(Boolean)).toBe(false);
+  const p = await eventAt(page, 0, i);
+  await page.mouse.move(p.x, p.y);
+  const on = await dimmedMarks(page, 0, false);
+  // its request's events stay, every other request's dim
+  expect(on.every((d, k) => d === (codes[k] !== codes[i]))).toBe(true);
+  await page.screenshot({ path: "test-results/shots/focus_route.png" });
+  // the pointer leaves: nothing dims
+  await page.mouse.move(5, 5);
+  expect((await dimmedMarks(page, 0, false)).some(Boolean)).toBe(false);
+  // a click keeps it while the pointer moves on; Escape lets it go
+  await page.mouse.click(p.x, p.y);
+  await page.mouse.move(5, 5);
+  const kept = await dimmedMarks(page, 0, false);
+  expect(kept.every((d, k) => d === (codes[k] !== codes[i]))).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".atl-card")).toHaveCount(0);
+  expect((await dimmedMarks(page, 0, false)).some(Boolean)).toBe(false);
+});
+
+test("focus: hovering a task keeps the tasks before and after it, not those beside", async ({ page }) => {
+  await open(page, "gantt_plan");
+  const p = await barAt(page, 0, 4); // Build backend
+  await page.mouse.move(p.x, p.y);
+  const names = await view(page).evaluate((root: any) => root.__view.bars[0].data.text as string[]);
+  const on = await dimmedMarks(page, 0, true);
+  // before it: Review, Prototype, Design, Requirements; after: Test, Release
+  expect(names.filter((_, k) => on[k]).sort()).toEqual(["Build frontend", "Write docs"]);
+  await page.screenshot({ path: "test-results/shots/focus_gantt.png" });
+});
+
+test("focus: hovering a span keeps its ancestors and descendants", async ({ page }) => {
+  await open(page, "trace_waterfall");
+  const { i, want } = await view(page).evaluate((root: any) => {
+    const d = root.__view.bars[0].data;
+    const up: Uint32Array = d.parents;
+    const n = d.count;
+    // a span with a parent and a child
+    let i = -1;
+    for (let k = 0; k < n && i < 0; k++) if (up[k] < n && Array.from(up).includes(k)) i = k;
+    const want = new Array(n).fill(false);
+    want[i] = true;
+    for (let a = up[i]; a < n; a = up[a]) want[a] = true;
+    const under = (k: number): boolean => k === i || (up[k] < n && under(up[k]));
+    for (let k = 0; k < n; k++) if (under(k)) want[k] = true;
+    return { i, want };
+  });
+  expect(i).toBeGreaterThanOrEqual(0);
+  const p = await barAt(page, 0, i);
+  await page.mouse.move(p.x, p.y);
+  const on = await dimmedMarks(page, 0, true);
+  expect(on.map((d) => !d)).toEqual(want);
+  expect(on.some(Boolean)).toBe(true);
+  await page.screenshot({ path: "test-results/shots/focus_spans.png" });
 });

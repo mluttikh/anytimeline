@@ -100,6 +100,23 @@ def test_spans_spec():
     assert layer["critical"]["count"] == 6
 
 
+def test_spans_send_each_bars_parent():
+    # (hovering a span brings its ancestors and descendants forward, in the browser)
+    from anytimeline.codec import decode
+
+    def parents(plot):
+        ref = plot._spec["layers"][0]["parents"]
+        return decode(ref, plot._buffers[ref["id"]]).tolist()
+
+    none = 0xFFFFFFFF
+    # bars as sent: root, c, b, d, orphan (the orphan's parent is not in the table)
+    assert parents(Timeline().spans(SPANS)) == [none, 0, 0, 2, none]
+    # a flame chart: lanes are depths, bars sorted by depth and start (root, orphan, c, b, d)
+    assert parents(Timeline().spans(SPANS, layout="flame")) == [none, none, 0, 0, 3]
+    plain = Timeline().intervals(SPANS, "start", "end", lane="name")
+    assert "parents" not in plain._spec["layers"][0]
+
+
 def test_spans_events_share_lanes_and_other_lanes_follow():
     plot = Timeline().spans(SPANS)
     plot.events(

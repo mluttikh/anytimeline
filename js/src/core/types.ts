@@ -171,6 +171,8 @@ export interface IntervalsLayerSpec {
   table_rows?: BufferRef;
   /** Pairs of bar indices: an arrow from the end of the first to the start of the second. */
   links: { pairs: BufferRef; count: number } | null;
+  /** A tree of bars (parent=), sent whole: each bar's parent (0xFFFFFFFF: a root). */
+  parents?: BufferRef | null;
   unit_ns: number;
   /** Write each bar's duration right of it. */
   durations?: boolean;
