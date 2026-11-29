@@ -2120,9 +2120,22 @@ test("card: a click leaves a mark's details, which follow it, copy, link, and cl
   await expect(card).toHaveCount(0);
   await page.mouse.click(b.x, b.y);
   await expect(card).toBeVisible();
-  const box = await stageBox(page);
-  const plot = await view(page).evaluate((root: any) => root.__view.plot());
-  await page.mouse.click(box.x + plot.x + plot.w - 3, box.y + plot.y + plot.h - 3);
+  // (a point of the plot with no mark under it and outside the card: after the pan the
+  // marks reach the plot's corners)
+  const empty = await view(page).evaluate((root: any) => {
+    const v = root.__view;
+    const p = v.plot();
+    const stage = root.querySelector(".atl-stage").getBoundingClientRect();
+    const c = root.querySelector(".atl-card").getBoundingClientRect();
+    for (let y = p.y + p.h - 4; y > p.y + 4; y -= 4)
+      for (let x = p.x + p.w - 4; x > p.x + 4; x -= 4) {
+        const inCard = stage.x + x >= c.left - 4 && stage.x + x <= c.right + 4 && stage.y + y >= c.top - 4 && stage.y + y <= c.bottom + 4;
+        if (!inCard && !v.pick(x, y)) return { x: stage.x + x, y: stage.y + y };
+      }
+    return null;
+  });
+  expect(empty).not.toBeNull();
+  await page.mouse.click(empty!.x, empty!.y);
   await expect(card).toHaveCount(0);
   // card=False: clicks leave none
   await page.evaluate(() => {
