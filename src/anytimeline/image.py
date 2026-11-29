@@ -179,12 +179,21 @@ def ink_for(under: Sequence[Sequence[float]]) -> str:
 
 
 def beside_milestone(
-    text: str, x: float, gap: float, left: float, right: float, size: float
+    text: str,
+    x: float,
+    gap: float,
+    left: float,
+    right: float,
+    size: float,
+    left_first: bool = False,
 ) -> tuple[str, float] | None:
     """Where a milestone's text goes: right of the diamond, or left of it when it would
-    cross the plot's right edge; cut on the side with more room when it fits on neither
-    (``besideMilestone``). None: not even a cut fits."""
+    cross the plot's right edge (``left_first``: left of it, else right); cut on the side
+    with more room when it fits on neither (``besideMilestone``). None: not even a cut
+    fits."""
     w = text_width(text, size)
+    if left_first and x - gap - w >= left:
+        return text, x - gap - w
     if x + gap + w <= right:
         return text, x + gap
     if x - gap - w >= left:
@@ -196,6 +205,97 @@ def beside_milestone(
     if room_right >= room_left:
         return shown, x + gap
     return shown, x - gap - text_width(shown, size)
+
+
+TEXT_GAP = 5  # how far text beside a bar keeps from it (px)
+
+
+@dataclass
+class TextBar:
+    """A bar as its text's place reads it (``TextBar``): its ends and middle, its height,
+    the free height above it, and where the bars before and after it in its sub-row end and
+    start (-inf, inf: none)."""
+
+    x0: float
+    x1: float
+    cy: float
+    h: float
+    above: float = 0.0
+    prev: float = -math.inf
+    next: float = math.inf
+
+
+@dataclass
+class PlacedText:
+    """A text placed: where it starts (x), its middle (y), and whether it is in the bar."""
+
+    text: str
+    x: float
+    y: float
+    inside: bool
+
+
+def neighbors(bars: Sequence[TextBar]) -> None:
+    """Bars of one sub-row, by start: each one's ``prev`` and ``next`` (``neighbors``)."""
+    for k, b in enumerate(bars):
+        for m in range(k + 1, len(bars)):
+            if bars[m].x0 >= b.x1 - 0.5:
+                b.next = bars[m].x0
+                break
+        for m in range(k):
+            if bars[m].x1 <= b.x0 + 0.5:
+                b.prev = max(b.prev, bars[m].x1)
+
+
+def place_bar_text(
+    text: str,
+    at: str,
+    b: TextBar,
+    left: float,
+    right: float,
+    size: float,
+    width: Callable[[str], float],
+    cut: Callable[[str, float], str],
+) -> PlacedText | None:
+    """Where a bar's text goes, as label= says (``placeBarText``): in the bar, beside it, over
+    it, or "auto"; a place without room gives way to "inside"; None: not even that."""
+
+    def inside(whole: bool = False) -> PlacedText | None:
+        x = max(b.x0, left) + 4
+        room = min(b.x1, right) - 4 - x
+        if room < 16 or b.h < 9:
+            return None
+        t = (text if width(text) <= room else "") if whole else cut(text, room)
+        return PlacedText(t, x, b.cy, True) if t else None
+
+    def after(whole: bool) -> PlacedText | None:
+        x = b.x1 + TEXT_GAP
+        if x < left:
+            return None
+        room = min(right, b.next - TEXT_GAP) - x
+        t = (text if width(text) <= room else "") if whole else cut(text, room)
+        return PlacedText(t, x, b.cy, False) if t else None
+
+    def before() -> PlacedText | None:
+        end = b.x0 - TEXT_GAP
+        if end > right:
+            return None
+        t = cut(text, end - max(left, b.prev + TEXT_GAP))
+        return PlacedText(t, end - width(t), b.cy, False) if t else None
+
+    if at == "right":
+        return after(False) or inside()
+    if at == "left":
+        return before() or inside()
+    if at == "above":
+        if b.above < size + 2:
+            return inside()
+        x = max(b.x0, left) + 1
+        t = cut(text, min(right, b.next - TEXT_GAP) - x)
+        return PlacedText(t, x, b.cy - b.h / 2 - (size + 2) / 2, False) if t else inside()
+    if at == "auto":
+        return inside(True) or after(True) or inside()
+    return inside()
 
 
 # ---------------------------------------------------------------------- SVG
@@ -2191,13 +2291,44 @@ class _Picture:
         )
 
     def _bar_labels(self, b: dict[str, Any]) -> None:
-        """Text in bars where it fits, milestones' beside them, durations right of the bars
-        (``BarLayer.drawLabels``)."""
+        """Each bar's text where label= puts it, milestones' beside them, durations right of
+        the bars (``BarLayer.drawLabels``)."""
         f, t = self.f, self.theme
         px, py, pw, ph = f.plot
         size = f.font(-1)
         text = b["text"]
         vis = b.get("vis", np.zeros(0, dtype=np.int64)).tolist()
+        at = b["spec"].get("text_at") or "inside"
+
+        def width(s: str) -> float:
+            return text_width(s, size)
+
+        def cut(s: str, room: float) -> str:
+            return _fit(s, room, size)
+
+        placed: dict[int, PlacedText] = {}
+        if text:
+            around = None if at == "inside" else self._text_bars(b, vis)
+            for i in vis:
+                label = text[i]
+                if not label:
+                    continue
+                x0, x1, cy, h, milestone = self._box(b, i)
+                if not py <= cy <= py + ph:
+                    continue
+                if milestone:
+                    if not px <= x0 <= px + pw:
+                        continue
+                    beside = beside_milestone(
+                        label, x0, h * 0.62 + 4, px, px + pw, size, at == "left"
+                    )
+                    if beside:
+                        placed[i] = PlacedText(beside[0], beside[1], cy, False)
+                    continue
+                tb = around[i] if around is not None else TextBar(x0, x1, cy, h)
+                got = place_bar_text(label, at, tb, px, px + pw, size, width, cut)
+                if got:
+                    placed[i] = got
         if b["spec"].get("durations"):
             for i in vis:
                 if b["kind"][i] in (KIND_OPEN, KIND_MERGED):
@@ -2207,6 +2338,13 @@ class _Picture:
                     continue
                 label = self.time_axis.format_span(b["end"][i] - b["start"][i])
                 w = text_width(label, size)
+                p = placed.get(i)
+                if p and not p.inside and p.y == cy and p.x > x1:
+                    # after the text right of the bar, when that leaves room
+                    x = p.x + width(p.text) + 6
+                    if x + w <= px + pw:
+                        self.svg.text(label, x, cy, size, t.muted, middle=True)
+                    continue
                 reach = h * 0.62 if milestone else 0
                 x = (x0 if milestone else x1) + reach + 5
                 if x + w > px + pw:
@@ -2219,30 +2357,31 @@ class _Picture:
                     self.svg.text(label, right - w, cy, size, ink, middle=True)
                     continue
                 self.svg.text(label, x, cy, size, t.muted, middle=True)
-        if not text:
-            return
+        for i, p in placed.items():
+            if p.inside:
+                x0, x1, *_ = self._box(b, i)
+                ink = self._ink_on(b, i, x0, x1, p.x, p.x + width(p.text))
+                self.svg.text(p.text, p.x, p.y, size, ink, middle=True)
+            else:  # beside or above the bar: the plot's text color, with a halo
+                self.svg.text(p.text, p.x, p.y, size, t.text, middle=True, halo=t.bg)
+
+    def _text_bars(self, b: dict[str, Any], vis: list[int]) -> dict[int, TextBar]:
+        """The bars in view as place_bar_text reads them (``BarLayer.textBars``)."""
+        f = self.f
+        out: dict[int, TextBar] = {}
+        rows: dict[tuple[int, float], list[int]] = {}
         for i in vis:
-            label = text[i]
-            if not label:
-                continue
-            x0, x1, cy, h, milestone = self._box(b, i)
-            if not py <= cy <= py + ph:
-                continue
-            if milestone:
-                if not px <= x0 <= px + pw:
-                    continue
-                placed = beside_milestone(label, x0, h * 0.62 + 4, px, px + pw, size)
-                if placed:
-                    self.svg.text(placed[0], placed[1], cy, size, t.text, middle=True, halo=t.bg)
-                continue
-            left = max(x0, px) + 4
-            room = min(x1, px + pw) - 4 - left
-            if room < 16 or h < 9:
-                continue
-            fitted = _fit(label, room, size)
-            if fitted:
-                ink = self._ink_on(b, i, x0, x1, left, left + text_width(fitted, size))
-                self.svg.text(fitted, left, cy, size, ink, middle=True)
+            r = int(f.slot[b["lane"][i]])
+            x0, x1, cy, h, _ = self._box(b, i)
+            pitch = float(f.row_h(r)) * b["spec"]["height"] / max(1, b["rows"][i])
+            first = b["row"][i] < 0.5
+            above = cy - h / 2 - (f.lane_top + float(f.row_top(r))) if first else pitch - h
+            out[i] = TextBar(x0, x1, cy, h, above)
+            rows.setdefault((r, float(b["row"][i])), []).append(i)
+        for members in rows.values():
+            members.sort(key=lambda i: out[i].x0)
+            neighbors([out[i] for i in members])
+        return out
 
     def _ink_on(
         self, b: dict[str, Any], i: int, x0: float, x1: float, start: float, end: float

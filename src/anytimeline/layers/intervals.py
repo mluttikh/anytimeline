@@ -22,9 +22,10 @@ from anytimeline import tree as trees
 from anytimeline.codec import Encoded, encode, encode_strings
 from anytimeline.layers.common import lexsort, numbers, texts
 from anytimeline.timebase import UNITS, TimeBase, Times, times
-from anytimeline.types import BarOverlap
+from anytimeline.types import BarLabel, BarOverlap
 
 OVERLAPS = get_args(BarOverlap)
+TEXT_PLACES = get_args(BarLabel)
 
 KIND_MILESTONE = 1
 KIND_OPEN = 2
@@ -57,6 +58,7 @@ class IntervalsRecord:
     expand: trees.Expand = "auto"
     critical: bool = False
     durations: bool = False
+    text_at: BarLabel = "inside"  # label=: where a bar's text goes
     fade_open: bool = True  # an open bar fades out at its end (states: it does not)
     chained: bool = False  # states: each bar ends where its lane's next one starts
     states: list[str] | None = None  # states: each bar's state, as text (for the tooltip)
@@ -102,6 +104,7 @@ def build(
     critical_path: bool = False,
     durations: bool = False,
     flame: bool = False,
+    text_at: BarLabel = "inside",
 ) -> IntervalsRecord:
     """Read an intervals layer from a table (``flame``: with ``parent``, a lane per depth of
     the tree, not per bar)."""
@@ -117,6 +120,8 @@ def build(
         raise ValueError("pass end= (a column of times) or duration= (a column of durations)")
     if overlap not in OVERLAPS:
         raise ValueError(f"overlap must be one of {OVERLAPS}, got {overlap!r}")
+    if text_at not in TEXT_PLACES:
+        raise ValueError(f"label must be one of {TEXT_PLACES}, got {text_at!r}")
     if not 0 < height <= 1:
         raise ValueError(f"height is a fraction of the lane, above 0 and at most 1; got {height}")
     table = tables.frame(data)
@@ -249,6 +254,7 @@ def build(
         expand=expand,
         critical=critical_path,
         durations=durations,
+        text_at=text_at,
     )
 
 
@@ -575,6 +581,7 @@ def encode_bars(
         else None,
         "unit_ns": unit_ns,
         "durations": rec.durations,
+        "text_at": rec.text_at,
         "fade_open": rec.fade_open,
         "states": {
             "values": put(encode_strings(_pick_list(b.states, mine, real, g.longest, merged_at))),

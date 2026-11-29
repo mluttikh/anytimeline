@@ -31,6 +31,31 @@ print(plot._embed_html())
 `overlap="overlay"` draws them on top of each other instead; `height=` sets the bars' height
 as a fraction of the lane (default 0.7).
 
+## Where a bar's text goes
+
+`text=` writes a column, or a template such as `"{product}"`, in each bar where it fits;
+a long text is cut with "…", and a bar too short for even that shows none. `label=` puts it
+elsewhere:
+
+```python exec="on" source="above" session="intervals" html="true"
+plot = Timeline(title="Text beside the bars that are too short for it", height=380)
+plot.intervals(jobs, end=None, duration="minutes", duration_unit="min", lane="machine",
+               color="product", text="product {product}", label="auto")
+plot.zoom_to(np.datetime64("2026-10-12T06:00"), np.datetime64("2026-10-13T00:00"))
+print(plot._embed_html())
+```
+
+- `"inside"` (the default): in the bar, cut to fit.
+- `"right"` or `"left"`: beside the bar, up to the next bar of its row or the plot's edge.
+- `"above"`: over the bar, where its lane has room above it (lower bars, `height=0.5`, or a
+  taller lane: [`Lanes`](lanes.md)).
+- `"auto"`: in the bar when the whole text fits, else right of it when it fits there whole,
+  else in the bar cut.
+
+A place without room gives way to the bar itself. A milestone's text goes beside the
+diamond (with `"left"`, on its left). With `durations=True`, a bar's duration follows the
+text written right of it.
+
 ## Start and end, or duration
 
 - `start=` and `end=`: two columns of times of the same kind.

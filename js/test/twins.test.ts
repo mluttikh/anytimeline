@@ -18,7 +18,7 @@ import { fillMeasure, formatNumber } from "../src/core/fields";
 import { type MeasureGeom, type MeasureLabel, placeMeasures } from "../src/core/notes";
 import { BIN_FILL, BIN_PX, barsLevel, eventsLevel, MERGE_PX, valuesLevel } from "../src/core/levels";
 import { SYMBOLS } from "../src/core/scene";
-import { inkFor, progressTint } from "../src/core/bars";
+import { type BarLabel, inkFor, MIN_CUT, neighbors, placeBarText, progressTint, type TextBar } from "../src/core/bars";
 import { bands } from "../src/core/common";
 import { clusterHidden, levelOffset, levelsFor, placeStems, type StemItem, wrapText } from "../src/core/stems";
 import { fmtNumber, formatDuration, niceStep, TimeAxis } from "../src/core/time";
@@ -353,8 +353,42 @@ function inkAnswers(): [number[][], string][] {
   return out;
 }
 
+/** Bars' text (label=): random bars of a sub-row, their neighbors, and each place their
+ * text takes, with text 7 px a letter. */
+function barTextAnswers() {
+  let seed = 11;
+  const rand = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const width = (t: string) => t.length * 7;
+  const cut = (t: string, room: number) => {
+    if (width(t) <= room) return t;
+    let n = t.length;
+    while (n > 0 && width(t.slice(0, n) + "…") > room) n--;
+    return n >= MIN_CUT ? t.slice(0, n) + "…" : "";
+  };
+  const words = ["build", "deploy to production", "QA", "review the release notes", "x"];
+  const out = [];
+  for (let k = 0; k < 12; k++) {
+    const bars: TextBar[] = [];
+    let x = -60 + rand() * 80;
+    for (let i = 0; i < 6; i++) {
+      const x0 = x + rand() * 60;
+      const x1 = x0 + 4 + rand() * (rand() < 0.5 ? 40 : 220);
+      bars.push({ x0, x1, cy: 50, h: 8 + Math.round(rand() * 14), above: Math.round(rand() * 30), prev: -Infinity, next: Infinity });
+      x = rand() < 0.2 ? x0 + 10 : x1; // now and then one that overlaps (overlay)
+    }
+    bars.sort((a, b) => a.x0 - b.x0);
+    neighbors(bars);
+    const placed = bars.map((b, i) =>
+      (["inside", "left", "right", "above", "auto"] as BarLabel[]).map((at) => placeBarText(words[(i + k) % words.length], at, b, 0, 700, 11, width, cut)),
+    );
+    out.push({ bars, placed });
+  }
+  return out;
+}
+
 function answers() {
   return {
+    bar_text: barTextAnswers(),
     inks: inkAnswers(),
     bands: [8, 11, 12, 13, 16, 24].flatMap((fs) =>
       [["T", "", ""], ["", "S", ""], ["", "", "C"], ["T", "S", "C"]].map(([t, s, c]) => [[fs, t, s, c], bands(fs, t, s, c)]),
