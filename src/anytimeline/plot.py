@@ -70,6 +70,7 @@ from anytimeline.themes import Theme, ThemeName, theme_of
 from anytimeline.timebase import UNITS, TimeBase
 from anytimeline.types import (
     Align,
+    BarLabel,
     BarOverlap,
     Clim,
     Display,
@@ -820,6 +821,7 @@ class Timeline:
         palette: PaletteName | Mapping[Any, str] | Sequence[str] | None = None,
         opacity: float = 1.0,
         text: str | None = None,
+        label: BarLabel = "inside",
         tooltip: str | Sequence[str] | None = None,
         href: str | None = None,
         progress: str | None = None,
@@ -869,6 +871,10 @@ class Timeline:
             opacity: 0 to 1.
             text: A column, or a template such as ``"{task}"``, written in each bar where it
                 fits (milestones: next to the diamond).
+            label: Where each bar's text goes: ``"inside"`` (cut with … when long),
+                ``"left"`` or ``"right"`` of the bar, ``"above"`` it (where the lane has room
+                over the bar), or ``"auto"``: inside when it fits whole, else right of the bar
+                when there is room before the next one. Milestones' text goes beside them.
             tooltip: Columns shown when hovering a bar, or
                 a template of them such as ``"{request} · {bytes:,} B\\n{user}"``
                 (Python's format fields; a line break starts a line). Its text (or lane),
@@ -909,6 +915,7 @@ class Timeline:
         **options: Any,
     ) -> Self:
         """intervals(), and spans() with ``flame``: a lane per depth of the tree."""
+        options["text_at"] = options.pop("label", "inside")  # (iv.build's label: the lanes')
         tooltip, template = tooltips.split(tooltip)
         data = tables.read_once(data, lane, parent, tooltip, group, href, *options.values())
         options["palette"] = self._palette(options.get("palette"))
@@ -1102,6 +1109,7 @@ class Timeline:
         palette: PaletteName | Mapping[Any, str] | Sequence[str] | None = None,
         opacity: float = 1.0,
         text: str | None = None,
+        label: BarLabel = "inside",
         tooltip: str | Sequence[str] | None = None,
         href: str | None = None,
         expand: Expand = "auto",
@@ -1148,6 +1156,10 @@ class Timeline:
                 value → color.
             opacity: 0 to 1.
             text: Written in each bar where it fits (a column or a template).
+            label: Where each bar's text goes: ``"inside"`` (cut with … when long),
+                ``"left"`` or ``"right"`` of the bar, ``"above"`` it (where the lane has room
+                over the bar), or ``"auto"``: inside when it fits whole, else right of the bar
+                when there is room before the next one. Milestones' text goes beside them.
             tooltip: Columns shown when hovering a span, or a template of them such as
                 ``"{name} ({status})"`` (Python's format fields).
             href: A column of links, or a template of one such as
@@ -1191,6 +1203,7 @@ class Timeline:
             palette=palette,
             opacity=opacity,
             text=text,
+            label=label,
             tooltip=tooltip,
             href=href,
             progress=None,

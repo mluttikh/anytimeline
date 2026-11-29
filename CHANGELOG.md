@@ -54,6 +54,11 @@ All notable changes to anytimeline. The format follows
   Its marks spread over the room, its bars, values, stems and measures use it, in the
   plot, pages and pictures alike.
 
+- **Where a bar's text goes**: `intervals(..., label=)` (and `spans()`, `gantt()`) puts
+  `text=` in the bar (`"inside"`, as before), `"left"` or `"right"` of it, `"above"` it,
+  or `"auto"`: in the bar when it fits whole, else beside it when there is room before the
+  next bar. In the plot, pages and pictures alike.
+
 ### Fixed
 
 - A saved page (`save_html`) no longer scrolls by a few pixels: the plot fills the window

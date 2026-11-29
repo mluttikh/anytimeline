@@ -217,6 +217,8 @@ export interface IntervalsLayerSpec {
   unit_ns: number;
   /** Write each bar's duration right of it. */
   durations?: boolean;
+  /** Where each bar's text goes (label=); "inside" when not given. */
+  text_at?: "inside" | "left" | "right" | "above" | "auto";
   /** False: an open bar (no end) does not fade out (states: the lane is still in it). */
   fade_open?: boolean;
   /** States layers (Python: Timeline.states): each bar's state, and the state column's name.

@@ -18,6 +18,7 @@ from typing import Literal
 
 __all__ = [
     "Align",
+    "BarLabel",
     "BarOverlap",
     "Clim",
     "Display",
@@ -77,6 +78,10 @@ of events, or as they first appear in the table."""
 EventOverlap = Literal["dodge", "overlay"]
 """Events that would overlap: spread over the lane's height, or drawn on top of each
 other."""
+BarLabel = Literal["inside", "left", "right", "above", "auto"]
+"""Where a bar's text goes: in it (cut with … when long), left or right of it, above it, or
+``"auto"``: in it when it fits whole, else right of it when there is room before the next
+bar."""
 BarOverlap = Literal["pack", "overlay"]
 """Bars of a lane that overlap in time: stacked in sub-rows, or drawn on top of each
 other."""
