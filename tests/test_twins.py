@@ -21,7 +21,7 @@ TWINS = json.loads((ROOT / "tests" / "fixtures" / "twins.json").read_text(encodi
 
 
 def _num(v: object) -> float:
-    return {"Infinity": math.inf, "-Infinity": -math.inf}.get(v, v)  # ty: ignore[invalid-return-type]
+    return {"Infinity": math.inf, "-Infinity": -math.inf}.get(v, v)  # ty: ignore[invalid-explicit-return]
 
 
 def test_the_constants_are_the_browsers() -> None:

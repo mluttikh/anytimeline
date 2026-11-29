@@ -49,7 +49,7 @@ def selection(plot: Timeline) -> Callable[[], dict[str, list[int]]]:
     def changed(change: dict[str, Any]) -> None:
         set_(dict(change["new"]))
 
-    changed._marimo = True  # ty: ignore[unresolved-attribute]
+    changed._marimo = True  # ty: ignore[missing-attribute]
     plot._watch("selection", changed)
     return get
 
@@ -133,6 +133,6 @@ def _state(plot: Timeline, kind: str, first: Any) -> Callable[[], Any]:
     def changed(value: Any) -> None:
         set_(value)
 
-    changed._marimo = True  # ty: ignore[unresolved-attribute]
+    changed._marimo = True  # ty: ignore[missing-attribute]
     plot._register(kind, changed, remove=False)
     return get

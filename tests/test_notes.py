@@ -273,7 +273,7 @@ def test_measures_made_moved_and_removed_in_the_plot() -> None:
     assert len(p.notes) == 1
     # an end that is no mark's is left as it was, and the plot says why
     sent: list[dict] = []
-    w.send = lambda content, buffers=None: sent.append(content)  # ty: ignore[invalid-assignment]
+    w.send = lambda content, buffers=None: sent.append(content)
     gone = {"type": "note_end", "id": 0, "end": "a", "to": {"layer": "x", "index": 0}}
     w._on_msg(w, gone, [])
     assert sent[-1]["type"] == "notice"
@@ -303,7 +303,7 @@ def test_measures_moved_and_edited_in_the_plot() -> None:
     # no note there: nothing changes; a place that is none is refused
     w._on_msg(w, {"type": "note_change", "id": 1, "at": "top"}, [])
     sent: list[dict] = []
-    w.send = lambda content, buffers=None: sent.append(content)  # ty: ignore[invalid-assignment]
+    w.send = lambda content, buffers=None: sent.append(content)
     w._on_msg(w, {"type": "note_change", "id": 0, "at": "left"}, [])
     assert "at must be one of" in sent[-1]["text"]
     assert q.notes[0] == Measure(atl.start(0, "cpu"), atl.end(3, "cpu"), at=atl.value(55.5, "cpu"))
@@ -848,7 +848,7 @@ def test_measures_in_the_plot_of_data_with_an_order_only() -> None:
     p = Timeline().events(steps, time=None, order="step", lane="actor", text="what")
     w = p.widget
     sent: list[dict] = []
-    w.send = lambda content, buffers=None: sent.append(content)  # ty: ignore[invalid-assignment]
+    w.send = lambda content, buffers=None: sent.append(content)
     # between two marks: kept, as a measure made in Python is (it was dropped)
     a = {"layer": "events", "index": 0, "side": "start"}
     b = {"layer": "events", "index": 2, "side": "start"}
