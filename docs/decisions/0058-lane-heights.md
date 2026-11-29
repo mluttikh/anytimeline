@@ -1,12 +1,13 @@
 # 0058: Lanes of their own heights
 
-- Status: **in progress**, 29 November 2026. R17 of the experience report (stage 3), the
+- Status: **accepted**, 29 November 2026. R17 of the experience report (stage 3), the
   last part of [0056](0056-lanes.md): `Lanes(heights={"db": 2})`, "lane heights by name
   or weight; today lanes share the height equally, and a values lane often deserves more
   than an events lane".
 - Stage 1 (#68): the row geometry, no change in what is drawn.
-- Stage 2 (branch `lane-heights-render`): the browser draws lanes of their own heights
-  from the spec (`lanes.layout.heights`); nothing in Python sends it yet.
+- Stage 2 (#70): the browser draws lanes of their own heights from the spec
+  (`lanes.layout.heights`).
+- Stage 3 (branch `lane-heights`): `Lanes(heights=...)`, the pictures, twin cases, docs.
 
 ## Why in stages
 
@@ -51,3 +52,22 @@ leave a diff too big to review and a bug hard to find.
 - **Tested** in the browser: per renderer, the bars and marks of uneven lanes have ink
   where the view says they are (a row table ignored by a renderer fails it); hover and
   `rowAt` find the mark in a tall lane and below it.
+
+## Stage 3: what was settled
+
+- **By name, as a weight.** `Lanes(heights={"db": 3})`: a lane's value (as the lane
+  column has it) and its weight, from 0.1 to 100; every lane of that name takes it, in
+  each group. Weights rather than pixels: they keep their meaning in a plot of any
+  height, and with `Lanes(height=)` a lane is simply weight × height.
+- **Names no lane has are left out**, not an error: layers come one at a time, and the
+  lane a weight is for may come with a later one. (A label's columns, by contrast, are
+  checked: they belong to the layers already there.) A typo shows as a lane of the usual
+  height.
+- **A change is the layout only.** A new `heights` on a showing plot sends the layout
+  again, as `height` and `wrap` do; the layers are not made again.
+- **Pictures** read the same spec: `_Frame` keeps the rows' tops in units (`unit_top`),
+  its row helpers take a row or an array of rows, and every size reads its own row as in
+  the browser. A picture shows every lane: its height is the lanes' units × the unit
+  (rounded up to a whole pixel).
+- **Twins**: the measures' placement gets cases of rows of other heights (`rowHeights` in
+  the frame), placed by the browser and checked in Python.

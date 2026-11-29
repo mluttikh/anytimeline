@@ -155,9 +155,13 @@ def test_measures(case: dict) -> None:
     f = case["frame"]
     plot = (f["plot"]["x"], f["plot"]["y"], f["plot"]["w"], f["plot"]["h"])
     geoms = [{**g, "value_y": g["valueY"]} for g in case["geoms"]]
+    rows = f.get("rowHeights")  # lanes of their own heights
+    tops = [sum(rows[:r]) for r in range(len(rows))] if rows else []
     laid, head, foot = image.place_measures(
-        geoms, f["fs"], plot, f["laneTop"], f["laneH"], f["headTop"], f["footTop"]
-    )
+        geoms, f["fs"], plot, f["laneTop"], f["laneH"], f["headTop"], f["footTop"],
+        row_top=(lambda r: tops[r]) if rows else None,
+        row_h=(lambda r: rows[r]) if rows else None,
+    )  # fmt: skip
     assert (head, foot) == (case["head"], case["foot"])
     got = [[d["place"][0], d["k"], d["y"], d["lx"], d["ly"]] for d in laid]
     for g, w in zip(got, case["laid"], strict=True):

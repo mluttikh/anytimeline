@@ -284,6 +284,23 @@ function measureAnswers() {
     const { laid, head, foot } = placeMeasures(geoms, frame);
     out.push({ geoms, frame, head, foot, laid: laid.map((d) => [d.place.split(" ")[0], d.k, d.y, d.lx, d.ly]) });
   }
+  // lanes of their own heights (Lanes.heights): each row's levels, and its top and height
+  for (const rowHeights of [[30, 90, 30, 15], [64, 32, 128, 64]]) {
+    const geoms: MeasureGeom[] = [];
+    for (let i = 0; i < 24; i++) {
+      const ua = Math.round(rand() * 100);
+      const ub = ua + 4 + Math.round(rand() * 30);
+      const at = pick(places.filter((p) => p !== "value"));
+      const row = rand() < 0.1 ? null : Math.floor(rand() * 4);
+      const text = "x".repeat(1 + Math.floor(rand() * 10));
+      geoms.push({ xa: 120 + ua * 3, xb: 120 + ub * 3, ua, ub, rows: [row, row], ys: [null, null], row, at, valueY: null, level: null, nudge: 0, text, tw: text.length * 7 + 8, label: pick(labels) });
+    }
+    const tops = rowHeights.map((_, r) => rowHeights.slice(0, r).reduce((a, b) => a + b, 0));
+    const total = rowHeights.reduce((a, b) => a + b, 0);
+    const frame = { fs: 12, plot: { x: 120, y: 66, w: 600, h: total }, laneTop: 66, laneH: rowHeights[0], headTop: 44, footTop: 66 + total, rowHeights };
+    const { laid, head, foot } = placeMeasures(geoms, { ...frame, rowTop: (r) => tops[r], rowH: (r) => rowHeights[r] });
+    out.push({ geoms, frame, head, foot, laid: laid.map((d) => [d.place.split(" ")[0], d.k, d.y, d.lx, d.ly]) });
+  }
   return out;
 }
 

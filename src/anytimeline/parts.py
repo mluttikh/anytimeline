@@ -141,6 +141,7 @@ class Lanes:
     atl.Timeline(lanes=atl.Lanes(height=28))  # every lane 28 px; more lanes scroll
     atl.Timeline(lanes=atl.Lanes(width=140, wrap=True))  # names in 140 px, on two lines
     atl.Timeline(lanes=atl.Lanes(label="{service}\n{region}"))  # names from columns
+    atl.Timeline(lanes=atl.Lanes(heights={"db": 3}))  # the db lane three times as high
     ```
 
     Args:
@@ -157,12 +158,19 @@ class Lanes:
             starts a new line, when the lane has room). ``{name:format}`` formats a value
             as Python does. Tooltips, find and the lane menu write it on one line. None:
             the lane's value.
+        heights: Lanes of their own heights: a weight by lane (its value, as the lane
+            column has it; every lane of that name, in each group), 1 for the others. The
+            plot's height is shared out by the weights, so ``{"db": 3}`` makes db three
+            times as high as each other lane; with ``height=``, a lane is its weight ×
+            ``height`` pixels. Names no lane has are left out (a later layer may bring
+            them). None: every lane the same height.
     """
 
     height: float | None = None
     width: float | None = None
     wrap: bool = False
     label: str | None = None
+    heights: Mapping[Any, float] | None = field(default=None, hash=False)
 
     def __post_init__(self) -> None:
         for name in ("height", "width"):
@@ -176,6 +184,22 @@ class Lanes:
                 raise ValueError(f"Lanes' {name} is at least {low} px, got {v!r}")
         if not isinstance(self.wrap, bool):
             raise TypeError(f"Lanes' wrap is True or False, got {self.wrap!r}")
+        if self.heights is not None:
+            if not isinstance(self.heights, Mapping):
+                raise TypeError(
+                    f"Lanes' heights are a weight by lane name, such as {{'db': 2}}; "
+                    f"got {self.heights!r}"
+                )
+            weights: dict[str, float] = {}
+            for name, w in self.heights.items():
+                if isinstance(w, bool) or not isinstance(w, (int, float)) or not math.isfinite(w):
+                    raise TypeError(f"Lanes' height of {name!r} is a number (a weight), got {w!r}")
+                if not 0.1 <= w <= 100:
+                    raise ValueError(
+                        f"Lanes' height of {name!r} is a weight from 0.1 to 100, got {w!r}"
+                    )
+                weights[str(name)] = float(w)
+            object.__setattr__(self, "heights", weights or None)
         if self.label is not None:
             if not isinstance(self.label, str):
                 raise TypeError(f"Lanes' label is a template (text), got {self.label!r}")
@@ -192,9 +216,13 @@ class Lanes:
         """These lanes with some of their fields changed: ``lanes.replace(height=24)``."""
         return dataclasses.replace(self, **changes)
 
-    def to_spec(self) -> dict[str, Any]:
-        """As the browser and pictures read it (``spec.lanes.layout``)."""
-        return {"height": self.height, "width": self.width, "wrap": self.wrap}
+    def to_spec(self, names: Sequence[str] = ()) -> dict[str, Any]:
+        """As the browser and pictures read it (``spec.lanes.layout``), for lanes of these
+        names: their weights in that order (None when every lane is one unit high)."""
+        heights = None
+        if self.heights and any(n in self.heights for n in names):
+            heights = [self.heights.get(n, 1.0) for n in names]
+        return {"height": self.height, "width": self.width, "wrap": self.wrap, "heights": heights}
 
     @classmethod
     def of(cls, value: Lanes | None, name: str = "lanes") -> Lanes:

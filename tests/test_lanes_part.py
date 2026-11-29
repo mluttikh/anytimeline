@@ -28,6 +28,7 @@ def test_lanes_are_checked() -> None:
         "height": 20,
         "width": 120.5,
         "wrap": True,
+        "heights": None,
     }
     with pytest.raises(ValueError, match="height is at least 6"):
         Lanes(height=3)
@@ -46,7 +47,12 @@ def test_lanes_are_checked() -> None:
 
 def test_the_spec_carries_the_lanes_and_a_change_keeps_the_layers() -> None:
     p = plot(lanes=Lanes(height=30))
-    assert p._spec["lanes"]["layout"] == {"height": 30, "width": None, "wrap": False}
+    assert p._spec["lanes"]["layout"] == {
+        "height": 30,
+        "width": None,
+        "wrap": False,
+        "heights": None,
+    }
     w = p.widget
     buffers = dict(p._buffers)
     p.lanes = p.lanes.replace(wrap=True)
@@ -149,3 +155,69 @@ def test_pictures_draw_a_labels_lines() -> None:
     # no room for a second line: the first, ending in "…"
     low = regions(lanes=Lanes(label="{service}\n{region}", height=20)).to_svg(width=700)
     assert [t for *_, t in _names(low) if t != "service"] == ["api…", "db…", "web…"]
+
+
+# ------------------------------------------------------------------ Lanes(heights=)
+
+
+def test_heights_are_checked() -> None:
+    assert Lanes(heights={"db": 2, 7: 0.5}).heights == {"db": 2.0, "7": 0.5}
+    assert Lanes(heights={}).heights is None
+    with pytest.raises(TypeError, match="weight by lane name"):
+        Lanes(heights=[2, 1])  # ty: ignore[invalid-argument-type]
+    with pytest.raises(TypeError, match="height of 'db' is a number"):
+        Lanes(heights={"db": "2"})  # ty: ignore[invalid-argument-type]
+    with pytest.raises(TypeError, match="is a number"):
+        Lanes(heights={"db": True})
+    with pytest.raises(ValueError, match=r"from 0\.1 to 100"):
+        Lanes(heights={"db": 0})
+    with pytest.raises(ValueError, match=r"from 0\.1 to 100"):
+        Lanes(heights={"db": 500})
+    hash(Lanes(heights={"db": 2}))  # (a part is hashable; its weights are left out)
+    assert Lanes(heights={"db": 2}) == Lanes(heights={"db": 2.0})
+
+
+def test_the_spec_carries_a_weight_per_lane_in_the_lanes_order() -> None:
+    p = plot(lanes=Lanes(heights={"b": 3, LONG: 0.5, "nowhere": 9}))
+    names = p._spec["lanes"]["names"]
+    weights = dict(zip(names, p._spec["lanes"]["layout"]["heights"], strict=True))
+    assert weights == {"a": 1.0, "b": 3.0, "c": 1.0, LONG: 0.5}
+    # names no lane has alone: every lane the same height
+    assert plot(lanes=Lanes(heights={"nowhere": 2}))._spec["lanes"]["layout"]["heights"] is None
+    # changed: the layout only, nothing made again
+    buffers = dict(p._buffers)
+    p.lanes = p.lanes.replace(heights={"a": 2})
+    assert p._buffers == buffers
+    assert p._spec["lanes"]["layout"]["heights"][names.index("a")] == 2.0
+    # a lane brought by a later layer takes its weight then
+    p.lanes = Lanes(heights={"z": 4})
+    assert p._spec["lanes"]["layout"]["heights"] is None
+    p.events({"t": [T0], "lane": ["z"]}, time="t", lane="lane", name="more")
+    names = p._spec["lanes"]["names"]
+    assert p._spec["lanes"]["layout"]["heights"][names.index("z")] == 4.0
+
+
+def _bands(svg: str) -> list[tuple[float, float]]:
+    """The lanes' bands (every other lane's tinted rectangle, after the background): y and
+    height."""
+    found = re.findall(r'<rect x="0" y="([\d.]+)" width="[\d.]+" height="([\d.]+)"', svg)
+    return [(float(y), float(h)) for y, h in found[1:]]
+
+
+def test_pictures_draw_lanes_of_their_own_heights() -> None:
+    # Lanes(height=) and weights: a lane is its weight × height
+    svg = plot(lanes=Lanes(height=20, heights={"b": 3})).to_svg(width=800)
+    even = plot(lanes=Lanes(height=20)).to_svg(width=800)
+    assert _svg_height(svg) - _svg_height(even) == pytest.approx(2 * 20)
+    # the second lane (b) is the first band: 60 px high
+    assert _bands(svg)[0][1] == pytest.approx(60)
+    # b's name is in the middle of its taller row, the lanes under it lower
+    ys = {t: y for _, y, t in _names(svg)}
+    ys_even = {t: y for _, y, t in _names(even)}
+    assert ys["b"] - ys_even["b"] == pytest.approx(20, abs=1)
+    assert ys["c"] - ys_even["c"] == pytest.approx(40, abs=1)
+    # the plot's own height shared out: b three units of six
+    shared = plot(height=300, lanes=Lanes(heights={"b": 3})).to_svg(width=800)
+    (_, b_h), *_ = _bands(shared)
+    rest = _bands(plot(height=300).to_svg(width=800))[0][1]
+    assert b_h == pytest.approx(rest * 4 / 6 * 3, rel=0.02)
