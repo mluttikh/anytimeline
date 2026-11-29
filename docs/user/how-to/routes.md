@@ -39,3 +39,7 @@ print(plot._embed_html())
 ```
 
 Lines are drawn while at most 60,000 of them are in view; zoom in when there are more.
+
+Point at an event to bring its route forward: the other routes fade. A click keeps it
+there while you look around; Escape lets it go. See
+[Focus on one route](explore.md#focus-on-one-route-one-span-one-chain).

@@ -1,6 +1,7 @@
 // Hidden categories (Timeline.hidden): which marks of a layer are not drawn, by each mark's
 // color category (its legend item), in the browser, at once and in saved pages too. And the
-// legend entry under the pointer: the marks of the other categories are dimmed.
+// legend entry under the pointer: the marks of the other categories are dimmed. And the
+// marks joined to the one under the pointer (linked.ts): the others are dimmed.
 
 import { FLAG_DIM, FLAG_HIDDEN } from "./renderers/renderer";
 import type { CategoryLegend, ContinuousLegend } from "./types";
@@ -33,6 +34,9 @@ export interface Hide {
   hi: number;
   dim: Uint8Array | null;
   keep: number;
+  /** Per mark drawn (of a layer sent whole, or of its window), 1 when joined to the mark
+   * in focus (linked.ts); the others are dimmed. Null: no mark is in focus. */
+  marks: Uint8Array | null;
   /** Counts the changes of what is hidden (layouts made without them are made again). */
   version: number;
   /** Counts every change: what is drawn flags its marks again when it differs. */
@@ -41,7 +45,7 @@ export interface Hide {
 
 /** A layer's record, nothing hidden or dimmed yet. */
 export function noHide(): Hide {
-  return { codes: null, bits: 0, lo: NaN, hi: NaN, dim: null, keep: 0, version: 0, stamp: 0 };
+  return { codes: null, bits: 0, lo: NaN, hi: NaN, dim: null, keep: 0, marks: null, version: 0, stamp: 0 };
 }
 
 /** Nothing hidden (never changed). */
@@ -71,9 +75,23 @@ export function hiddenAt(hide: Hide, codes: ArrayLike<number> | null, i: number,
   return !(v >= hide.lo && v <= hide.hi); // (NaN: no number, hidden)
 }
 
-/** Whether mark `i` is dimmed: another category than the legend's entry in focus. */
+/** Whether mark `i` is dimmed: another category than the legend's entry in focus, or not
+ * joined to the mark in focus. */
 export function dimmedAt(hide: Hide, codes: ArrayLike<number> | null, i: number): boolean {
+  if (hide.marks !== null && hide.marks[i] !== 1) return true;
   return hide.dim !== null && codes !== null && hide.dim[codes[i]] === 1;
+}
+
+/** Whether mark `i` is joined to the mark in focus (a route drawn stronger). */
+export function joinedAt(hide: Hide, i: number): boolean {
+  return hide.marks !== null && hide.marks[i] === 1;
+}
+
+/** Dim the marks of a layer sent whole but those of `marks` (null: none dimmed). */
+export function setMarks(hide: Hide, marks: Uint8Array | null): void {
+  if (hide.marks === marks) return;
+  hide.marks = marks;
+  hide.stamp++;
 }
 
 /** Whether a bin of a layer sent as levels is hidden: every category in it is (`cats`: the

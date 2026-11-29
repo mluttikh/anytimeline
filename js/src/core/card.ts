@@ -150,6 +150,8 @@ export function closeCard(view: TimelineView): void {
   if (!card) return;
   card.el.remove();
   view.card = null;
+  // what it kept in focus goes with it
+  if (view.kept) view.keep(null);
   // the pointer still on its mark: its tooltip, which the card kept away, comes back
   if (view.hovered && picking.cardKey(view.hovered) === card.key) picking.showTooltip(view);
 }
