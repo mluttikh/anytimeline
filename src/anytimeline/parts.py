@@ -130,6 +130,64 @@ class Axis:
 
 
 @dataclass(frozen=True)
+class Lanes:
+    """The lanes (``Timeline(lanes=...)``): how tall they are, how wide their names'
+    column is, and whether long names wrap. The plot and pictures draw them alike.
+
+    ```python
+    import anytimeline as atl
+
+    atl.Timeline(lanes=atl.Lanes(height=28))  # every lane 28 px; more lanes scroll
+    atl.Timeline(lanes=atl.Lanes(width=140, wrap=True))  # names in 140 px, on two lines
+    ```
+
+    Args:
+        height: Every lane this many pixels high (at least 6). The plot's own height then
+            fits the lanes, up to 560 px of them; with ``Timeline(height=...)`` the lanes
+            keep this height, and scroll when there are more. None: the lanes share the
+            plot's height (at least room for a name each).
+        width: The names' column this many pixels wide (at least 12); longer names end in
+            "…", or wrap. None: as wide as the longest name, up to 30% of the plot.
+        wrap: Long names wrap onto as many lines as the lane has room for, broken at
+            spaces, the last line ending in "…". False: one line each.
+    """
+
+    height: float | None = None
+    width: float | None = None
+    wrap: bool = False
+
+    def __post_init__(self) -> None:
+        for name in ("height", "width"):
+            v = getattr(self, name)
+            if v is None:
+                continue
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+                raise TypeError(f"Lanes' {name} is a number of pixels, got {v!r}")
+            low = 6 if name == "height" else 12
+            if v < low:
+                raise ValueError(f"Lanes' {name} is at least {low} px, got {v!r}")
+        if not isinstance(self.wrap, bool):
+            raise TypeError(f"Lanes' wrap is True or False, got {self.wrap!r}")
+
+    def replace(self, **changes: Any) -> Lanes:
+        """These lanes with some of their fields changed: ``lanes.replace(height=24)``."""
+        return dataclasses.replace(self, **changes)
+
+    def to_spec(self) -> dict[str, Any]:
+        """As the browser and pictures read it (``spec.lanes.layout``)."""
+        return {"height": self.height, "width": self.width, "wrap": self.wrap}
+
+    @classmethod
+    def of(cls, value: Lanes | None, name: str = "lanes") -> Lanes:
+        """A setting's lanes: a Lanes, or None (the default)."""
+        if value is None:
+            return cls()
+        if isinstance(value, Lanes):
+            return value
+        raise TypeError(f"{name} must be a Lanes, got {type(value).__name__}")
+
+
+@dataclass(frozen=True)
 class Route:
     """Lines joining the events of one group in the order they happened.
 

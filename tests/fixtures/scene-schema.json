@@ -1404,6 +1404,28 @@
       ],
       "type": "object"
     },
+    "LanesLayout": {
+      "additionalProperties": false,
+      "description": "Timeline.lanes (parts.Lanes): every lane's height and the names' column's width in px (null: the lanes share the plot's height; as wide as the longest name), and whether long names wrap.",
+      "properties": {
+        "height": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "width": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "wrap": {
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
     "LayerSpec": {
       "anyOf": [
         {
@@ -1626,6 +1648,16 @@
           "additionalProperties": false,
           "description": "show_names false: no column of lane names (a story of one lane).",
           "properties": {
+            "layout": {
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/LanesLayout"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "names": {
               "items": {
                 "type": "string"

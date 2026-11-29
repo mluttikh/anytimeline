@@ -1636,7 +1636,10 @@ export class TimelineView implements DetailView {
     // the overview strip: a plot of its own height grows by it, a set height gives it room
     this.overviewH = overviewStrip.wanted(this) ? overviewStrip.stripHeight(this.fs) + overviewStrip.STRIP_GAP : 0;
     const bands = this.measureBands.head + this.measureBands.foot + this.overviewH;
-    const auto = this.axisTopH + this.axisBottomH + bands + PAD_BOTTOM + Math.min(560, Math.max(80, this.autoRows * AUTO_LANE));
+    // lanes of a set height (Lanes.height) fit, up to 560 px of them; else AUTO_LANE each
+    const setLane = this.spec?.lanes.layout?.height;
+    const lanesH = setLane ? Math.min(560, Math.max(setLane, this.autoRows * setLane)) : Math.min(560, Math.max(80, this.autoRows * AUTO_LANE));
+    const auto = this.axisTopH + this.axisBottomH + bands + PAD_BOTTOM + lanesH;
     const full = this.isFullscreen();
     const stageH = full
       ? Math.max(120, (this.root.clientHeight || window.innerHeight) - headerH)
@@ -1667,6 +1670,8 @@ export class TimelineView implements DetailView {
     this.laneH = Math.max(this.minLane(), plot.h / Math.max(1, lanes));
     // a tree's lanes stay compact: folding and unfolding then only moves the lanes below
     if (this.spec?.lanes.tree?.compact) this.laneH = Math.max(this.minLane(), Math.min(this.laneH, Math.round(this.fs * 2.4)));
+    // Lanes.height: that, whatever the room
+    if (setLane) this.laneH = Math.max(6, setLane);
     this.scrollY = topLane * this.laneH;
     folding.clampScroll(this);
     this.camera.setWidth(plot.w);
@@ -1849,6 +1854,8 @@ export class TimelineView implements DetailView {
 
   private measureGutter(): number {
     if (this.spec?.lanes.show_names === false) return 12;
+    const set = this.spec?.lanes.layout?.width;
+    if (set) return Math.round(Math.max(12, set));
     const names = this.spec?.lanes.names ?? [];
     const tree = this.spec?.lanes.tree;
     const ctx = this.front.getContext("2d")!;
