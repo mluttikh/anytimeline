@@ -200,6 +200,65 @@ def _zoom_limit(value: Any, name: str) -> Any:
     return value
 
 
+def _span_ticks(value: Any, base: TimeBase, name: str) -> float:
+    """A span (zoom_min, a range button) in the plot's ticks: a duration on a plot of times,
+    a number on a plot of numbers."""
+    ns = measuring.duration_ns(value)
+    if base.kind == "number":
+        if ns is not None:
+            raise TypeError(
+                f"{name}: a plot of numbers takes a number (in its units), got {value!r}"
+            )
+        return float(value)
+    if ns is None:
+        raise TypeError(
+            f"{name}: a plot of {base.kind}s takes a duration such as '15min' or a timedelta, "
+            f"got {value!r}"
+        )
+    return ns / UNITS[base.unit]
+
+
+RANGE_UNITS = (("d", 86_400e9), ("h", 3_600e9), ("min", 60e9), ("s", 1e9), ("ms", 1e6), ("us", 1e3))
+"""The units a range button's label takes, for a timedelta: the largest that divides it."""
+
+
+def _ranges(value: Any, name: str) -> list[Any] | dict[str, Any] | None:
+    """Range buttons: a list of spans (``"15min"``, a timedelta, a number; ``"all"``: the whole
+    timeline), or labels → spans; None: none."""
+    if value is None:
+        return None
+    if isinstance(value, Mapping):
+        items = list(value.items())
+        for label, _ in items:
+            if not isinstance(label, str) or not label.strip():
+                raise TypeError(f"{name}' labels are text, got {label!r}")
+    elif isinstance(value, str | bytes) or not isinstance(value, Iterable):
+        raise TypeError(f'{name} is a list such as ["15min", "1 h", "all"], got {value!r}')
+    else:
+        items = [(None, v) for v in value]
+    for _, span in items:
+        if span is None:
+            raise ValueError(f'{name}\' spans are durations, numbers or "all", got None')
+        if not (isinstance(span, str) and span == "all"):
+            _zoom_limit(span, f"{name}' span")
+    if isinstance(value, Mapping):
+        return {str(label): span for label, span in items} or None
+    return [span for _, span in items] or None
+
+
+def _range_label(span: Any) -> str:
+    """A range button's text: its span as written, or a timedelta in its largest unit."""
+    if isinstance(span, str):
+        return "All" if span == "all" else span.strip()
+    ns = measuring.duration_ns(span)
+    if ns is None:
+        return f"{float(span):g}"
+    for unit, per in RANGE_UNITS:
+        if ns >= per and ns % per == 0:
+            return f"{int(ns // per)}{unit}"
+    return f"{ns:g}ns"
+
+
 def _hidden(value: Any, name: str) -> dict[str, list[str]]:
     """Hidden categories: a color column's name → the categories to hide (as the legend names
     them; ``"missing"``: rows without a value)."""
@@ -306,6 +365,10 @@ class Timeline:
             On the Time scale (not Order). None: as far as the data's unit allows.
         zoom_max: The longest time range the view may show, so zooming out stops there (and
             the whole timeline shows its middle that long). None: 50 × the data's range.
+        ranges: Buttons that show a span of time, at the left of the toolbar:
+            ``["15min", "1 h", "1d", "all"]`` (``"all"``: the whole timeline), or labels →
+            spans (``{"Shift": "8 h", "Week": "7d"}``). A span ends where the view ends, within
+            the data: from the whole timeline, the data's last ``"15min"``.
         axis: The time axis' labels, where its time starts and its grid lines: an
             [`Axis`][anytimeline.Axis].
         lanes: The lanes' height (or each lane's own), the width of their names and whether
@@ -386,6 +449,9 @@ class Timeline:
     on a plot of numbers); None: no limit but the data's unit. On the Time scale only."""
     zoom_max: Any = setting(None, _zoom_limit, sync=False)
     """The longest time range the view may show; None: 50 × the data's range."""
+    ranges: list[Any] | dict[str, Any] | None = setting(None, _ranges, sync=False)
+    """Buttons that show a span of time (``["15min", "1 h", "all"]``, or labels → spans),
+    at the left of the toolbar; shown also with ``toolbar=False``. None: none."""
     axis: Axis = setting(Axis(), Axis.of, sync=False)
     """The time axis: an [`Axis`][anytimeline.Axis] (its tick labels' format, a time the axis
     counts from, the day weeks start on, its grid lines). None: the default. It draws the
@@ -525,6 +591,7 @@ class Timeline:
         cursor: bool = True,
         zoom_min: Any = None,
         zoom_max: Any = None,
+        ranges: Sequence[Any] | Mapping[str, Any] | None = None,
         axis: Axis | None = None,
         lanes: Lanes | None = None,
         theme: ThemeName | Theme = "auto",
@@ -561,6 +628,7 @@ class Timeline:
             "cursor": cursor,
             "zoom_min": zoom_min,
             "zoom_max": zoom_max,
+            "ranges": ranges,
             "axis": axis,
             "lanes": lanes,
             "theme": theme,
@@ -1920,6 +1988,7 @@ class Timeline:
         self._notes = self._notes_of()
         made.spec["time"]["axis"] = self._axis_spec(made.base, made.spec["time"])
         made.spec["time"]["zoom"] = self._zoom_spec(made.base)
+        made.spec["time"]["ranges"] = self._ranges_spec(made.base)
         made.spec["lanes"]["layout"] = self.lanes.to_spec(made.spec["lanes"]["names"])
         self._spec = made.spec
         self._description = self.alt or describe.describe(self)  # of the new spec
@@ -2869,27 +2938,44 @@ class Timeline:
             if value is None:
                 out[key] = None
                 continue
-            ns = measuring.duration_ns(value)
-            if base.kind == "number":
-                if ns is not None:
-                    raise TypeError(
-                        f"zoom_{key}: a plot of numbers takes a number (in its units), "
-                        f"got {value!r}"
-                    )
-                out[key] = float(value)
-            else:
-                if ns is None:
-                    raise TypeError(
-                        f"zoom_{key}: a plot of {base.kind}s takes a duration such as '15min' "
-                        f"or a timedelta, got {value!r}"
-                    )
-                out[key] = ns / UNITS[base.unit]
+            out[key] = _span_ticks(value, base, f"zoom_{key}")
         if out["min"] is not None and out["max"] is not None and not out["min"] < out["max"]:
             raise ValueError(
                 f"zoom_min must be shorter than zoom_max, got {self.zoom_min!r} and "
                 f"{self.zoom_max!r}"
             )
         return out
+
+    def _ranges_spec(self, base: TimeBase | None) -> list[dict[str, Any]] | None:
+        """The range buttons as the browser reads them (``spec.time.ranges``): label and span
+        in ticks (None: the whole timeline)."""
+        if not self.ranges or base is None:
+            return None
+        pairs = (
+            list(self.ranges.items())
+            if isinstance(self.ranges, dict)
+            else [(_range_label(v), v) for v in self.ranges]
+        )
+        return [
+            {
+                "label": label,
+                "span": None if span == "all" else _span_ticks(span, base, f"ranges' {label!r}"),
+            }
+            for label, span in pairs
+        ]
+
+    @observes("ranges")
+    def _ranges_changed(self, change: dict[str, Any]) -> None:
+        if self._scene is None:
+            return
+        try:
+            ranges = self._ranges_spec(self._base)
+        except (TypeError, ValueError):
+            self._settings["ranges"] = change["old"]
+            raise
+        self._scene.spec["time"]["ranges"] = ranges
+        self._page = None
+        self._spec = {**self._scene.spec, "time": {**self._scene.spec["time"]}}
 
     @observes("zoom_min", "zoom_max")
     def _zoom_changed(self, change: dict[str, Any]) -> None:
