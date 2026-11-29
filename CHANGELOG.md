@@ -48,6 +48,12 @@ All notable changes to anytimeline. The format follows
   lane's name with the first row on it, Python's format codes included (`{hosts:,}`); a
   `\n` starts a second line where the lane has room.
 
+- **Lanes of their own heights**: `Lanes(heights={"db": 3})` makes a lane taller (or, below
+  1, lower) than the others: the plot's height is shared out by the weights, and with
+  `height=` a lane is its weight × that. Every lane of the name takes it, in each group.
+  Its marks spread over the room, its bars, values, stems and measures use it, in the
+  plot, pages and pictures alike.
+
 ### Fixed
 
 - A saved page (`save_html`) no longer scrolls by a few pixels: the plot fills the window
