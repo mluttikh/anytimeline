@@ -99,10 +99,11 @@ StemShape = Literal["straight", "curved"]
 Expand = int | Literal["auto", "all"]
 """The levels of a tree shown at first: a number (1: the top only), all of them, or as many
 as keep about 200 lanes."""
-PaletteName = Literal["anytimeline", "tab10", "okabe-ito", "petroff10"]
+PaletteName = Literal["anytimeline", "tab10", "okabe-ito", "petroff10", "status"]
 """Palettes by name: anytimeline's (the default: eight hues, with a step for light and one
-for dark backgrounds), matplotlib's tab10 (the default before 0.7), Okabe and Ito's, and
-Petroff's ten."""
+for dark backgrounds), matplotlib's tab10 (the default before 0.7), Okabe and Ito's,
+Petroff's ten, and ``"status"``: states by what they mean (up, degraded, down; done,
+active, late; passed, failed), the worst bars hatched."""
 Clim = tuple[float, float] | Literal["robust"]
 """Color limits for numbers: two numbers, or the 2nd to 98th percentile."""
 Symbol = Literal[

@@ -61,7 +61,8 @@ Timeline(theme=Theme(colormap="magma"))                    # numbers
 ```
 
 - **`palette`**: a palette's name (`"anytimeline"`, the default, `"tab10"`, `"okabe-ito"`,
-  `"petroff10"`) or colors in order. Only anytimeline's own palette has a step of each
+  `"petroff10"`, or `"status"`: states by what they mean, see
+  [Status colors](encodings.md#status-colors)) or colors in order. Only anytimeline's own palette has a step of each
   color for a dark background, and gives the rarest categories past its eighth the gray of
   "other"; another palette repeats.
 - **`colormap`**: a colormap's name (`"viridis"`, the default, `"magma"`, `"Blues"`, any
