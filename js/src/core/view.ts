@@ -230,37 +230,110 @@ export class TimelineView implements DetailView {
   slot = new Int32Array(0);
 
   // ------------------------------------------------------------------ row geometry
-  // Where the rows are, from the lanes' top before scrolling (px). Every row is laneH high
-  // for now; everything that places a row, or finds one from a y, asks these.
+  // Where the rows are, from the lanes' top before scrolling (px). A row is as many units
+  // high as its lane's weight (Lanes.heights; one each when none are set), and a unit is
+  // laneH; everything that places a row, or finds one from a y, asks these.
+
+  /** Per row: its top in units, and one more for the bottom; null when every row is one
+   * unit (rows then are laneH apart). */
+  private unitTop: Float64Array | null = null;
+  /** Changes when the rows or their heights do (dodging and the row table follow it). */
+  rowsVersion = 0;
+
+  /** The rows' tops in units, from the lanes on them (folding.computeRows calls it). */
+  setRowUnits(laneAt: Int32Array, weights: readonly number[] | null | undefined): void {
+    this.rowsVersion++;
+    if (!weights?.length || weights.every((w) => w === 1)) {
+      this.unitTop = null;
+      return;
+    }
+    const top = new Float64Array(laneAt.length + 1);
+    for (let r = 0; r < laneAt.length; r++) top[r + 1] = top[r] + (weights[laneAt[r]] ?? 1);
+    this.unitTop = top;
+  }
+
+  /** The rows' height in units. */
+  rowUnits(): number {
+    return this.unitTop ? this.unitTop[this.unitTop.length - 1] : this.laneAt.length;
+  }
+
+  /** The smallest row's height in units. */
+  minRowUnits(): number {
+    const t = this.unitTop;
+    if (!t) return 1;
+    let least = Infinity;
+    for (let r = 0; r + 1 < t.length; r++) least = Math.min(least, t[r + 1] - t[r]);
+    return Number.isFinite(least) ? least : 1;
+  }
 
   /** Row r's top. */
   rowTop(r: number): number {
-    return r * this.laneH;
+    const t = this.unitTop;
+    if (!t) return r * this.laneH;
+    const n = t.length - 1;
+    return (r < 0 ? r : r > n ? t[n] + (r - n) : t[r]) * this.laneH;
   }
 
   /** Row r's height. */
-  rowH(_r: number): number {
-    return this.laneH;
+  rowH(r: number): number {
+    const t = this.unitTop;
+    if (!t || r < 0 || r + 1 >= t.length) return this.laneH;
+    return (t[r + 1] - t[r]) * this.laneH;
   }
 
   /** Row r's middle. */
   rowMid(r: number): number {
-    return (r + 0.5) * this.laneH;
+    return this.rowTop(r) + this.rowH(r) / 2;
   }
 
   /** The row at y (may be below 0 or past the last row: callers clamp). */
   rowAt(y: number): number {
-    return Math.floor(y / this.laneH);
+    const t = this.unitTop;
+    const u = y / this.laneH;
+    if (!t) return Math.floor(u);
+    const n = t.length - 1;
+    if (u < 0) return Math.floor(u);
+    if (u >= t[n]) return n + Math.floor(u - t[n]);
+    // the last row whose top is at u or above
+    let lo = 0;
+    let hi = n - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (t[mid] <= u) lo = mid;
+      else hi = mid - 1;
+    }
+    return lo;
   }
 
   /** The row boundary nearest y: the first row whose top is there or below. */
   rowEdge(y: number): number {
-    return Math.round(y / this.laneH);
+    if (!this.unitTop) return Math.round(y / this.laneH);
+    const r = this.rowAt(y);
+    return y - this.rowTop(r) < this.rowTop(r + 1) - y ? r : r + 1;
   }
 
   /** All the rows' height. */
   rowsH(): number {
-    return this.laneAt.length * this.laneH;
+    return this.rowUnits() * this.laneH;
+  }
+
+  private table: { data: Float32Array; version: number; key: string } = { data: new Float32Array(2), version: 0, key: "" };
+
+  /** Every row's top and height (px), for the renderers (FrameDraw.rows). */
+  rowTable(): { data: Float32Array; version: number } {
+    const n = this.laneAt.length;
+    const key = `${this.rowsVersion}:${this.laneH}:${n}`;
+    const t = this.table;
+    if (t.key === key) return t;
+    const data = t.data.length === 2 * Math.max(1, n) ? t.data : new Float32Array(2 * Math.max(1, n));
+    for (let r = 0; r < n; r++) {
+      data[2 * r] = this.rowTop(r);
+      data[2 * r + 1] = this.rowH(r);
+    }
+    t.data = data;
+    t.key = key;
+    t.version++;
+    return t;
   }
   /** Per lane of the tree (lanes.tree): whether its children show. */
   open = new Uint8Array(0);
@@ -1319,7 +1392,6 @@ export class TimelineView implements DetailView {
       offset: 0,
       scale: 1,
       laneTop: 0,
-      laneHeight: this.laneH,
       fade: false,
       visible: new Uint32Array(n),
       visibleCount: 0,
@@ -1659,7 +1731,6 @@ export class TimelineView implements DetailView {
   /** Size the canvases to the plot; `dpr`: draw at this many pixels per CSS px (a snapshot). */
   layout(dpr = window.devicePixelRatio || 1): void {
     const width = Math.max(120, Math.round(this.root.clientWidth || this.host.clientWidth || 600));
-    const lanes = this.laneAt.length || 1;
     // the legend's place first: a band above or below the stage takes from its height
     this.width = width;
     this.gutter = this.measureGutter();
@@ -1703,9 +1774,11 @@ export class TimelineView implements DetailView {
     // the row at the top, and how far into it: kept when the rows change height
     const topRow = this.rowAt(this.scrollY);
     const into = this.rowH(topRow) > 0 ? (this.scrollY - this.rowTop(topRow)) / this.rowH(topRow) : 0;
-    this.laneH = Math.max(this.minLane(), plot.h / Math.max(1, lanes));
+    // (a unit, with lanes of their own heights: the smallest of them has room for its name)
+    const least = this.minLane() / Math.min(1, this.minRowUnits());
+    this.laneH = Math.max(least, plot.h / Math.max(1, this.rowUnits()));
     // a tree's lanes stay compact: folding and unfolding then only moves the lanes below
-    if (this.spec?.lanes.tree?.compact) this.laneH = Math.max(this.minLane(), Math.min(this.laneH, Math.round(this.fs * 2.4)));
+    if (this.spec?.lanes.tree?.compact) this.laneH = Math.max(least, Math.min(this.laneH, Math.round(this.fs * 2.4)));
     // Lanes.height: that, whatever the room
     if (setLane) this.laneH = Math.max(6, setLane);
     this.scrollY = this.rowTop(topRow) + into * this.rowH(topRow);

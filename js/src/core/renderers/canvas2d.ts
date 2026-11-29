@@ -3,7 +3,7 @@
 // spaced subset and reports it.
 
 import type { RendererKind } from "../types";
-import { BAR_MILESTONE, BAR_OPEN, BAR_RADIUS, barBox, FLAG_DIM, FLAG_HOVERED, FLAG_SELECTED, type BarLayerDraw, type FrameDraw, type Renderer, type RendererOptions } from "./renderer";
+import { BAR_MILESTONE, BAR_OPEN, BAR_RADIUS, barBox, FLAG_DIM, FLAG_HOVERED, FLAG_SELECTED, rowOf, type BarLayerDraw, type FrameDraw, type Renderer, type RendererOptions } from "./renderer";
 import { isOpen, tracePath } from "./symbols";
 
 export const MAX_MARKS = 40_000;
@@ -78,7 +78,8 @@ export class Canvas2DRenderer implements Renderer {
       for (let j = 0; j < layer.visibleCount; j += stride) {
         const i = layer.visible[j];
         const x = plot.x + (xs[i] - layer.offset) * layer.scale;
-        const y = layer.laneTop + (layer.lane.data[i] + 0.5) * layer.laneHeight + layer.dy.data[i];
+        const [top, h] = rowOf(frame.rows.data, layer.lane.data[i]);
+        const y = layer.laneTop + top + h / 2 + layer.dy.data[i];
         const r = layer.size.data[i] / 2;
         const flags = sf[4 * i + 1];
         const faded = (layer.fade && !(flags & FLAG_SELECTED)) || (flags & FLAG_DIM) !== 0;
@@ -127,7 +128,8 @@ export class Canvas2DRenderer implements Renderer {
       const i = layer.visible[j];
       const x0 = plot.x + (xs[2 * i] - layer.offset) * layer.scale;
       const x1 = plot.x + (xs[2 * i + 1] - layer.offset) * layer.scale;
-      const { cy, h } = barBox(g[4 * i], g[4 * i + 1], g[4 * i + 2], layer.laneTop, layer.laneHeight, layer.fill, layer.maxBar, g[4 * i + 3]);
+      const [top, height] = rowOf(frame.rows.data, g[4 * i]);
+      const { cy, h } = barBox(layer.laneTop + top, height, g[4 * i + 1], g[4 * i + 2], layer.fill, layer.maxBar, g[4 * i + 3]);
       const flags = fl[4 * i];
       const faded = (layer.fade && !(flags & FLAG_SELECTED)) || (flags & FLAG_DIM) !== 0;
       const a = (col[4 * i + 3] / 255) * (faded ? 0.22 : 1);

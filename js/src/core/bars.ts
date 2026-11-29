@@ -60,7 +60,9 @@ export interface BarView {
   scale: number;
   plot: { x: number; y: number; w: number; h: number };
   laneTop: number;
-  laneH: number;
+  /** Row r's top (from laneTop) and height (px). */
+  rowTop: (r: number) => number;
+  rowH: (r: number) => number;
   maxBar: number;
   sequence: boolean;
   /** The row of each lane on the plot; -1 for a hidden (folded) lane. */
@@ -172,7 +174,6 @@ export class BarLayer {
       offset: 0,
       scale: 1,
       laneTop: 0,
-      laneHeight: 30,
       fill: data.spec.height,
       maxBar: 24,
       fade: false,
@@ -317,7 +318,8 @@ export class BarLayer {
     const [lo, hi] = this.ends(v.sequence);
     const x0 = v.plot.x + (lo[i] - v.left) * v.scale;
     const x1 = v.plot.x + (hi[i] - v.left) * v.scale;
-    const { cy, h } = barBox(v.slot[this.data.lane[i]], this.data.row[i], this.data.rows[i], v.laneTop, v.laneH, this.data.spec.height, this.maxBar(v.maxBar));
+    const r = v.slot[this.data.lane[i]];
+    const { cy, h } = barBox(v.laneTop + v.rowTop(r), v.rowH(r), this.data.row[i], this.data.rows[i], this.data.spec.height, this.maxBar(v.maxBar));
     return { x0, x1: Math.max(x1, x0 + 1), cy, h, milestone: this.data.kind[i] === KIND_MILESTONE };
   }
 

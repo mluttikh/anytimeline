@@ -8,11 +8,13 @@ import { SYMBOL_WGSL } from "./symbols";
 const MARKS_WGSL = /* wgsl */ `
 struct U {
   canvas: vec2f, plot: vec2f,
-  offset: f32, scale: f32, laneTop: f32, laneH: f32,
+  offset: f32, scale: f32, laneTop: f32, pad2: f32,
   bg: vec4f, sel: vec4f, hov: vec4f,
   fade: f32, aa: f32, pad0: f32, pad1: f32,
 };
 @group(0) @binding(0) var<uniform> u: U;
+// per row: its top from the lanes' top, and its height (FrameDraw.rows)
+@group(0) @binding(1) var<storage, read> rows: array<vec2f>;
 struct VOut {
   @builtin(position) pos: vec4f,
   @location(0) local: vec2f,
@@ -30,7 +32,8 @@ struct VOut {
   if (c == 2u || c == 4u || c == 5u) { corner.y = 1.0; }
   var half = size * 0.5 + 4.0;
   if ((sf.y & 16u) != 0u) { half = 0.0; } // hidden: no area
-  let center = vec2f(u.plot.x + (x - u.offset) * u.scale, u.laneTop + (lane + 0.5) * u.laneH + dy);
+  let row = rows[u32(lane + 0.5)];
+  let center = vec2f(u.plot.x + (x - u.offset) * u.scale, u.laneTop + row.x + row.y * 0.5 + dy);
   let px = center + corner * half;
   var o: VOut;
   o.pos = vec4f(px.x / u.canvas.x * 2.0 - 1.0, 1.0 - px.y / u.canvas.y * 2.0, 0.0, 1.0);
@@ -68,11 +71,12 @@ const BARS_WGSL = /* wgsl */ `
 struct U {
   canvas: vec2f, radius: f32, pad0: f32,
   plot: vec4f,
-  offset: f32, scale: f32, laneTop: f32, laneH: f32,
+  offset: f32, scale: f32, laneTop: f32, pad1: f32,
   fill: f32, maxBar: f32, fade: f32, aa: f32,
   bg: vec4f, sel: vec4f,
 };
 @group(0) @binding(0) var<uniform> u: U;
+@group(0) @binding(1) var<storage, read> rows: array<vec2f>;
 struct VOut {
   @builtin(position) pos: vec4f,
   @location(0) local: vec2f,
@@ -89,13 +93,14 @@ struct VOut {
   if (c == 2u || c == 4u || c == 5u) { corner.y = 1.0; }
   let x0 = u.plot.x + (x.x - u.offset) * u.scale;
   let x1 = u.plot.x + (x.y - u.offset) * u.scale;
-  let rows = max(1.0, geom.z);
-  let pitch = u.laneH * u.fill / rows;
+  let subRows = max(1.0, geom.z);
+  let row = rows[u32(geom.x + 0.5)];
+  let pitch = row.y * u.fill / subRows;
   var h = pitch;
-  if (rows > 1.5) { h = pitch * 0.85; }
+  if (subRows > 1.5) { h = pitch * 0.85; }
   h = min(h, u.maxBar);
   if (geom.w < -1.5) { h = h * (-geom.w - 2.0); }
-  let cy = u.laneTop + (geom.x + 0.5) * u.laneH + (geom.y - (rows - 1.0) * 0.5) * pitch;
+  let cy = u.laneTop + row.x + row.y * 0.5 + (geom.y - (subRows - 1.0) * 0.5) * pitch;
   let f = flags.x;
   var half: vec2f;
   var center: vec2f;
@@ -199,7 +204,7 @@ export class WebGPURenderer implements Renderer {
   private readonly segments: GPURenderPipeline;
   private readonly barsPipeline: GPURenderPipeline;
   private readonly buffers = new Map<string, GPUBuf>();
-  private readonly uniforms = new Map<string, { buffer: GPUBuffer; group: GPUBindGroup }>();
+  private readonly uniforms = new Map<string, { buffer: GPUBuffer; group: GPUBindGroup; rows?: GPUBuffer }>();
   private failed = false;
 
   static async create(canvas: HTMLCanvasElement, options: RendererOptions): Promise<WebGPURenderer | null> {
@@ -324,16 +329,36 @@ export class WebGPURenderer implements Renderer {
     return b.buffer;
   }
 
-  private uniform(key: string, pipeline: GPURenderPipeline, data: Float32Array): GPUBindGroup {
+  /** A layer's uniforms (and the row table, for marks and bars) as its bind group. */
+  private uniform(key: string, pipeline: GPURenderPipeline, data: Float32Array, rows?: GPUBuffer): GPUBindGroup {
     let u = this.uniforms.get(key);
-    if (!u) {
-      const buffer = this.device.createBuffer({ size: Math.max(16, data.byteLength), usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
-      const group = this.device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer } }] });
-      u = { buffer, group };
+    if (!u || u.rows !== rows) {
+      const buffer = u?.buffer ?? this.device.createBuffer({ size: Math.max(16, data.byteLength), usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+      const entries: GPUBindGroupEntry[] = [{ binding: 0, resource: { buffer } }];
+      if (rows) entries.push({ binding: 1, resource: { buffer: rows } });
+      const group = this.device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries });
+      u = { buffer, group, rows };
       this.uniforms.set(key, u);
     }
     this.device.queue.writeBuffer(u.buffer, 0, data);
     return u.group;
+  }
+
+  private rows: { buffer: GPUBuffer; version: number; bytes: number } | null = null;
+
+  /** The row table in a storage buffer (a new buffer when it outgrows the old one). */
+  private rowBuffer(rows: { data: Float32Array; version: number }): GPUBuffer {
+    const bytes = Math.max(16, Math.ceil(rows.data.byteLength / 16) * 16);
+    let b = this.rows;
+    if (b && b.version === rows.version && b.bytes >= bytes) return b.buffer;
+    if (!b || b.bytes < bytes) {
+      b?.buffer.destroy();
+      b = { buffer: this.device.createBuffer({ size: bytes, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST }), version: -1, bytes };
+      this.rows = b;
+    }
+    this.device.queue.writeBuffer(b.buffer, 0, rows.data.buffer, rows.data.byteOffset, rows.data.byteLength);
+    b.version = rows.version;
+    return b.buffer;
   }
 
   private capture: { resolve: (img: ImageData) => void; reject: (err: unknown) => void } | null = null;
@@ -424,11 +449,11 @@ export class WebGPURenderer implements Renderer {
     pass.setVertexBuffer(3, this.upload(`${k}:flags`, layer.flags.data, layer.flags.version));
     const u = new Float32Array(24);
     u.set([this.cssW, this.cssH, frame.radius ?? BAR_RADIUS, 0, frame.plot.x, frame.plot.y, frame.plot.w, frame.plot.h]);
-    u.set([layer.offset, layer.scale, layer.laneTop, layer.laneHeight], 8);
+    u.set([layer.offset, layer.scale, layer.laneTop, 0], 8);
     u.set([layer.fill, layer.maxBar, layer.fade ? 1 : 0, 0.5 + 0.5 / this.dpr], 12);
     u.set([...frame.background, 1], 16);
     u.set([...frame.selection, 1], 20);
-    pass.setBindGroup(0, this.uniform(`${k}:u`, this.barsPipeline, u));
+    pass.setBindGroup(0, this.uniform(`${k}:u`, this.barsPipeline, u, this.rowBuffer(frame.rows)));
     pass.draw(6, layer.count);
   }
 
@@ -443,12 +468,12 @@ export class WebGPURenderer implements Renderer {
     pass.setVertexBuffer(4, this.upload(`${k}:color`, layer.color.data, layer.color.version));
     pass.setVertexBuffer(5, this.upload(`${k}:sf`, layer.sf.data, layer.sf.version));
     const u = new Float32Array(24);
-    u.set([this.cssW, this.cssH, frame.plot.x, frame.plot.y, layer.offset, layer.scale, layer.laneTop, layer.laneHeight]);
+    u.set([this.cssW, this.cssH, frame.plot.x, frame.plot.y, layer.offset, layer.scale, layer.laneTop, 0]);
     u.set([...frame.background, 1], 8);
     u.set([...frame.selection, 1], 12);
     u.set([...frame.hover, 1], 16);
     u.set([layer.fade ? 1 : 0, 0.5 + 0.5 / this.dpr, 0, 0], 20);
-    pass.setBindGroup(0, this.uniform(`${k}:u`, this.marks, u));
+    pass.setBindGroup(0, this.uniform(`${k}:u`, this.marks, u, this.rowBuffer(frame.rows)));
     pass.draw(6, layer.count);
   }
 
@@ -475,6 +500,7 @@ export class WebGPURenderer implements Renderer {
 
   destroy(): void {
     this.retain(new Set());
+    this.rows?.buffer.destroy();
     this.device.destroy();
   }
 }

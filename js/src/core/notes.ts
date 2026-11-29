@@ -254,7 +254,8 @@ export interface MeasureLaid extends MeasureGeom {
 }
 
 /** Where the plot is, for measures: the lanes' top (scrolled), their height, and the tops of
- * the header band (above the lanes) and the footer band (below them). */
+ * the header band (above the lanes) and the footer band (below them). Rows of their own
+ * heights give `rowTop` and `rowH` (from the lanes' top); else every row is laneH high. */
 export interface MeasureFrame {
   fs: number;
   plot: Rect;
@@ -262,6 +263,8 @@ export interface MeasureFrame {
   laneH: number;
   headTop: number;
   footTop: number;
+  rowTop?: (r: number) => number;
+  rowH?: (r: number) => number;
 }
 
 /** How many levels of measures a lane holds at the top before "auto" ones go to the header. */
@@ -388,7 +391,14 @@ function firstAtLeast(xs: number[], x: number): number {
 export function placeMeasures<G extends MeasureGeom>(geoms: G[], f: MeasureFrame): { laid: Laid<G>[]; head: number; foot: number } {
   const h = f.fs + 4;
   const step = f.fs + 8;
-  const cap = laneLevels(f.laneH, f.fs);
+  const rowTop = f.rowTop ?? ((r: number) => r * f.laneH);
+  const rowH = f.rowH ?? (() => f.laneH);
+  const caps = new Map<number, number>();
+  const capOf = (row: number | null) => {
+    const r = row ?? -1;
+    if (!caps.has(r)) caps.set(r, laneLevels(row === null ? f.laneH : rowH(row), f.fs));
+    return caps.get(r)!;
+  };
   const kind = geoms.map((g) => {
     let at: string = g.at;
     if (at === "value" && g.valueY === null) at = "top";
@@ -412,7 +422,7 @@ export function placeMeasures<G extends MeasureGeom>(geoms: G[], f: MeasureFrame
   const level = new Map<number, number>();
   const place = new Map<number, string>();
   const over: number[] = [];
-  const item = (i: number, level: number | null, withCap: boolean): StackItem => ({ lo: lo[i], hi: hi[i], level, i, cap: withCap && kind[i] === "auto" ? cap : undefined, group: geoms[i].group ?? null, off: geoms[i].off ?? 0 });
+  const item = (i: number, level: number | null, withCap: boolean): StackItem => ({ lo: lo[i], hi: hi[i], level, i, cap: withCap && kind[i] === "auto" ? capOf(geoms[i].row) : undefined, group: geoms[i].group ?? null, off: geoms[i].off ?? 0 });
   for (const [k, members] of groups) {
     const got = stack(members.map((i) => item(i, geoms[i].level, true)));
     for (const i of members) {
@@ -453,13 +463,14 @@ export function placeMeasures<G extends MeasureGeom>(geoms: G[], f: MeasureFrame
     const k = level.get(i)!;
     const p = place.get(i)!;
     const at = p.split(" ")[0];
-    const top = g.row === null ? 0 : f.laneTop + g.row * f.laneH;
+    const top = g.row === null ? 0 : f.laneTop + rowTop(g.row);
+    const laneH = g.row === null ? f.laneH : rowH(g.row);
     let y: number;
     if (at === "header") y = f.headTop + room.header[0] + 3 + h / 2 + k * step;
     else if (at === "footer") y = f.footTop + room.footer[0] + 3 + h / 2 + k * step;
-    else if (at === "bottom") y = top + f.laneH - 3 - h / 2 - k * step;
-    else if (at === "middle") y = top + f.laneH / 2 + k * step;
-    else if (at === "between") y = top + f.laneH - k * step;
+    else if (at === "bottom") y = top + laneH - 3 - h / 2 - k * step;
+    else if (at === "middle") y = top + laneH / 2 + k * step;
+    else if (at === "between") y = top + laneH - k * step;
     else if (at === "value") y = (g.valueY ?? top) + k * step;
     else y = top + 3 + h / 2 + k * step;
     y += g.nudge;
@@ -564,7 +575,7 @@ export function measureGeoms(view: TimelineView, ctx: CanvasRenderingContext2D, 
 export function layoutMeasures(view: TimelineView, ctx: CanvasRenderingContext2D, measures: NoteMeasure[], plot: Rect, laneTop: number): { laid: MeasureLaid[]; head: number; foot: number } {
   const geoms = measureGeoms(view, ctx, measures, plot);
   const headTop = plot.y - view.measureBands.head;
-  return placeMeasures(geoms, { fs: view.fs, plot, laneTop, laneH: view.laneH, headTop, footTop: plot.y + plot.h });
+  return placeMeasures(geoms, { fs: view.fs, plot, laneTop, laneH: view.laneH, headTop, footTop: plot.y + plot.h, rowTop: (r) => view.rowTop(r), rowH: (r) => view.rowH(r) });
 }
 
 /** Where an end that is a sample is drawn (null: it is not a sample, or not shown). */
@@ -597,7 +608,7 @@ export function markY(view: TimelineView, e: NoteEnd, laneTop: number, plot: Rec
   if (i >= l.data.count) return null;
   const row = view.slot[l.data.lane[i]];
   if (row === undefined || row < 0) return null;
-  return [laneTop + view.rowMid(row) + (l.draw.dy.data[i] ?? 0), Math.min(6, view.laneH / 4)];
+  return [laneTop + view.rowMid(row) + (l.draw.dy.data[i] ?? 0), Math.min(6, view.rowH(row) / 4)];
 }
 
 function head(ctx: CanvasRenderingContext2D, x: number, y: number, tip: number): void {
@@ -635,7 +646,7 @@ function drawMeasure(view: TimelineView, ctx: CanvasRenderingContext2D, d: Measu
       y1 = y + away * 4;
     } else if (row !== null) {
       // from the mark's edge (its own row in a lane of bars that overlap), else the row's middle
-      const [yc, half] = markY(view, e, laneTop, plot) ?? [laneTop + view.rowMid(row), Math.min(6, view.laneH / 4)];
+      const [yc, half] = markY(view, e, laneTop, plot) ?? [laneTop + view.rowMid(row), Math.min(6, view.rowH(row) / 4)];
       if (Math.abs(y - yc) < half + 2) continue; // through the mark: no extension line
       const away = y > yc ? 1 : -1;
       y0 = yc + away * half;
@@ -1100,7 +1111,7 @@ export function drawNotes(view: TimelineView, ctx: CanvasRenderingContext2D, plo
     if (x !== null && row !== null) {
       const mark = markY(view, snap, laneTop, plot);
       const yc = mark ? mark[0] : laneTop + view.rowMid(row);
-      const half = mark ? Math.max(6, mark[1] + 3) : Math.max(6, view.laneH * 0.35);
+      const half = mark ? Math.max(6, mark[1] + 3) : Math.max(6, view.rowH(row) * 0.35);
       ctx.strokeStyle = view.theme.accent;
       ctx.lineWidth = 2;
       ctx.beginPath();
