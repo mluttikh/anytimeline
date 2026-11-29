@@ -536,6 +536,41 @@ def main() -> None:
         "story_wrapped",
         story(releases, "{time:%b %-d}\n{title}", title="A release history", height=460),
     )
+
+    # images in the boxes (image=): SVG badges, embedded; one event without
+    def badge(color: str, letter: str) -> bytes:
+        return (
+            f'<svg xmlns="http://www.w3.org/2000/svg" width="64" height="48">'
+            f'<rect width="64" height="48" fill="{color}"/><text x="32" y="33" font-size="26" '
+            f'text-anchor="middle" fill="white" font-family="sans-serif">{letter}</text></svg>'
+        ).encode()
+
+    history = {
+        "time": np.array(
+            ["2026-01-10", "2026-03-02", "2026-05-20", "2026-08-14", "2026-11-01"],
+            dtype="datetime64[D]",
+        ),
+        "title": [
+            "Founded in a garage",
+            "First customer",
+            "Series A",
+            "Office in Lisbon",
+            "1.0 released",
+        ],
+        "picture": [
+            badge("#2a78d6", "G"),
+            None,
+            badge("#008300", "A"),
+            badge("#eb6834", "L"),
+            badge("#6250d6", "1"),
+        ],
+    }
+    write(
+        "story_images",
+        story(
+            history, "{time:%b %Y}\n{title}", image="picture", title="Company history", height=320
+        ),
+    )
     write(
         "story_teams",
         story(

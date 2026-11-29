@@ -17,6 +17,11 @@ import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
+IMAGE_LINES = 3
+"""An image in a box (image=): a square at its left, this many lines of text high."""
+NO_IMAGE = 0xFFFFFFFF
+"""An event without an image."""
+
 CORRIDOR = 4
 """Room kept on each side of a stem passing a level (px)."""
 MARGIN = 7

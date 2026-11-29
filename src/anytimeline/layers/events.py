@@ -14,7 +14,7 @@ from typing import Any, Literal, get_args
 import numpy as np
 
 from anytimeline import data as tables
-from anytimeline import styling
+from anytimeline import media, styling
 from anytimeline.codec import Encoded, encode, encode_strings
 from anytimeline.layers.common import lexsort, numbers, texts
 from anytimeline.parts import STEM_SHAPES, Route
@@ -57,6 +57,9 @@ class EventsRecord:
     lane_group_declared: list[Any] | None = None
     tooltip_template: str | None = None  # tooltip= a template of the columns
     href: str | None = None  # href= a column or template: the card's link
+    # image=: each row's index into image_sources (media.NONE: none), or None
+    image: np.ndarray | None = None
+    image_sources: list[str] = field(default_factory=list)
     """Event index in the browser (sorted) → index into ``rows``; set by ``layout``."""
 
     @property
@@ -91,6 +94,7 @@ def build(
     time_unit: str | None,
     hover: bool,
     select: bool,
+    image: str | None = None,
 ) -> EventsRecord:
     """Read an events layer from a table."""
     if time is None and order is None:
@@ -105,6 +109,8 @@ def build(
         raise ValueError(f"label_width is a width in pixels (0: no limit), got {label_width!r}")
     if labels == "stems" and text is None:
         raise ValueError('labels="stems" places the events\' text: pass text= as well')
+    if image is not None and labels != "stems":
+        raise ValueError("image= shows in the boxes of a story: pass stems=True as well")
     table = tables.frame(data)
     names = tables.column_names(table)
     route_ = Route.of(route)
@@ -184,6 +190,10 @@ def build(
     if route_ is not None:
         groups = pick(col(route_.group))
     imp = pick(col(importance))
+    image_index, image_sources = None, []
+    if image is not None:
+        tables.check(table, [image])
+        image_index, image_sources = media.sources(tables.column(table, image)[rows], image)
     return EventsRecord(
         name=name,
         rows=rows,
@@ -207,6 +217,8 @@ def build(
         hover=hover,
         select=select,
         dropped=int(n - len(rows)),
+        image=image_index,
+        image_sources=image_sources,
     )
 
 
@@ -226,6 +238,7 @@ class Sorted:
     groups: np.ndarray | None  # route=: each mark's group
     codes: np.ndarray | None = None  # each mark's color category (uint16), or None
     numbers: np.ndarray | None = None  # each mark's number of a continuous color, or None
+    image: np.ndarray | None = None  # each mark's image (media.NONE: none), or None
 
 
 @dataclass
@@ -271,6 +284,7 @@ def layout(
         groups=rec.groups[perm] if rec.route is not None and rec.groups is not None else None,
         codes=codes[perm] if (codes := styling.category_codes(c)) is not None else None,
         numbers=nums[perm] if (nums := styling.color_numbers(c)) is not None else None,
+        image=rec.image[perm] if rec.image is not None else None,
     )
     n_lanes = max(lane_index.values(), default=-1) + 1
     rows = np.zeros(0, dtype=np.int64) if leveled else None
@@ -356,6 +370,15 @@ def encode_marks(
     spec["text"] = put(encode_strings(text)) if rec.text and text is not None else None
     imp = take(marks.importance)
     spec["importance"] = put(encode(imp, "float32")) if imp is not None else None
+    pictures = take(marks.image)
+    spec["image"] = (
+        {
+            "index": put(encode(pictures, "uint32")),
+            "sources": put(encode_strings(rec.image_sources)),
+        }
+        if pictures is not None and rec.image_sources
+        else None
+    )
     spec["tooltip"] = list(rec.tooltip)
     spec["route"] = None
     groups = take(marks.groups)

@@ -59,6 +59,46 @@ plot = story(incident(), "{time:%H:%M}\n{title}", lane="team", color="kind", pal
 print(plot._embed_html())
 ```
 
+## Images in the boxes
+
+`image=` names a column of images: each box shows its event's image as a square at its
+left, three lines of text high, cropped to fill it. Every box of the layer is that high, so
+the levels stay even; an event without an image (a missing value) has only its text.
+
+```python exec="on" source="above" session="story" html="true"
+import numpy as np
+
+def badge(color, letter):  # any PNG, JPEG, GIF, WebP or SVG: here small SVGs
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="64" height="48">'
+            f'<rect width="64" height="48" fill="{color}"/><text x="32" y="33" '
+            f'font-size="26" text-anchor="middle" fill="white" font-family="sans-serif">'
+            f'{letter}</text></svg>').encode()
+
+history = {
+    "time": np.array(["2026-01-10", "2026-03-02", "2026-05-20", "2026-08-14", "2026-11-01"],
+                     dtype="datetime64[D]"),
+    "title": ["Founded in a garage", "First customer", "Series A", "Office in Lisbon",
+              "1.0 released"],
+    "picture": [badge("#2a78d6", "G"), None, badge("#008300", "A"), badge("#eb6834", "L"),
+                badge("#6250d6", "1")],
+}
+plot = story(history, "{time:%b %Y}\n{title}", image="picture", title="Company history",
+             height=320)
+print(plot._embed_html())
+```
+
+An image is one of:
+
+- **a file** (a path, as a string or a `Path`) or **bytes**: read and embedded in the plot,
+  so a saved page or notebook shows it offline. Up to 2 MB each, and each distinct image is
+  sent once; a thumbnail needs far less, so make large photos smaller first.
+- **a link** (`http://`, `https://`): the browser loads it. The server has to allow other
+  sites to show it (CORS), so that PNG snapshots of the plot still work; an image it does
+  not allow shows as a tinted square.
+- **a `data:image/` URL**, as it is.
+
+Pictures (`to_svg()`, `save_svg()`) include the images too.
+
 ## In any plot
 
 `story()` is a [`Timeline`][anytimeline.Timeline] with one events layer that has

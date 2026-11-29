@@ -53,6 +53,11 @@ export interface StemSpace {
   shape: StemShape;
 }
 
+/** An image in a box (image=): a square at its left, this many lines of text high. */
+export const IMAGE_LINES = 3;
+/** An event without an image. */
+export const NO_IMAGE = 0xffffffff;
+
 /** Room kept on each side of a stem passing a level (px). */
 const CORRIDOR = 4;
 /** A stem meets its box at least this far from the box's ends (px). */
