@@ -33,7 +33,7 @@ from anytimeline import scene as sc
 from anytimeline import stems as st
 from anytimeline.codec import DTYPES, decode_strings
 from anytimeline.layers import intervals as iv
-from anytimeline.styling import PATTERNS, SYMBOLS
+from anytimeline.styling import ICON_FROM, PATTERNS, SYMBOLS
 
 if TYPE_CHECKING:
     from anytimeline.plot import Timeline
@@ -539,11 +539,34 @@ def _attrs(attrs: Mapping[str, Any]) -> str:
 
 def symbol_path(s: int, x: float, y: float, r: float) -> str:
     """Symbol ``s`` of radius ``r`` at (x, y) as SVG path data (``tracePath``)."""
-    b = s - 8 if s >= 8 else s
+    b = s - 8 if _hollow(s) else s
 
     def poly(pts: list[tuple[float, float]]) -> str:
         head = f"M{_f(x + pts[0][0])} {_f(y + pts[0][1])}"
         return head + "".join(f"L{_f(x + u)} {_f(y + v)}" for u, v in pts[1:]) + "Z"
+
+    if ICON_FROM <= b < ICON_FROM + 3:
+        # icons: polygons in units of r
+        pts = ICON_POLYGONS[b - ICON_FROM]
+        parts = [*ICON_PARTS[b - ICON_FROM], len(pts)]
+        return "".join(
+            poly([(u * r, v * r) for u, v in pts[parts[k] : parts[k + 1]]])
+            for k in range(len(parts) - 1)
+        )
+    if b == ICON_FROM + 3:
+        hx, hy, hr = (v * r for v in PERSON["head"])
+        cx, cy = x + hx, y + hy
+        head = f"M{_f(cx + hr)} {_f(cy)}A{_f(hr)} {_f(hr)} 0 1 0 {_f(cx - hr)} {_f(cy)}"
+        head += f"A{_f(hr)} {_f(hr)} 0 1 0 {_f(cx + hr)} {_f(cy)}Z"
+        bx0, by0, bx1, by1, k = (v * r for v in PERSON["body"])
+        x0, y0, x1, y1 = x + bx0, y + by0, x + bx1, y + by1
+        arc = f"A{_f(k)} {_f(k)} 0 0 1"
+        body = (
+            f"M{_f(x0 + k)} {_f(y0)}H{_f(x1 - k)}{arc} {_f(x1)} {_f(y0 + k)}V{_f(y1 - k)}"
+            f"{arc} {_f(x1 - k)} {_f(y1)}H{_f(x0 + k)}{arc} {_f(x0)} {_f(y1 - k)}"
+            f"V{_f(y0 + k)}{arc} {_f(x0 + k)} {_f(y0)}Z"
+        )
+        return head + body
 
     if b == 0:
         return (
@@ -568,6 +591,32 @@ def symbol_path(s: int, x: float, y: float, r: float) -> str:
         return poly([((u - v) * q, (u + v) * q) for u, v in _plus(r * 1.1, r * 0.28)])
     w = max(0.8, r * 0.2)
     return poly([(-w, -r * 1.2), (w, -r * 1.2), (w, r * 1.2), (-w, r * 1.2)])
+
+
+ICON_POLYGONS: list[list[tuple[float, float]]] = [
+    [(-0.68, -1.15), (0.95, -1.15), (0.95, -0.15), (-0.42, -0.15), (-0.42, 1.15), (-0.68, 1.15)],
+    [
+        (0, -1.3), (1.2, 0.8), (-1.2, 0.8),
+        (-0.13, -0.7), (-0.13, 0.2), (0.13, 0.2), (0.13, -0.7),
+        (-0.13, 0.35), (-0.13, 0.61), (0.13, 0.61), (0.13, 0.35),
+    ],
+    [
+        (0, -1.25), (1, -0.05), (0.36, -0.05), (0.36, 1.15),
+        (-0.36, 1.15), (-0.36, -0.05), (-1, -0.05),
+    ],
+]  # fmt: skip
+"""The outlines of the icons flag, warning and deploy in units of the radius
+(``symbols.ts``): polygons, a hole wound the other way (SVG's nonzero fill)."""
+ICON_PARTS = [[0], [0, 3, 7], [0]]
+"""Where each polygon of an icon starts in its list (warning: a triangle, the "!"'s bar and
+dot)."""
+PERSON = {"head": [0, -0.62, 0.45], "body": [-0.9, 0.02, 0.9, 1.2, 0.55]}
+"""The person: a head (x, y, radius) over a body (x0, y0, x1, y1, corner radius)."""
+
+
+def _hollow(s: int) -> bool:
+    """Whether symbol ``s`` is drawn as an outline (the open versions; not the icons)."""
+    return 8 <= s < ICON_FROM
 
 
 def _plus(arm: float, w: float) -> list[tuple[float, float]]:
@@ -1598,7 +1647,7 @@ class _Picture:
         sym = data["symbol"][vis]
         for j in np.nonzero(keep)[0].tolist():
             c = col[j]
-            key = (int(c[0]), int(c[1]), int(c[2]), round(float(alpha[j]), 2), bool(sym[j] >= 8))
+            key = (int(c[0]), int(c[1]), int(c[2]), round(float(alpha[j]), 2), _hollow(int(sym[j])))
             groups.setdefault(key, []).append(
                 symbol_path(int(sym[j]), float(xs[j]), float(ys[j]), float(rs[j]))
             )
@@ -3297,6 +3346,15 @@ class _Picture:
                         else (layer["symbol"]["value"] or "circle")
                     )
                 dark = dict(layer["color"].get("steps") or []) if self.theme.dark else {}
+                # events shaped by the color's column: each color's symbol (one block)
+                sym = (
+                    (layer.get("symbol") or {}).get("legend") if layer["type"] == "events" else None
+                )
+                sym_of = (
+                    {it["label"]: it["symbol"] for it in sym["items"]}
+                    if sym and sym["title"] == color["title"]
+                    else {}
+                )
                 # bars patterned by the color's column: each color's pattern beside it
                 pat = layer.get("pattern") or {}
                 by_color = (
@@ -3314,7 +3372,7 @@ class _Picture:
                     )
                     c = self.theme.muted if off else dark.get(item["color"], item["color"])
                     icon = (
-                        ("symbol", symbol, c, 10)
+                        ("symbol", sym_of.get(item["label"], symbol), c, 10)
                         if symbol
                         else ("line", c)
                         if layer["type"] == "values"
@@ -3370,7 +3428,9 @@ class _Picture:
                 blocks.append(block)
             if layer["type"] == "events":
                 sym = layer["symbol"].get("legend")
-                if sym:
+                if sym and not (
+                    color and color["kind"] == "categories" and sym["title"] == color["title"]
+                ):
                     rgba = layer["color"].get("rgba")
                     solid = layer["color"].get("solid")
                     ink = (
@@ -3559,7 +3619,7 @@ class _Picture:
             _, name, color, size = icon
             box = size + 6
             index = max(0, _symbol_index(name))
-            hollow = index >= 5
+            hollow = 5 <= index < ICON_FROM
             d = symbol_path(index, x + box / 2, y + box / 2, size / 2)
             if hollow:
                 s.path(d, fill="none", stroke=color, stroke_width=1.5)

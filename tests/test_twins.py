@@ -34,6 +34,10 @@ def test_the_constants_are_the_browsers() -> None:
         assert getattr(image, name) == c[name], name
     assert list(SYMBOLS) == c["SYMBOLS"]
     assert list(PATTERNS) == c["PATTERNS"]
+    assert c["ICON_FROM"] == image.ICON_FROM
+    assert [[list(pt) for pt in poly] for poly in image.ICON_POLYGONS] == c["ICON_POLYGONS"]
+    assert c["ICON_PARTS"] == image.ICON_PARTS
+    assert c["PERSON"] == image.PERSON
 
 
 def test_the_themes_are_the_stylesheets() -> None:

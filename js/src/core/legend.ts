@@ -5,7 +5,7 @@ import { stepped, SYMBOLS, type Tint } from "./scene";
 import type { Focus, Hidden, Shown } from "./hiding";
 import type { LayerSpec } from "./types";
 import { PATTERN_DOT, PATTERN_INK, PATTERN_WIDTH, type Pattern, PATTERNS, patternMarks } from "./renderers/patterns";
-import { tracePath } from "./renderers/symbols";
+import { ICON_FROM, tracePath } from "./renderers/symbols";
 
 /** Timeline.legend as the view takes it: true (where it fits), false, or a place. */
 export function legendSetting(value: unknown): boolean | "right" | "top" | "bottom" {
@@ -34,7 +34,7 @@ function symbolIcon(name: string, color: string, size = 10): SVGSVGElement {
   const recorder = new PathRecorder();
   tracePath(recorder as unknown as Path2D, s, box / 2, box / 2, size / 2);
   path.setAttribute("d", recorder.d);
-  const open = s >= 5;
+  const open = s >= 5 && s < ICON_FROM;
   path.setAttribute("fill", open ? "none" : color);
   path.setAttribute("stroke", color);
   path.setAttribute("stroke-width", open ? "1.5" : "0");
@@ -104,8 +104,14 @@ class PathRecorder {
   closePath(): void {
     this.d += "Z";
   }
-  arc(x: number, y: number, r: number): void {
-    this.d = `M${(x - r).toFixed(2)} ${y.toFixed(2)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
+  /** A canvas arc (clockwise from angle a0 to a1) as SVG: a line to its start, then the
+   * arc; a whole circle as two halves. */
+  arc(x: number, y: number, r: number, a0 = 0, a1 = 2 * Math.PI): void {
+    const at = (a: number) => `${(x + r * Math.cos(a)).toFixed(2)} ${(y + r * Math.sin(a)).toFixed(2)}`;
+    this.d += `${!this.d || this.d.endsWith("Z") ? "M" : "L"}${at(a0)}`;
+    const R = `A${r.toFixed(2)} ${r.toFixed(2)} 0`;
+    if (a1 - a0 >= 2 * Math.PI - 1e-9) this.d += `${R} 1 1 ${at(a0 + Math.PI)}${R} 1 1 ${at(a0)}`;
+    else this.d += `${R} ${a1 - a0 > Math.PI ? 1 : 0} 1 ${at(a1)}`;
   }
 }
 
@@ -319,12 +325,14 @@ export function buildLegend(layers: LayerSpec[], tint: Tint, opts: LegendOptions
       const block = el("div", "atl-legend-block");
       if (color.title) block.append(el("div", "atl-legend-title", color.title));
       const symbol = layer.type === "events" ? (layer.symbol.values ? "circle" : (layer.symbol.value ?? "circle")) : null;
+      // events shaped by the color's column: each color's symbol (one block for both)
+      const symOf = layer.type === "events" && layer.symbol.legend?.title === color.title ? new Map(layer.symbol.legend.items.map((it) => [it.label, it.symbol])) : null;
       // bars patterned by the color's column: each color's pattern beside it
       const byColor = layer.type === "intervals" && layer.pattern?.legend?.title === color.title ? patternsOf(layer) : null;
       const row = (item: (typeof color.items)[number], off: Set<string>): HTMLElement => {
         const r = el("div", off.has(item.label) ? "atl-legend-row atl-legend-off" : "atl-legend-row");
         const c = stepped(item.color, layer.color.steps, tint.dark);
-        const icon = symbol ? symbolIcon(symbol, c) : layer.type === "values" ? lineIcon(c) : barIcon(c, byColor?.get(item.label) ?? oneLayerPattern(layer));
+        const icon = symbol ? symbolIcon(symOf?.get(item.label) ?? symbol, c) : layer.type === "values" ? lineIcon(c) : barIcon(c, byColor?.get(item.label) ?? oneLayerPattern(layer));
         r.append(icon, el("span", "", item.label));
         if (counts && item.count !== undefined) r.append(el("span", "atl-legend-count", fmtNumber(item.count)));
         if (act && color.hideable) hideable(r, color.title, item.label, off.has(item.label), act, hover);
@@ -391,7 +399,7 @@ export function buildLegend(layers: LayerSpec[], tint: Tint, opts: LegendOptions
       continue;
     }
     const sym = layer.symbol.legend;
-    if (sym) {
+    if (sym && !(color?.kind === "categories" && sym.title === color.title)) {
       const block = el("div", "atl-legend-block");
       if (sym.title) block.append(el("div", "atl-legend-title", sym.title));
       const ink = layer.color.rgba ? "var(--atl-muted)" : layer.color.solid && layer.color.solid !== "theme" ? layer.color.solid : tint.accent;
