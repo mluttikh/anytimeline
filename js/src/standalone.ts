@@ -60,6 +60,8 @@ interface Payload {
   tooltips?: Record<string, { columns: string[]; values: string[][]; numbers?: boolean[]; href?: string[] }>;
   /** Timeline.card. */
   card?: boolean;
+  /** Timeline.cursor. */
+  cursor?: boolean;
 }
 
 function decodeBase64(b64: string): ArrayBuffer {
@@ -105,6 +107,7 @@ async function show(host: HTMLElement, payload: Payload): Promise<TimelineView> 
   view.setDodge(payload.dodge !== false);
   view.setHover(payload.hover !== false);
   view.setCard(payload.card !== false);
+  view.setCursor(payload.cursor !== false);
   view.setAnimate(payload.animate !== false);
   view.setHidden(payload.hidden ?? {});
   view.setShown(payload.shown ?? {});
