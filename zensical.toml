@@ -117,6 +117,16 @@ permalink = true
 [project.markdown_extensions.pymdownx.inlinehilite]
 [project.markdown_extensions.pymdownx.keys]
 [project.markdown_extensions.pymdownx.superfences]
+# The site works opened from disk (file://) too, search included: the offline plugin keeps
+# links to files, and the iframe-worker shim (ours, not unpkg's: no network needed) runs
+# the search there, where a browser allows no web worker. It does nothing over http(s).
+[project.extra]
+polyfills = [
+  { path = "assets/iframe-worker/shim.js", type = "text/javascript", async = false, defer = false },
+]
+
+[project.plugins.offline]
+
 # ```python exec="on" blocks run while building (markdown-exec): examples are real code
 [[project.markdown_extensions.pymdownx.superfences.custom_fences]]
 name = "python"
