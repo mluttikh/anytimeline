@@ -17,6 +17,26 @@ extra_css = ["assets/anytimeline/widget.css", "stylesheets/extra.css"]
 extra_javascript = ["assets/anytimeline/standalone.js"]
 nav = [
   { "Home" = "index.md" },
+  { "Gallery" = [
+    "gallery/index.md",
+    { "Events on lanes" = "gallery/events.md" },
+    { "Routes between events" = "gallery/routes.md" },
+    { "The order of events" = "gallery/order.md" },
+    { "An incident as a story" = "gallery/story.md" },
+    { "A history with pictures" = "gallery/story_images.md" },
+    { "A project plan" = "gallery/gantt.md" },
+    { "Jobs per machine" = "gallery/schedule.md" },
+    { "Status colors and patterns" = "gallery/status.md" },
+    { "A trace as a waterfall" = "gallery/trace.md" },
+    { "Traces compared from their start" = "gallery/compare.md" },
+    { "Health, CPU and problems" = "gallery/health.md" },
+    { "Latency per service" = "gallery/latency.md" },
+    { "Groups of lanes" = "gallery/groups.md" },
+    { "Measures" = "gallery/measures.md" },
+    { "Colored by numbers" = "gallery/numbers.md" },
+    { "Icons for events" = "gallery/icons.md" },
+    { "Across centuries" = "gallery/centuries.md" },
+  ] },
   { "Tutorials" = [
     "tutorials/index.md",
     { "Your first event chart" = "tutorials/first-chart.md" },
@@ -54,6 +74,7 @@ nav = [
   { "Reference" = [
     "reference/index.md",
     { "Mouse and keys" = "reference/mouse-and-keys.md" },
+    { "Cheat sheet" = "reference/cheat-sheet.md" },
     { "Timeline" = "reference/timeline.md" },
     { "gantt" = "reference/gantt.md" },
     { "story" = "reference/story.md" },

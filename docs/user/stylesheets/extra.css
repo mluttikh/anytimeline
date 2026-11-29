@@ -32,3 +32,97 @@
 .md-typeset .atl-root section {
   margin: 0 0 10px;
 }
+
+/* the gallery: a grid of thumbnails, each a link to its example (scripts/make_gallery.py) */
+.md-typeset .atl-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 1rem;
+  margin: 1.5em 0;
+}
+.md-typeset .atl-gallery > p {
+  margin: 0;
+}
+.md-typeset .atl-gallery a {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 6px;
+  color: var(--md-default-fg-color);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.md-typeset .atl-gallery a:hover,
+.md-typeset .atl-gallery a:focus-visible {
+  border-color: var(--md-accent-fg-color);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.12);
+}
+.md-typeset .atl-gallery img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: top left;
+}
+/* a thumbnail in each theme: the one of the site's */
+[data-md-color-scheme="default"] .md-typeset .atl-gallery img[src$="#only-dark"],
+[data-md-color-scheme="slate"] .md-typeset .atl-gallery img[src$="#only-light"] {
+  display: none;
+}
+.md-typeset .atl-gallery span {
+  padding: 0.5em 0.75em;
+  font-weight: 600;
+  border-top: 1px solid var(--md-default-fg-color--lightest);
+}
+@media (prefers-reduced-motion: reduce) {
+  .md-typeset .atl-gallery a {
+    transition: none;
+  }
+}
+
+/* the cheat sheet: its tables side by side, two to a row */
+.md-typeset .atl-cheats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 0 1.5rem;
+}
+.md-typeset .atl-cheats h3 {
+  margin-top: 0.8em;
+}
+.md-typeset .atl-cheats table:not([class]) {
+  font-size: 0.68rem;
+  margin: 0.5em 0;
+}
+.md-typeset .atl-cheats thead {
+  display: none;
+}
+.md-typeset .atl-cheats table:not([class]) td {
+  padding: 0.4em 0.7em;
+}
+@media print {
+  .md-typeset .atl-cheats {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* every theme: the pictures in a grid */
+.md-typeset .atl-themes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 1rem;
+  margin: 1em 0 1.5em;
+}
+.md-typeset .atl-themes figure {
+  margin: 0;
+}
+.md-typeset .atl-themes img {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 4px;
+}
+.md-typeset .atl-themes figcaption {
+  margin: 0.4em 0 0;
+  max-width: none;
+}
