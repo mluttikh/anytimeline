@@ -329,7 +329,7 @@ export interface SceneSpec {
   version: number;
   time: TimeSpec;
   /** show_names false: no column of lane names (a story of one lane). */
-  lanes: { names: string[]; title: string; tree?: LaneTree | null; show_names?: boolean; layout?: LanesLayout | null };
+  lanes: { names: string[]; title: string; tree?: LaneTree | null; show_names?: boolean; layout?: LanesLayout | null; labels?: string[] | null };
   layers: LayerSpec[];
   /** Every instant's time, in the order (the Order scale). With layers sent as levels, every
    * `step`-th (and the last), and the long gaps between them (rows of rank, span). */

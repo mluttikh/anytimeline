@@ -722,6 +722,8 @@ class _Picture:
         self.top_h = self.title_h + self.subtitle_h
         names = [str(n) for n in spec["lanes"]["names"]]
         self.names = names
+        # Lanes.label of several lines: the names' column draws those
+        self.labels = [str(n) for n in spec["lanes"].get("labels") or names]
         tree = spec["lanes"].get("tree")
         self.tree = tree
         is_open = list(tree["open"]) if tree else []
@@ -751,11 +753,12 @@ class _Picture:
             gutter = float(ax.js_round(max(12, layout["width"])))
         else:
             w = 0.0
-            for i, n in enumerate(names[:2000]):
+            for i in range(min(len(names), 2000)):
                 indent = (
                     self._indent(fs, tree["depth"][i]) if tree and i < len(tree["depth"]) else 0
                 )
-                w = max(w, indent + text_width(n, fs))
+                widest = max(text_width(line, fs) for line in self.labels[i].split("\n"))
+                w = max(w, indent + widest)
             gutter = float(ax.js_round(min(width * (0.35 if tree else 0.3), max(48, w + 20))))
         # the legend's place (``placeLegend``): a column right of the plot, or a band above or
         # below it, outside the stage as the title and caption are
@@ -1049,8 +1052,11 @@ class _Picture:
     def _lane_lines(self, name: str, room: float) -> list[str]:
         """A lane's name in lines no wider than ``room`` (``laneLines``)."""
         f = self.f
-        lines = max(1, math.floor((f.lane_h - 2) / _name_line_height(f.fs)))
-        return st.wrap_text(name, room, lines, lambda x: text_width(x, f.fs))
+        wrap = (self.spec["lanes"].get("layout") or {}).get("wrap") is True
+        return lane_lines(
+            name, room, max(1, math.floor((f.lane_h - 2) / _name_line_height(f.fs))), wrap,
+            lambda x: text_width(x, f.fs),
+        )  # fmt: skip
 
     def _name_lines(self, lines: list[str], x: float, y: float, anchor: str) -> None:
         """Lines of a lane's name centered on ``y`` (``fillLines``)."""
@@ -1077,9 +1083,10 @@ class _Picture:
                 y = f.lane_top + (r + 0.5) * f.lane_h
                 if y < py or y > py + ph:
                     continue
-                name = self.names[lane]
+                name = self.labels[lane]
+                lined = wrap or "\n" in name
                 if not tree or lane >= len(tree["depth"]):
-                    if wrap:
+                    if lined:
                         self._name_lines(self._lane_lines(name, px - 12), px - 8, y, "end")
                         continue
                     s.text(
@@ -1112,7 +1119,7 @@ class _Picture:
                     s.path(d, fill=t.muted)
                 bold = lane in headers
                 room = px - 8 - x
-                if wrap and not bold:
+                if lined and not bold:
                     lines = self._lane_lines(name, room)
                     if len(lines) > 1:
                         self._name_lines(lines, x, y, "start")
@@ -3635,3 +3642,33 @@ def _local_index(index: np.ndarray | None, g: int, count: int) -> int | None:
 def _name_line_height(fs: int) -> int:
     """The distance between the lines of a wrapped lane name (``nameLineHeight``)."""
     return ax.js_round(fs * 1.25)
+
+
+def lane_lines(
+    name: str, room: float, most: int, wrap: bool, measure: Callable[[str], float]
+) -> list[str]:
+    """A lane's name in at most ``most`` lines no wider than ``room`` (``laneLines``): its
+    own lines (Lanes.label), each wrapped at spaces (Lanes.wrap) or cut; the last ends in
+    "…" when text is left over."""
+    parts = name.split("\n")
+    out: list[str] = []
+    i = 0
+    while i < len(parts) and len(out) < most:
+        if wrap:
+            out.extend(st.wrap_text(parts[i], room, most - len(out), measure))
+        else:
+            out.append(_cut(parts[i], room, measure))
+        i += 1
+    if i < len(parts) and not out[-1].endswith("…"):
+        line = out[-1]
+        while line and measure(line + "…") > room:
+            line = line[:-1]
+        out[-1] = line.rstrip() + "…"
+    return out
+
+
+def _cut(text: str, room: float, measure: Callable[[str], float]) -> str:
+    """``text`` cut to ``room`` px, ending in "…" when cut (``fit`` in wrapText)."""
+    if measure(text) <= room:
+        return text
+    return st.wrap_text(text, room, 1, measure)[0]
