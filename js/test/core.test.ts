@@ -163,6 +163,36 @@ describe("camera", () => {
     for (let i = 0; i < 100; i++) c.zoomAt(500, 10);
     expect(c.span).toBeCloseTo(50, 6);
   });
+
+  it("keeps the view between zoom_min and zoom_max, about its middle when it has to", () => {
+    const c = new TimeCamera();
+    c.width = 1000;
+    c.setLimits([0, 10_000], 1e-6);
+    c.setSpans(100, 2_000);
+    // zooming in stops at zoom_min, keeping the point under the pointer
+    c.fit(4_000, 6_000, 0);
+    const at = c.fromPx(300);
+    for (let i = 0; i < 20; i++) c.zoomAt(300, 2);
+    expect(c.span).toBeCloseTo(100, 6);
+    expect(c.fromPx(300)).toBeCloseTo(at, 6);
+    // out stops at zoom_max
+    for (let i = 0; i < 20; i++) c.zoomAt(300, 0.5);
+    expect(c.span).toBeCloseTo(2_000, 6);
+    // fitting a range shorter or longer: its middle, at the limit
+    c.fit(5_000, 5_010, 0);
+    expect(c.span).toBeCloseTo(100, 6);
+    expect(c.left + c.span / 2).toBeCloseTo(5_005, 6);
+    c.fitExtent();
+    expect(c.span).toBeCloseTo(2_000, 6);
+    expect(c.left + c.span / 2).toBeCloseTo(5_000, 6);
+    // a wider plot shows the same span (the limits are spans, not scales)
+    c.setWidth(2000);
+    expect(c.span).toBeCloseTo(2_000, 6);
+    // no limits again: zoom out past 2000
+    c.setSpans(null, null);
+    c.zoomAt(500, 0.5);
+    expect(c.span).toBeCloseTo(4_000, 6);
+  });
 });
 
 describe("dodge", () => {

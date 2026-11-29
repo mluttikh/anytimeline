@@ -30,6 +30,9 @@ export interface TimeSpec {
   extent: [number, number];
   /** Options of the axis (Timeline.axis); absent: the defaults. */
   axis?: AxisSpec;
+  /** zoom_min and zoom_max: the smallest and largest span the view may show, in ticks (on
+   * the time scale; not on the order scale). */
+  zoom?: { min: number | null; max: number | null } | null;
 }
 
 /** The units a tick label's format is chosen by (Axis.format). */
