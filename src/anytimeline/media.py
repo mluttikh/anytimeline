@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import base64
 import os
+import re
 from pathlib import Path
 from typing import Any
 
@@ -29,6 +30,9 @@ TYPES = {
     ".svg": "image/svg+xml",
 }
 """The image files embedded, by suffix."""
+
+SCHEME = re.compile(r"[a-z][a-z0-9+.\-]+:")
+"""A link's scheme (``javascript:``): two letters or more, as ``C:`` is a Windows drive."""
 
 
 def sources(values: np.ndarray, column: str) -> tuple[np.ndarray, list[str]]:
@@ -58,7 +62,7 @@ def source(value: Any, column: str = "image", row: int = 0) -> str:
         low = value.strip().lower()
         if low.startswith(("http://", "https://", "data:image/")):
             return value.strip()
-        if ":" in low.split("/", 1)[0] and not Path(value).exists():
+        if SCHEME.match(low) and not Path(value).exists():
             # another kind of link (javascript:, file:, ...): never shown
             raise ValueError(
                 f"{column}= row {row}: {value[:60]!r} is no image; give an http or https "
