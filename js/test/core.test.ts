@@ -91,6 +91,20 @@ describe("time axis", () => {
     expect(labels).toContain("10 µs");
   });
 
+  it("the time cursor from an anchor (Axis.relative_to): T0, T+, T−", () => {
+    const s = 1e9;
+    const origin = BigInt(Date.parse("2026-10-12T08:00:00Z")) * 1_000_000n;
+    const anchor = String(origin + 300_000_000_000n); // 08:05
+    const axis = new TimeAxis({ kind: "datetime", unit: "ns", origin_ns: String(origin), origin: 0, timezone: "UTC", extent: [0, 1], axis: { anchor_ns: anchor } });
+    expect(axis.formatCursor(300 * s, 0, 3600 * s, 800)).toBe("T0");
+    expect(axis.formatCursor(600 * s, 0, 3600 * s, 800)).toBe("T+5.00 min"); // (4.5 s a px)
+    expect(axis.formatCursor(270 * s, 0, 3600 * s, 800)).toBe("T−30 s");
+    // numbers have no anchor: absolute
+    const n = new TimeAxis({ kind: "number", unit: "", origin_ns: "0", origin: 0, timezone: "UTC", extent: [0, 9], axis: { anchor_ns: "5" } });
+    expect(n.anchor).toBe(null);
+    expect(n.formatCursor(2, 0, 9, 800)).toBe("2");
+  });
+
   it("the time cursor: as precise as a px, the date only over more than a day", () => {
     const axis = datetimeAxis("2026-10-12T08:00:00Z", "ns");
     const s = 1e9;

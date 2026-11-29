@@ -7,6 +7,7 @@ Stem have ``of()``, which also takes the short forms its argument accepts
 
 from __future__ import annotations
 
+import dataclasses
 import math
 from collections.abc import Mapping, Sequence
 from dataclasses import KW_ONLY, dataclass, field, fields
@@ -30,6 +31,82 @@ MEASURE_LABELS = get_args(MeasureLabel)
 MEASURE_ENDS = get_args(MeasureEnds)
 MEASURE_EXTENDS = get_args(MeasureExtend)
 MEASURE_KINDS = get_args(MeasureKind)
+
+
+AxisUnit = Literal["year", "month", "week", "day", "hour", "minute", "second"]
+AXIS_UNITS = get_args(AxisUnit)
+AxisGrid = Literal["ticks", "major", "none"]
+AXIS_GRIDS = get_args(AxisGrid)
+WeekStart = Literal["monday", "sunday"]
+WEEK_STARTS = get_args(WeekStart)
+
+
+@dataclass(frozen=True)
+class Axis:
+    """The time axis (``Timeline(axis=...)``): its labels, where its time starts, and the
+    lines it draws across the lanes. The plot and pictures draw it alike.
+
+    ```python
+    import anytimeline as atl
+
+    atl.Timeline(axis=atl.Axis(format="%H:%M", grid="major"))
+    atl.Timeline(axis=atl.Axis(format={"day": "%a %-d", "hour": "%-I %p"}))
+    atl.Timeline(axis=atl.Axis(relative_to="2026-10-12 08:00"))  # T0, T+5 min, ...
+    ```
+
+    Args:
+        format: The tick labels of a datetime axis, as in ``strftime``: one format for
+            every tick, or one per unit of the ticks in view (``"year"``, ``"month"``,
+            ``"week"``, ``"day"``, ``"hour"``, ``"minute"``, ``"second"``; others keep
+            theirs). Codes: ``%Y %y %m %b %B %d %a %A %H %I %p %M %S %f %j %%``, and
+            ``%-m %-d %-H %-I`` without the leading zero. Names are English. Ticks under a
+            second keep their decimals. None: labels as precise as the step.
+        relative_to: Write times as durations from this one: ``"T0"``, ``"T+5 min"``,
+            ``"T−30 s"``, its date pinned at the left (an incident's start, a run's
+            start). A time of the data's kind (a datetime, ISO text, a duration), or
+            ``"start"``: the data's first time. The time cursor writes it so too. Datetime
+            and duration axes; None: absolute times.
+        week_start: The day weekly ticks fall on: ``"monday"`` or ``"sunday"``.
+        grid: Lines across the lanes at every tick (``"ticks"`` or True), only at the
+            larger unit's starts (``"major"``: midnights of hour ticks, the 1st of day
+            ticks; an axis without them keeps every tick), or none (``"none"`` or False).
+    """
+
+    format: str | Mapping[AxisUnit, str] | None = None
+    relative_to: Any = None
+    week_start: WeekStart = "monday"
+    grid: AxisGrid | bool = "ticks"
+
+    def __post_init__(self) -> None:
+        f = self.format
+        if isinstance(f, Mapping):
+            bad = [k for k in f if k not in AXIS_UNITS]
+            if bad:
+                raise ValueError(f"Axis' format takes units {list(AXIS_UNITS)}, got {bad}")
+            if not all(isinstance(v, str) and v for v in f.values()):
+                raise TypeError("Axis' format by unit takes a format (text) for each unit")
+            object.__setattr__(self, "format", dict(f))
+        elif f is not None and not (isinstance(f, str) and f):
+            raise TypeError(f"Axis' format is a strftime format or a dict by unit, got {f!r}")
+        if self.week_start not in WEEK_STARTS:
+            raise ValueError(f"Axis' week_start is one of {WEEK_STARTS}, got {self.week_start!r}")
+        grid = "ticks" if self.grid is True else "none" if self.grid is False else self.grid
+        if grid not in AXIS_GRIDS:
+            raise ValueError(f"Axis' grid is one of {AXIS_GRIDS} or a bool, got {self.grid!r}")
+        object.__setattr__(self, "grid", grid)
+
+    def replace(self, **changes: Any) -> Axis:
+        """This axis with some of its fields changed: ``axis.replace(grid="major")``."""
+        return dataclasses.replace(self, **changes)
+
+    @classmethod
+    def of(cls, value: Axis | None, name: str = "axis") -> Axis:
+        """A setting's axis: an Axis, or None (the default one)."""
+        if value is None:
+            return cls()
+        if isinstance(value, Axis):
+            return value
+        raise TypeError(f"{name} must be an Axis, got {type(value).__name__}")
 
 
 @dataclass(frozen=True)

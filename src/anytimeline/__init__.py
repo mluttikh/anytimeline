@@ -8,6 +8,7 @@ from anytimeline.defaults import defaults, get_defaults, reset_defaults, set_def
 from anytimeline.page import html_script, save_html
 from anytimeline.parts import (
     Annotation,
+    Axis,
     Connection,
     Edge,
     Measure,
@@ -34,6 +35,7 @@ __version__ = "0.8.0"
 __all__ = [
     "SYMBOLS",
     "Annotation",
+    "Axis",
     "Connection",
     "Edge",
     "Measure",

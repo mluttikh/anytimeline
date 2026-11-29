@@ -22,7 +22,7 @@ import { inkFor, progressTint } from "../src/core/bars";
 import { bands } from "../src/core/common";
 import { clusterHidden, levelOffset, levelsFor, placeStems, type StemItem, wrapText } from "../src/core/stems";
 import { fmtNumber, formatDuration, niceStep, TimeAxis } from "../src/core/time";
-import type { TimeSpec } from "../src/core/types";
+import type { AxisSpec, TimeSpec } from "../src/core/types";
 
 const FILE = fileURLToPath(new URL("../../tests/fixtures/twins.json", import.meta.url));
 
@@ -61,6 +61,26 @@ function axisCases(): { spec: TimeSpec; left: number; right: number; width: numb
     out.push({ spec: { kind: "number", unit: "", origin_ns: "0", origin: 1000, timezone: "UTC", extent: [0, 1] }, left: lo, right: hi, width: 600 });
   for (const [lo, hi] of [[-0.5, 9.5], [-0.5, 11325.5], [100.2, 160.7], [-0.5, 2.5e6]])
     out.push({ spec: { kind: "order", unit: "", origin_ns: "0", origin: 0, timezone: "UTC", extent: [0, 1] }, left: lo, right: hi, width: 800 });
+  // Timeline.axis: formats (one, or by unit), weeks from Sunday, times from an anchor, and
+  // the grid's lines at the larger unit's starts
+  const formats: AxisSpec["format"][] = [
+    "%a %-d %b %Y, %-I:%M %p (%j) %%",
+    "%y/%m/%d %H:%M:%S.%f %A %B %q",
+    { day: "%a %-d", hour: "%-Hh", minute: "%M'", week: "wk of %b %-d", month: "%B", year: "'%y" },
+  ];
+  const origin = exactNs("2026-10-24T22:13:07.123456789Z");
+  const anchor = String(BigInt(origin) + 1_234_567_890_123n);
+  for (const tz of ["UTC", "Europe/Amsterdam", "America/New_York"])
+    for (const span of [3e3, 9e8, 4e10, 3.3e12, 1.9e14, 1.5e15, 9e15, 3.1e16, 8e17]) {
+      const left = -span * 0.37;
+      const time = { kind: "datetime" as const, unit: "ns" as const, origin_ns: origin, origin: 0, timezone: tz, extent: [0, 1] as [number, number] };
+      for (const format of formats) out.push({ spec: { ...time, axis: { format, grid: "major" } }, left, right: left + span, width: 900 });
+      out.push({ spec: { ...time, axis: { week_start: "sunday" } }, left, right: left + span, width: 900 });
+      out.push({ spec: { ...time, axis: { anchor_ns: anchor, grid: "none" } }, left, right: left + span, width: 900 });
+    }
+  for (const span of [4e3, 8e9, 5e12])
+    out.push({ spec: { kind: "duration", unit: "ns", origin_ns: "0", origin: 0, timezone: "UTC", extent: [0, 1], axis: { anchor_ns: String(Math.round(span / 3)), grid: "major" } }, left: -span * 0.1, right: span * 0.9, width: 700 });
+  out.push({ spec: { kind: "number", unit: "", origin_ns: "0", origin: 0, timezone: "UTC", extent: [0, 1], axis: { anchor_ns: "5", format: "%H" } }, left: 0, right: 10, width: 600 });
   return out;
 }
 
@@ -81,6 +101,7 @@ function axisAnswers() {
       minor: t.minor.map((m) => [m.x, m.label]),
       context: t.context.map((m) => [m.x, m.label]),
       pinned: t.pinned,
+      grid: axis.gridTicks(t).map((m) => m.x),
       full: [axis.formatFull(c.left), axis.formatFull(mid)],
       span: [axis.formatSpan(c.right - c.left), axis.formatSpan((c.right - c.left) / 7)],
     };

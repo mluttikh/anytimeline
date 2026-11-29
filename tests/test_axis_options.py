@@ -1,0 +1,107 @@
+"""Timeline.axis (parts.Axis): checked, sent in the spec (``time.axis``) for the browser and
+pictures, and changed without making the layers again. The two axes agree on the options
+(test_twins.py); the browser draws them (interaction.spec.ts)."""
+
+from __future__ import annotations
+
+import json
+
+import numpy as np
+import pytest
+
+import anytimeline as atl
+from anytimeline import Axis, Timeline, page
+
+T0 = np.datetime64("2026-10-12T08:00", "ns")
+
+
+def plot(**options: object) -> Timeline:
+    data = {
+        "t": T0 + (np.arange(7) * 600e9).astype("timedelta64[ns]"),
+        "lane": list("aabbccd"),
+    }
+    return Timeline(**options).events(data, time="t", lane="lane")  # ty: ignore[invalid-argument-type]
+
+
+def test_an_axis_is_checked() -> None:
+    assert Axis(grid=True).grid == "ticks"
+    assert Axis(grid=False).grid == "none"
+    assert Axis(format={"day": "%a"}).format == {"day": "%a"}
+    with pytest.raises(ValueError, match="format takes units"):
+        Axis(format={"days": "%a"})  # ty: ignore[invalid-argument-type]
+    with pytest.raises(TypeError, match="format by unit"):
+        Axis(format={"day": 3})  # ty: ignore[invalid-argument-type]
+    with pytest.raises(TypeError, match="strftime format"):
+        Axis(format="")
+    with pytest.raises(ValueError, match="week_start"):
+        Axis(week_start="friday")  # ty: ignore[invalid-argument-type]
+    with pytest.raises(ValueError, match="grid"):
+        Axis(grid="minor")  # ty: ignore[invalid-argument-type]
+    with pytest.raises(TypeError, match="axis must be an Axis"):
+        Timeline(axis="%H:%M")  # ty: ignore[invalid-argument-type]
+    assert Timeline(axis=None).axis == Axis()
+
+
+def test_the_spec_carries_the_axis() -> None:
+    p = plot(axis=Axis(format="%-H:%M", week_start="sunday", grid="major"))
+    a = p._spec["time"]["axis"]
+    assert a == {"format": "%-H:%M", "anchor_ns": None, "week_start": "sunday", "grid": "major"}
+    assert json.loads(page.data(p))["spec"]["time"]["axis"] == a
+
+
+def test_relative_to_a_time_or_the_start() -> None:
+    start = int(T0.astype("datetime64[ns]").astype(np.int64))
+    assert plot(axis=Axis(relative_to="start"))._spec["time"]["axis"]["anchor_ns"] == str(start)
+    p = plot(axis=Axis(relative_to="2026-10-12T08:05"))
+    assert p._spec["time"]["axis"]["anchor_ns"] == str(start + 300 * 10**9)
+    p = plot(axis=Axis(relative_to=T0 + np.timedelta64(90, "s")))
+    assert p._spec["time"]["axis"]["anchor_ns"] == str(start + 90 * 10**9)
+    # a time of another kind: refused, and the axis stays as it was
+    p = plot()
+    with pytest.raises(ValueError, match="relative_to must be a time of the data's kind"):
+        p.axis = Axis(relative_to=3.5)
+    assert p.axis == Axis()
+    assert p._spec["time"]["axis"]["anchor_ns"] is None
+
+
+def test_relative_to_durations_and_not_numbers() -> None:
+    d = {"t": np.arange(5) * np.timedelta64(1, "s"), "lane": list("aabbc")}
+    p = Timeline(axis=Axis(relative_to=np.timedelta64(2, "s"))).events(d, time="t", lane="lane")
+    assert p._spec["time"]["axis"]["anchor_ns"] == str(2 * 10**9)
+    n = Timeline(axis=Axis(relative_to="start")).events(
+        {"t": [1.0, 2.0], "lane": ["a", "b"]}, time="t", lane="lane"
+    )
+    assert n._spec["time"]["axis"]["anchor_ns"] is None  # (numbers: absolute)
+
+
+def test_a_new_axis_keeps_the_layers() -> None:
+    p = plot()
+    w = p.widget
+    buffers = dict(p._buffers)
+    p.axis = p.axis.replace(grid="none")
+    assert p._buffers == buffers  # nothing made again
+    assert w._spec["time"]["axis"]["grid"] == "none"
+    assert p._scene is not None
+    assert p._scene.spec["time"]["axis"]["grid"] == "none"  # (pictures read it)
+    # and a later layer keeps it
+    p.events({"t": [T0], "lane": ["z"]}, time="t", lane="lane", name="more")
+    assert p._spec["time"]["axis"]["grid"] == "none"
+
+
+def test_a_default_axis_for_the_session() -> None:
+    with atl.defaults(plot={"axis": Axis(grid="major")}):
+        assert Timeline().axis.grid == "major"
+    assert Timeline().axis == Axis()
+
+
+def test_pictures_draw_the_axis_options() -> None:
+    def svg(axis: Axis) -> str:
+        return plot(axis=axis).to_svg(width=700)
+
+    assert ">8:20<" in svg(Axis(format="%-H:%M"))
+    assert ">08:20<" in svg(Axis())
+    rel = svg(Axis(relative_to="start"))
+    assert ">T+20 min<" in rel
+    assert "T0 = 2026-10-12 08:00:00 UTC" in rel
+    lines = svg(Axis()).count('stroke="#e6e9ed"')
+    assert svg(Axis(grid="none")).count('stroke="#e6e9ed"') < lines

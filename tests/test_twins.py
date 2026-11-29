@@ -55,6 +55,8 @@ def test_axis(case: dict) -> None:
     ax = axis.TimeAxis(case["spec"])
     t = ax.ticks(case["left"], case["right"], case["width"])
     assert t.pinned == case["pinned"]
+    want = [float(x) for x in case["grid"]]
+    np.testing.assert_allclose([g.x for g in ax.grid_ticks(t)], want, rtol=1e-12, atol=1e-9)
     assert [m.label for m in t.minor] == [m[1] for m in case["minor"]]
     assert [c.label for c in t.context] == [c[1] for c in case["context"]]
     # (JSON writes large whole numbers as integers)
