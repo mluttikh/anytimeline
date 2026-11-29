@@ -108,8 +108,27 @@ export function nameLineHeight(fs: number): number {
 /** A lane's name in lines no wider than ``room`` (Lanes.wrap): as many as the lane has room
  * for, the last ending in "…" when text is left over. */
 export function laneLines(view: TimelineView, ctx: CanvasRenderingContext2D, name: string, room: number): string[] {
-  const lines = Math.max(1, Math.floor((view.laneH - 2) / nameLineHeight(view.fs)));
-  return wrapText(name, room, lines, (s) => ctx.measureText(s).width);
+  const most = Math.max(1, Math.floor((view.laneH - 2) / nameLineHeight(view.fs)));
+  return linesOf(name, room, most, view.spec!.lanes.layout?.wrap === true, (s) => ctx.measureText(s).width);
+}
+
+/** A lane's name in at most ``most`` lines no wider than ``room`` (image.py's lane_lines):
+ * its own lines (Lanes.label), each wrapped at spaces (Lanes.wrap) or cut; the last ends in
+ * "…" when text is left over. */
+export function linesOf(name: string, room: number, most: number, wrap: boolean, measure: (s: string) => number): string[] {
+  const parts = name.split("\n");
+  const out: string[] = [];
+  let i = 0;
+  for (; i < parts.length && out.length < most; i++) {
+    if (wrap) out.push(...wrapText(parts[i], room, most - out.length, measure));
+    else out.push(measure(parts[i]) <= room ? parts[i] : wrapText(parts[i], room, 1, measure)[0]);
+  }
+  if (i < parts.length && !out[out.length - 1].endsWith("…")) {
+    let line = out[out.length - 1];
+    while (line && measure(line + "…") > room) line = line.slice(0, -1);
+    out[out.length - 1] = line.trimEnd() + "…";
+  }
+  return out;
 }
 
 /** Lines of text centered on ``y``, ``lineH`` apart. */
@@ -120,7 +139,8 @@ function fillLines(ctx: CanvasRenderingContext2D, lines: string[], x: number, y:
 
 export function drawLanes(view: TimelineView, ctx: CanvasRenderingContext2D, plot: { x: number; y: number; w: number; h: number }, laneTop: number, l0: number, l1: number): void {
   if (view.spec!.lanes.show_names === false) return;
-  const names = view.spec!.lanes.names;
+  // Lanes.label of several lines: the names' column draws those
+  const names = view.spec!.lanes.labels ?? view.spec!.lanes.names;
   ctx.save();
   ctx.beginPath();
   ctx.rect(0, plot.y, plot.x, plot.h);
@@ -140,7 +160,7 @@ export function drawLanes(view: TimelineView, ctx: CanvasRenderingContext2D, plo
     if (!tree || l >= tree.depth.length) {
       ctx.font = view.font(0);
       ctx.textAlign = "right";
-      if (wrap) fillLines(ctx, laneLines(view, ctx, names[l], plot.x - 12), plot.x - 8, y, lineH);
+      if (wrap || names[l].includes("\n")) fillLines(ctx, laneLines(view, ctx, names[l], plot.x - 12), plot.x - 8, y, lineH);
       else ctx.fillText(ellipsize(ctx, names[l], plot.x - 12), plot.x - 8, y);
       continue;
     }
@@ -167,7 +187,7 @@ export function drawLanes(view: TimelineView, ctx: CanvasRenderingContext2D, plo
     const header = folding.headerSet(view)?.has(l) ?? false;
     ctx.font = header ? `600 ${view.fs}px ${view.theme.font}` : view.font(0);
     const room = plot.x - 8 - x;
-    if (wrap) {
+    if ((wrap || names[l].includes("\n")) && !header) {
       const lines = laneLines(view, ctx, names[l], room);
       if (lines.length > 1) {
         fillLines(ctx, lines, x, y, lineH);
