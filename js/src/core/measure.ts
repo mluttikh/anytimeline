@@ -47,7 +47,7 @@ export function refOf(e: NoteEnd): EndRef {
 export function laneAtY(view: TimelineView, y: number): number | null {
   const plot = view.plot();
   if (y < plot.y || y > plot.y + plot.h) return null;
-  const row = Math.floor((y - (plot.y - view.scrollY)) / view.laneH);
+  const row = view.rowAt(y - (plot.y - view.scrollY));
   return row >= 0 && row < view.laneAt.length ? view.laneAt[row] : null;
 }
 
@@ -181,8 +181,8 @@ function nearestMark(view: TimelineView, p: { x: number; y: number }, v: number)
   const at = (e: NoteEnd) => (view.xscale === "order" ? (e.r ?? e.x) : e.x);
   let best: NoteEnd | null = null;
   let bestD = within;
-  const r0 = Math.max(0, Math.floor(view.scrollY / view.laneH));
-  const r1 = Math.min(view.laneAt.length - 1, Math.floor((view.scrollY + plot.h) / view.laneH));
+  const r0 = Math.max(0, view.rowAt(view.scrollY));
+  const r1 = Math.min(view.laneAt.length - 1, view.rowAt(view.scrollY + plot.h));
   for (let r = r0; r <= r1; r++) {
     const lane = view.laneAt[r];
     if (lane === undefined || lane < 0 || lane === here) continue;
@@ -256,7 +256,7 @@ function pointOf(view: TimelineView): { x: number; y: number } | null {
   const row = view.slot[f.lane];
   if (row === undefined || row < 0) return null;
   const at = view.xscale === "order" ? f.r : f.x;
-  return { x: plot.x + view.camera.toPx(at), y: plot.y - view.scrollY + (row + 0.5) * view.laneH };
+  return { x: plot.x + view.camera.toPx(at), y: plot.y - view.scrollY + view.rowMid(row) };
 }
 
 /** The key `m`: the first end, or the second (the measure is kept). An end is the edge
@@ -430,10 +430,10 @@ export function placeAt(view: TimelineView, d: MeasureLaid, y: number): MeasureC
   else {
     const laneTop = plot.y - view.scrollY;
     const rows = view.laneAt.length;
-    const row = Math.max(0, Math.min(rows - 1, Math.floor((y - laneTop) / view.laneH)));
+    const row = Math.max(0, Math.min(rows - 1, view.rowAt(y - laneTop)));
     const lane = view.laneAt[row];
     if (lane === undefined || lane < 0) return null;
-    const top = laneTop + row * view.laneH;
+    const top = laneTop + view.rowTop(row);
     const at = d.m.at;
     const v = typeof at === "object" ? view.values.find((l) => l.data.spec.name === at.layer) : undefined;
     const vv = v ? view.valueView() : null;
@@ -450,11 +450,12 @@ export function placeAt(view: TimelineView, d: MeasureLaid, y: number): MeasureC
       if (row !== d.row) out.lane = lane;
       return out;
     }
-    const cap = laneLevels(view.laneH, fs);
+    const rowH = view.rowH(row);
+    const cap = laneLevels(rowH, fs);
     for (let k = 0; k < cap; k++) take(row, "top", k, top + 3 + h / 2 + k * step);
-    take(row, "middle", 0, top + view.laneH / 2);
-    for (let k = 0; k < cap; k++) take(row, "bottom", k, top + view.laneH - 3 - h / 2 - k * step);
-    take(row, "between", 0, top + view.laneH);
+    take(row, "middle", 0, top + rowH / 2);
+    for (let k = 0; k < cap; k++) take(row, "bottom", k, top + rowH - 3 - h / 2 - k * step);
+    take(row, "between", 0, top + rowH);
     if (row > 0) take(row - 1, "between", 0, top);
     const b = best as { row: number; at: MeasurePlace | "value"; level: number; y: number } | null;
     if (!b) return null;
