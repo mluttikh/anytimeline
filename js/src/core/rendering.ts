@@ -34,8 +34,8 @@ export function renderFrame(view: TimelineView): void {
   view.rebase();
   const laneTop = plot.y - view.scrollY;
   // rows in view (with folded lanes, a row is not the lane of the same number)
-  const l0 = Math.max(0, Math.floor((plot.y - laneTop) / view.laneH));
-  const l1 = Math.min(view.laneAt.length - 1, Math.floor((plot.y + plot.h - laneTop) / view.laneH));
+  const l0 = Math.max(0, view.rowAt(plot.y - laneTop));
+  const l1 = Math.min(view.laneAt.length - 1, view.rowAt(plot.y + plot.h - laneTop));
 
   // lane bands and grid lines
   backCtx.save();
@@ -48,13 +48,13 @@ export function renderFrame(view: TimelineView): void {
       // a group's header: a tinted band with a line above it
       backCtx.fillStyle = view.theme.grid;
       backCtx.globalAlpha = 0.55;
-      backCtx.fillRect(0, laneTop + l * view.laneH, view.width, view.laneH);
+      backCtx.fillRect(0, laneTop + view.rowTop(l), view.width, view.laneH);
       backCtx.globalAlpha = 1;
       backCtx.fillStyle = view.theme.muted;
-      backCtx.fillRect(0, Math.round(laneTop + l * view.laneH), view.width, 1);
+      backCtx.fillRect(0, Math.round(laneTop + view.rowTop(l)), view.width, 1);
     } else if (l % 2 === 1) {
       backCtx.fillStyle = view.theme.band;
-      backCtx.fillRect(0, laneTop + l * view.laneH, view.width, view.laneH);
+      backCtx.fillRect(0, laneTop + view.rowTop(l), view.width, view.laneH);
     }
   }
   const ticks = axisTicks(view, plot.w);
@@ -83,7 +83,7 @@ export function renderFrame(view: TimelineView): void {
     // a story's line through the middle of each lane
     backCtx.fillStyle = view.theme.muted;
     backCtx.globalAlpha = 0.5;
-    for (let r = l0; r <= l1; r++) backCtx.fillRect(plot.x, Math.round(laneTop + (r + 0.5) * view.laneH) - 1, plot.w, 2);
+    for (let r = l0; r <= l1; r++) backCtx.fillRect(plot.x, Math.round(laneTop + view.rowMid(r)) - 1, plot.w, 2);
     backCtx.globalAlpha = 1;
   }
   let valuesInView = 0;
@@ -305,9 +305,9 @@ export function segments(view: TimelineView, l: Layer, plot: { x: number; y: num
     if (la < 0 || lb < 0) continue; // a folded lane
     if ((la < l0 && lb < l0) || (la > l1 && lb > l1)) continue;
     coords[4 * n] = plot.x + (xa - cam.left) * cam.scale;
-    coords[4 * n + 1] = laneTop + (la + 0.5) * view.laneH + dy[i];
+    coords[4 * n + 1] = laneTop + view.rowMid(la) + dy[i];
     coords[4 * n + 2] = plot.x + (xb - cam.left) * cam.scale;
-    coords[4 * n + 3] = laneTop + (lb + 0.5) * view.laneH + dy[j];
+    coords[4 * n + 3] = laneTop + view.rowMid(lb) + dy[j];
     if (solid) {
       colors[4 * n] = solid[0];
       colors[4 * n + 1] = solid[1];

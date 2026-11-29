@@ -20,7 +20,7 @@ export function pick(view: TimelineView, px: number, py: number): Hit | null {
     if (px >= b.x0 && px <= b.x1 && py >= b.y0 && py <= b.y1) return { layer: b.layer, index: b.index };
   }
   const laneTop = plot.y - view.scrollY;
-  const at = Math.floor((py - laneTop) / view.laneH);
+  const at = view.rowAt(py - laneTop);
   let best: { layer: number; index: number } | null = null;
   let bestD = HOVER_PX * HOVER_PX;
   view.layers.forEach((l, li) => {
@@ -37,7 +37,7 @@ export function pick(view: TimelineView, px: number, py: number): Hit | null {
       for (let i = i0; i < i1; i++) {
         if (hiddenAt(l.data.hide, l.data.codes, i, l.data.numbers)) continue;
         const ex = plot.x + (src[i] - view.camera.left) * view.camera.scale;
-        const ey = laneTop + (r + 0.5) * view.laneH + l.draw.dy.data[i];
+        const ey = laneTop + view.rowMid(r) + l.draw.dy.data[i];
         const radius = l.data.size[i] / 2;
         const d = Math.max(0, Math.hypot(ex - px, ey - py) - radius);
         if (d * d <= bestD) {

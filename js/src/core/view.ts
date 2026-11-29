@@ -228,6 +228,40 @@ export class TimelineView implements DetailView {
   laneAt = new Int32Array(0);
   /** The row of each lane, -1 when hidden. */
   slot = new Int32Array(0);
+
+  // ------------------------------------------------------------------ row geometry
+  // Where the rows are, from the lanes' top before scrolling (px). Every row is laneH high
+  // for now; everything that places a row, or finds one from a y, asks these.
+
+  /** Row r's top. */
+  rowTop(r: number): number {
+    return r * this.laneH;
+  }
+
+  /** Row r's height. */
+  rowH(_r: number): number {
+    return this.laneH;
+  }
+
+  /** Row r's middle. */
+  rowMid(r: number): number {
+    return (r + 0.5) * this.laneH;
+  }
+
+  /** The row at y (may be below 0 or past the last row: callers clamp). */
+  rowAt(y: number): number {
+    return Math.floor(y / this.laneH);
+  }
+
+  /** The row boundary nearest y: the first row whose top is there or below. */
+  rowEdge(y: number): number {
+    return Math.round(y / this.laneH);
+  }
+
+  /** All the rows' height. */
+  rowsH(): number {
+    return this.laneAt.length * this.laneH;
+  }
   /** Per lane of the tree (lanes.tree): whether its children show. */
   open = new Uint8Array(0);
   /** Rows the plot's automatic height is for (fixed when the spec arrives, so folding does
@@ -875,7 +909,7 @@ export class TimelineView implements DetailView {
     const f = this.focus;
     const scale = this.xscale;
     const order = scale === "order";
-    const lane = f ? f.lane : this.focusedLane >= 0 && this.slot[this.focusedLane] >= 0 ? this.focusedLane : (this.laneAt[Math.max(0, Math.floor(this.scrollY / this.laneH))] ?? 0);
+    const lane = f ? f.lane : this.focusedLane >= 0 && this.slot[this.focusedLane] >= 0 ? this.focusedLane : (this.laneAt[Math.max(0, this.rowAt(this.scrollY))] ?? 0);
     const from = f ? { x: order ? f.r : f.x, layer: f.layer, index: f.index } : { x: forward ? this.camera.left : this.camera.right, layer: null, index: -1 };
     let m: Match | null;
     try {
@@ -1666,13 +1700,15 @@ export class TimelineView implements DetailView {
     const plot = this.plot();
     // lanes fill the height (dodging then has room to spread ties); when they do not fit at
     // MIN_LANE they keep that height and scroll, with the top lane kept in view
-    const topLane = this.scrollY / this.laneH;
+    // the row at the top, and how far into it: kept when the rows change height
+    const topRow = this.rowAt(this.scrollY);
+    const into = this.rowH(topRow) > 0 ? (this.scrollY - this.rowTop(topRow)) / this.rowH(topRow) : 0;
     this.laneH = Math.max(this.minLane(), plot.h / Math.max(1, lanes));
     // a tree's lanes stay compact: folding and unfolding then only moves the lanes below
     if (this.spec?.lanes.tree?.compact) this.laneH = Math.max(this.minLane(), Math.min(this.laneH, Math.round(this.fs * 2.4)));
     // Lanes.height: that, whatever the room
     if (setLane) this.laneH = Math.max(6, setLane);
-    this.scrollY = topLane * this.laneH;
+    this.scrollY = this.rowTop(topRow) + into * this.rowH(topRow);
     folding.clampScroll(this);
     this.camera.setWidth(plot.w);
     this.setLimits();
@@ -2349,7 +2385,7 @@ export class TimelineView implements DetailView {
     this.pushHistory();
     this.glide(() => {
       this.camera.fit(a, b, 0.04);
-      if (this.slot[lane] >= 0) this.scrollY = this.slot[lane] * this.laneH;
+      if (this.slot[lane] >= 0) this.scrollY = this.rowTop(this.slot[lane]);
     });
   }
 
@@ -2473,7 +2509,7 @@ export class TimelineView implements DetailView {
     const plot = this.plot();
     return {
       x: plot.x + (this.xsrc(l)[index] - this.camera.left) * this.camera.scale,
-      y: plot.y - this.scrollY + (this.slot[l.data.lane[index]] + 0.5) * this.laneH + l.draw.dy.data[index],
+      y: plot.y - this.scrollY + this.rowMid(this.slot[l.data.lane[index]]) + l.draw.dy.data[index],
     };
   }
 

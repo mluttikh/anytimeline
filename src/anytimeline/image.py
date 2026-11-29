@@ -628,10 +628,33 @@ class _Frame:
     def px(self, x: Any) -> Any:
         return self.plot[0] + (x - self.left) * self.scale
 
+    # where the rows are, from the lanes' top before scrolling (the view's row geometry):
+    # every row lane_h high for now. They take a row or an array of rows.
+
+    def row_top(self, r: Any) -> Any:
+        """Row r's top (``rowTop``)."""
+        return r * self.lane_h
+
+    def row_h(self, r: Any) -> float:
+        """Row r's height (``rowH``)."""
+        return self.lane_h
+
+    def row_mid(self, r: Any) -> Any:
+        """Row r's middle (``rowMid``)."""
+        return (r + 0.5) * self.lane_h
+
+    def row_at(self, y: float) -> int:
+        """The row at y (``rowAt``)."""
+        return math.floor(y / self.lane_h)
+
+    def rows_h(self) -> float:
+        """All the rows' height (``rowsH``)."""
+        return len(self.lane_at) * self.lane_h
+
     def rows(self) -> tuple[int, int]:
         _, py, _, ph = self.plot
-        l0 = max(0, math.floor((py - self.lane_top) / self.lane_h))
-        l1 = min(len(self.lane_at) - 1, math.floor((py + ph - self.lane_top) / self.lane_h))
+        l0 = max(0, self.row_at(py - self.lane_top))
+        l1 = min(len(self.lane_at) - 1, self.row_at(py + ph - self.lane_top))
         return l0, l1
 
     def font(self, delta: int) -> int:
@@ -889,7 +912,7 @@ class _Picture:
         if any(ly.get("labels") == "stems" for ly in self._layers("events")):
             px, _, pw, _ = f.plot
             for r in range(l0, l1 + 1):
-                y = ax.js_round(f.lane_top + (r + 0.5) * f.lane_h) - 1
+                y = ax.js_round(f.lane_top + f.row_mid(r)) - 1
                 self._clipped_rect(px, y, pw, 2, t.muted, 0.5)
         for spec in self._layers("values"):
             self._values(spec, l0, l1)
@@ -960,8 +983,8 @@ class _Picture:
         _, py, _, ph = f.plot
         headers = set(self.tree.get("header") or []) if self.tree else set()
         for r in range(l0, l1 + 1):
-            y = f.lane_top + r * f.lane_h
-            y0, y1 = max(y, py), min(y + f.lane_h, py + ph)
+            y = f.lane_top + f.row_top(r)
+            y0, y1 = max(y, py), min(y + f.row_h(r), py + ph)
             if y1 <= y0:
                 continue
             if f.lane_at[r] in headers:
@@ -1049,12 +1072,12 @@ class _Picture:
             if x + 4 + text_width(c.label, size) <= px + pw:
                 s.text(c.label, x + 4, y, size, t.muted)
 
-    def _lane_lines(self, name: str, room: float) -> list[str]:
+    def _lane_lines(self, name: str, room: float, row: int) -> list[str]:
         """A lane's name in lines no wider than ``room`` (``laneLines``)."""
         f = self.f
         wrap = (self.spec["lanes"].get("layout") or {}).get("wrap") is True
         return lane_lines(
-            name, room, max(1, math.floor((f.lane_h - 2) / _name_line_height(f.fs))), wrap,
+            name, room, max(1, math.floor((f.row_h(row) - 2) / _name_line_height(f.fs))), wrap,
             lambda x: text_width(x, f.fs),
         )  # fmt: skip
 
@@ -1080,14 +1103,14 @@ class _Picture:
             wrap = (lanes.get("layout") or {}).get("wrap") is True
             for r in range(l0, l1 + 1):
                 lane = f.lane_at[r]
-                y = f.lane_top + (r + 0.5) * f.lane_h
+                y = f.lane_top + f.row_mid(r)
                 if y < py or y > py + ph:
                     continue
                 name = self.labels[lane]
                 lined = wrap or "\n" in name
                 if not tree or lane >= len(tree["depth"]):
                     if lined:
-                        self._name_lines(self._lane_lines(name, px - 12), px - 8, y, "end")
+                        self._name_lines(self._lane_lines(name, px - 12, r), px - 8, y, "end")
                         continue
                     s.text(
                         _ellipsize(name, px - 12, f.fs),
@@ -1120,7 +1143,7 @@ class _Picture:
                 bold = lane in headers
                 room = px - 8 - x
                 if lined and not bold:
-                    lines = self._lane_lines(name, room)
+                    lines = self._lane_lines(name, room, r)
                     if len(lines) > 1:
                         self._name_lines(lines, x, y, "start")
                         continue
@@ -1140,7 +1163,7 @@ class _Picture:
             bands = f.axis_bands()
             y = f.axis_rows(bands[0])["label"] if bands else f.axis_h - ax.js_round(f.fs * 0.75)
             s.text(title, px - 8, y, size, t.muted, anchor="end")
-        total = len(f.lane_at) * f.lane_h
+        total = f.rows_h()
         if total > ph + 1:  # a scroll bar: there are more lanes than the picture shows
             s.rect(f.width - 5, py, 3, ph, t.grid)
             s.rect(f.width - 5, py + f.scroll / total * ph, 3, max(12, ph / total * ph), t.muted)
@@ -1361,7 +1384,7 @@ class _Picture:
             dy = self._dodge(data, l0, l1)
         rows = f.slot[data["lane"][vis]]
         xs = f.px(x[vis])
-        ys = f.lane_top + (rows + 0.5) * f.lane_h + dy[vis]
+        ys = f.lane_top + f.row_mid(rows) + dy[vis]
         rs = size[vis] / 2
         col = data["color"][vis]
         alpha = col[:, 3] / 255 * np.where(f.fade & ~selected[vis], 0.2, 1)
@@ -1465,8 +1488,8 @@ class _Picture:
             la, lb = int(f.slot[lane[i]]), int(f.slot[lane[j]])
             if la < 0 or lb < 0 or (la < l0 and lb < l0) or (la > l1 and lb > l1):
                 continue
-            ya = f.lane_top + (la + 0.5) * f.lane_h + dy[i]
-            yb = f.lane_top + (lb + 0.5) * f.lane_h + dy[j]
+            ya = f.lane_top + f.row_mid(la) + dy[i]
+            yb = f.lane_top + f.row_mid(lb) + dy[j]
             cut = _clip_segment(f.px(xa), ya, f.px(xb), yb, f.plot)
             if cut is None:
                 continue
@@ -1544,7 +1567,7 @@ class _Picture:
                 self._clipped_rect(a0, cy - h / 2, max(1, b0 - a0), h, _hex(*c[:3].tolist()), a)
             else:
                 x = f.px(lo[i])
-                y = f.lane_top + (row + 0.5) * f.lane_h
+                y = f.lane_top + f.row_mid(row)
                 r = size[i] / 2
                 if px <= x <= px + pw and py <= y <= py + ph:
                     a = c[3] / 255 * (0.2 if faded else 1)
@@ -1590,7 +1613,7 @@ class _Picture:
                 if row < l0 or row > l1 or row < 0:
                     continue
                 x = f.px(order if f.order else t)
-                y = f.lane_top + (row + 0.5) * f.lane_h
+                y = f.lane_top + f.row_mid(row)
                 if px - r <= x <= px + pw + r and py <= y <= py + ph:
                     rings.append(symbol_path(0, x, y, r))
         if rings:
@@ -1742,7 +1765,7 @@ class _Picture:
         for r, boxes in placed.items():
             if r < l0 or r > l1:
                 continue
-            cy = f.lane_top + (r + 0.5) * f.lane_h
+            cy = f.lane_top + f.row_mid(r)
             for p in boxes:
                 x0 = px + p.x0
                 if x0 > px + pw or x0 + p.w < px:
@@ -1831,7 +1854,7 @@ class _Picture:
             n, row, c0, c1 = clusters[index]
             if row < l0 or row > l1:
                 continue
-            cy = f.lane_top + (row + 0.5) * f.lane_h
+            cy = f.lane_top + f.row_mid(row)
             label = f"+{n}"
             h = max(2 * mark_r + 8, f.fs + 4)
             x0 = px + c0 - mark_r - 5
@@ -2296,7 +2319,7 @@ class _Picture:
     def _y_of(self, lo: float, hi: float, row: int) -> Any:
         f = self.f
         pad = max(2, f.lane_h * 0.14)
-        top = f.lane_top + row * f.lane_h + pad
+        top = f.lane_top + f.row_top(row) + pad
         h = max(1, f.lane_h - 2 * pad)
         if not hi > lo:
             return lambda _v: top + h / 2
@@ -2463,8 +2486,8 @@ class _Picture:
                 row = self._row_of(n["lane"])
                 if row is None:
                     continue
-                y0 = f.lane_top + row * f.lane_h + 1
-                y1 = y0 + f.lane_h - 2
+                y0 = f.lane_top + f.row_top(row) + 1
+                y1 = y0 + f.row_h(row) - 2
             xa = f.px(a)
             xb = xa if n["point"] else max(f.px(b), xa + 1)
             if xb < px - 200 or xa > px + pw or y1 < py or y0 > py + ph:
@@ -2527,7 +2550,7 @@ class _Picture:
             x = self._end_x(e)
             if row is None or x is None:
                 return
-            ends.append((f.px(x), f.lane_top + (row + 0.5) * f.lane_h))
+            ends.append((f.px(x), f.lane_top + f.row_mid(row)))
         (xa, ya), (xb, yb) = ends
         if max(xa, xb) < px or min(xa, xb) > px + pw:
             return
@@ -2846,7 +2869,7 @@ class _Picture:
         row = int(f.slot[data["lane"][i]])
         if row < 0:
             return None
-        return f.lane_top + (row + 0.5) * f.lane_h + float(dy[i]), min(6, f.lane_h / 4)
+        return f.lane_top + f.row_mid(row) + float(dy[i]), min(6, f.lane_h / 4)
 
     def _dimension(self, d: dict[str, Any]) -> None:
         f = self.f
@@ -2871,7 +2894,7 @@ class _Picture:
             else:
                 # from the mark's edge (its own row among bars that overlap), else the row's
                 # middle
-                yc, half = mark or (f.lane_top + (row + 0.5) * f.lane_h, min(6, f.lane_h / 4))
+                yc, half = mark or (f.lane_top + f.row_mid(row), min(6, f.lane_h / 4))
                 if abs(y - yc) < half + 2:  # through the mark: no extension line
                     continue
                 away = 1 if y > yc else -1

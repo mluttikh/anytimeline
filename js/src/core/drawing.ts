@@ -107,8 +107,8 @@ export function nameLineHeight(fs: number): number {
 
 /** A lane's name in lines no wider than ``room`` (Lanes.wrap): as many as the lane has room
  * for, the last ending in "…" when text is left over. */
-export function laneLines(view: TimelineView, ctx: CanvasRenderingContext2D, name: string, room: number): string[] {
-  const most = Math.max(1, Math.floor((view.laneH - 2) / nameLineHeight(view.fs)));
+export function laneLines(view: TimelineView, ctx: CanvasRenderingContext2D, name: string, room: number, row: number): string[] {
+  const most = Math.max(1, Math.floor((view.rowH(row) - 2) / nameLineHeight(view.fs)));
   return linesOf(name, room, most, view.spec!.lanes.layout?.wrap === true, (s) => ctx.measureText(s).width);
 }
 
@@ -156,11 +156,11 @@ export function drawLanes(view: TimelineView, ctx: CanvasRenderingContext2D, plo
   const lineH = nameLineHeight(view.fs);
   for (let r = l0; r <= l1; r++) {
     const l = view.laneAt[r];
-    const y = laneTop + (r + 0.5) * view.laneH;
+    const y = laneTop + view.rowMid(r);
     if (!tree || l >= tree.depth.length) {
       ctx.font = view.font(0);
       ctx.textAlign = "right";
-      if (wrap || names[l].includes("\n")) fillLines(ctx, laneLines(view, ctx, names[l], plot.x - 12), plot.x - 8, y, lineH);
+      if (wrap || names[l].includes("\n")) fillLines(ctx, laneLines(view, ctx, names[l], plot.x - 12, r), plot.x - 8, y, lineH);
       else ctx.fillText(ellipsize(ctx, names[l], plot.x - 12), plot.x - 8, y);
       continue;
     }
@@ -188,7 +188,7 @@ export function drawLanes(view: TimelineView, ctx: CanvasRenderingContext2D, plo
     ctx.font = header ? `600 ${view.fs}px ${view.theme.font}` : view.font(0);
     const room = plot.x - 8 - x;
     if ((wrap || names[l].includes("\n")) && !header) {
-      const lines = laneLines(view, ctx, names[l], room);
+      const lines = laneLines(view, ctx, names[l], room, r);
       if (lines.length > 1) {
         fillLines(ctx, lines, x, y, lineH);
         continue;
@@ -221,7 +221,7 @@ export function drawLanes(view: TimelineView, ctx: CanvasRenderingContext2D, plo
     ctx.restore();
   }
   // a scroll hint when lanes do not fit
-  const total = view.laneAt.length * view.laneH;
+  const total = view.rowsH();
   if (total > plot.h + 1) {
     const frac = plot.h / total;
     const top = plot.y + (view.scrollY / total) * plot.h;
@@ -256,7 +256,7 @@ export function drawLabels(view: TimelineView, ctx: CanvasRenderingContext2D, pl
       const label = text[i];
       if (!label) continue;
       const x = plot.x + l.xs[i] + l.data.size[i] / 2 + 3;
-      const y = laneTop + (view.slot[l.data.lane[i]] + 0.5) * view.laneH + l.draw.dy.data[i];
+      const y = laneTop + view.rowMid(view.slot[l.data.lane[i]]) + l.draw.dy.data[i];
       const w = ctx.measureText(label).width;
       const half = view.fs / 2;
       const box: [number, number, number, number] = [x, y - half, x + w, y + half];
@@ -508,7 +508,7 @@ export function drawStems(view: TimelineView, ctx: CanvasRenderingContext2D, plo
     const shown: { p: StemPlaced; cy: number; x0: number; top: number }[] = [];
     for (const [r, boxes] of cache.placed) {
       if (r < l0 || r > l1) continue;
-      const cy = laneTop + (r + 0.5) * view.laneH;
+      const cy = laneTop + view.rowMid(r);
       for (const p of boxes) {
         const x0 = plot.x + p.x0 + shift;
         if (x0 > plot.x + plot.w || x0 + p.w < plot.x) continue;
@@ -613,7 +613,7 @@ export function drawStems(view: TimelineView, ctx: CanvasRenderingContext2D, plo
     for (const index of cache.onLine) {
       const c = cache.clusters.get(index);
       if (!c || c.row < l0 || c.row > l1) continue;
-      const cy = laneTop + (c.row + 0.5) * view.laneH;
+      const cy = laneTop + view.rowMid(c.row);
       ctx.font = badgeFont;
       const label = `+${c.n}`;
       const tw = ctx.measureText(label).width;
@@ -776,7 +776,7 @@ export function drawHover(view: TimelineView, ctx: CanvasRenderingContext2D, plo
   const l = view.layers[h.layer];
   if (!l) return;
   const x = plot.x + (view.xsrc(l)[h.index] - view.camera.left) * view.camera.scale;
-  const y = laneTop + (view.slot[l.data.lane[h.index]] + 0.5) * view.laneH + l.draw.dy.data[h.index];
+  const y = laneTop + view.rowMid(view.slot[l.data.lane[h.index]]) + l.draw.dy.data[h.index];
   ctx.save();
   ctx.beginPath();
   ctx.rect(plot.x, plot.y, plot.w, plot.h);
@@ -813,7 +813,7 @@ export function drawMarked(view: TimelineView, ctx: CanvasRenderingContext2D, pl
       if (row < l0 || row > l1 || row < 0) continue;
       const x = plot.x + ((order ? at[i + 1] : at[i]) - view.camera.left) * view.camera.scale;
       if (x < plot.x - r || x > plot.x + plot.w + r) continue;
-      const y = laneTop + (row + 0.5) * view.laneH;
+      const y = laneTop + view.rowMid(row);
       ctx.moveTo(x + r, y);
       ctx.arc(x, y, r, 0, Math.PI * 2);
     }
@@ -834,7 +834,7 @@ export function drawFocus(view: TimelineView, ctx: CanvasRenderingContext2D, plo
   const c = view.camera;
   const x = plot.x + ((order ? f.r : f.x) - c.left) * c.scale;
   const x2 = plot.x + ((order ? f.r2 : f.x2) - c.left) * c.scale;
-  const y = laneTop + (row + 0.5) * view.laneH;
+  const y = laneTop + view.rowMid(row);
   if (y < plot.y || y > plot.y + plot.h || x2 < plot.x - 12 || x > plot.x + plot.w + 12) return;
   ctx.save();
   ctx.beginPath();
