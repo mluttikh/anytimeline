@@ -342,7 +342,11 @@ export interface SceneSpec {
  * (null: the lanes share the plot's height; as wide as the longest name), and whether long
  * names wrap. */
 export interface LanesLayout {
+  /** A unit's height (px): a lane of weight 1. */
   height?: number | null;
+  /** Per lane (in the order of the names): its height in units, 1 for the others
+   * (Lanes.heights). */
+  heights?: number[] | null;
   width?: number | null;
   wrap?: boolean;
 }

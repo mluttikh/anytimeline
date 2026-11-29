@@ -2,8 +2,15 @@
 // (segments). The reference backend; WebGPU draws the same.
 
 import type { RendererKind } from "../types";
-import { BAR_RADIUS, type BarLayerDraw, type FrameDraw, type MarkLayerDraw, type Renderer, type RendererOptions, type SegmentDraw } from "./renderer";
+import { BAR_RADIUS, ROW_TEXTURE_WIDTH, type BarLayerDraw, type FrameDraw, type MarkLayerDraw, type Renderer, type RendererOptions, type SegmentDraw } from "./renderer";
 import { SYMBOL_GLSL } from "./symbols";
+
+// Row r's top (from the lanes' top) and height: texel r of the row table.
+const ROW_GLSL = /* glsl */ `
+vec2 rowOf(highp sampler2D rows, float r) {
+  int i = int(r + 0.5);
+  return texelFetch(rows, ivec2(i % ${ROW_TEXTURE_WIDTH}, i / ${ROW_TEXTURE_WIDTH}), 0).rg;
+}`;
 
 const MARK_VS = /* glsl */ `#version 300 es
 precision highp float;
@@ -18,18 +25,20 @@ uniform vec2 u_plot;
 uniform float u_offset;
 uniform float u_scale;
 uniform float u_laneTop;
-uniform float u_laneH;
+uniform highp sampler2D u_rows;
 out vec2 v_local;
 out float v_r;
 out vec4 v_color;
 out float v_symbol;
 out float v_flags;
+${ROW_GLSL}
 void main() {
   int c = gl_VertexID % 6;
   vec2 corner = vec2((c == 1 || c == 2 || c == 4) ? 1.0 : -1.0, (c == 2 || c == 4 || c == 5) ? 1.0 : -1.0);
   float half_ = a_size * 0.5 + 4.0;
   if ((int(a_sf.y + 0.5) & 16) != 0) half_ = 0.0; // hidden: no area
-  vec2 center = vec2(u_plot.x + (a_x - u_offset) * u_scale, u_laneTop + (a_lane + 0.5) * u_laneH + a_dy);
+  vec2 row = rowOf(u_rows, a_lane);
+  vec2 center = vec2(u_plot.x + (a_x - u_offset) * u_scale, u_laneTop + row.x + row.y * 0.5 + a_dy);
   vec2 px = center + corner * half_;
   gl_Position = vec4(px.x / u_canvas.x * 2.0 - 1.0, 1.0 - px.y / u_canvas.y * 2.0, 0.0, 1.0);
   v_local = corner * half_;
@@ -87,7 +96,7 @@ uniform vec4 u_plot;
 uniform float u_offset;
 uniform float u_scale;
 uniform float u_laneTop;
-uniform float u_laneH;
+uniform highp sampler2D u_rows;
 uniform float u_fill;
 uniform float u_maxBar;
 out vec2 v_local;
@@ -95,16 +104,18 @@ out vec2 v_half;
 out vec4 v_color;
 out float v_flags;
 out float v_prog;
+${ROW_GLSL}
 void main() {
   int c = gl_VertexID % 6;
   vec2 corner = vec2((c == 1 || c == 2 || c == 4) ? 1.0 : -1.0, (c == 2 || c == 4 || c == 5) ? 1.0 : -1.0);
   float x0 = u_plot.x + (a_x.x - u_offset) * u_scale;
   float x1 = u_plot.x + (a_x.y - u_offset) * u_scale;
   float rows = max(1.0, a_geom.z);
-  float pitch = u_laneH * u_fill / rows;
+  vec2 row = rowOf(u_rows, a_geom.x);
+  float pitch = row.y * u_fill / rows;
   float h = min(pitch * (rows > 1.5 ? 0.85 : 1.0), u_maxBar);
   if (a_geom.w < -1.5) h *= -a_geom.w - 2.0;
-  float cy = u_laneTop + (a_geom.x + 0.5) * u_laneH + (a_geom.y - (rows - 1.0) * 0.5) * pitch;
+  float cy = u_laneTop + row.x + row.y * 0.5 + (a_geom.y - (rows - 1.0) * 0.5) * pitch;
   int f = int(a_flags.x + 0.5);
   vec2 half_;
   vec2 center;
@@ -231,6 +242,9 @@ export class WebGL2Renderer implements Renderer {
   private readonly buffers = new Map<string, GLBuf>();
   private readonly vaos = new Map<string, WebGLVertexArrayObject>();
   private readonly segBuffer: { coords: WebGLBuffer; colors: WebGLBuffer; vao: WebGLVertexArrayObject };
+  private rowTexture: WebGLTexture | null = null;
+  private rowVersion = -1;
+  private rowBytes = -1;
 
   static create(canvas: HTMLCanvasElement, options: RendererOptions): WebGL2Renderer | null {
     const gl = canvas.getContext("webgl2", {
@@ -251,10 +265,10 @@ export class WebGL2Renderer implements Renderer {
     this.description = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : "WebGL2";
     this.marks = this.program(MARK_VS, MARK_FS,
       ["a_x", "a_lane", "a_dy", "a_size", "a_color", "a_sf"],
-      ["u_canvas", "u_plot", "u_offset", "u_scale", "u_laneTop", "u_laneH", "u_bg", "u_sel", "u_hov", "u_fade", "u_aa"]);
+      ["u_canvas", "u_plot", "u_offset", "u_scale", "u_laneTop", "u_rows", "u_bg", "u_sel", "u_hov", "u_fade", "u_aa"]);
     this.segs = this.program(SEG_VS, SEG_FS, ["a_seg", "a_color"], ["u_canvas", "u_width"]);
     this.bars = this.program(BAR_VS, BAR_FS, ["a_x", "a_geom", "a_color", "a_flags"],
-      ["u_canvas", "u_plot", "u_offset", "u_scale", "u_laneTop", "u_laneH", "u_fill", "u_maxBar", "u_radius", "u_bg", "u_sel", "u_fade", "u_aa"]);
+      ["u_canvas", "u_plot", "u_offset", "u_scale", "u_laneTop", "u_rows", "u_fill", "u_maxBar", "u_radius", "u_bg", "u_sel", "u_fade", "u_aa"]);
     const coords = gl.createBuffer()!;
     const colors = gl.createBuffer()!;
     const vao = gl.createVertexArray()!;
@@ -332,6 +346,7 @@ export class WebGL2Renderer implements Renderer {
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     const { plot } = frame;
+    this.uploadRows(frame.rows);
     gl.enable(gl.SCISSOR_TEST);
     gl.scissor(
       Math.round(plot.x * this.dpr),
@@ -343,6 +358,31 @@ export class WebGL2Renderer implements Renderer {
     for (const s of frame.segments) this.drawSegments(s);
     for (const layer of frame.layers) this.drawMarks(layer, frame);
     gl.disable(gl.SCISSOR_TEST);
+  }
+
+  /** The row table as a texture (two floats a texel, ROW_TEXTURE_WIDTH texels a line), on
+   * unit 0 for the marks' and bars' shaders. */
+  private uploadRows(rows: { data: Float32Array; version: number }): void {
+    const gl = this.gl;
+    gl.activeTexture(gl.TEXTURE0);
+    if (!this.rowTexture) {
+      this.rowTexture = gl.createTexture()!;
+      gl.bindTexture(gl.TEXTURE_2D, this.rowTexture);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    } else gl.bindTexture(gl.TEXTURE_2D, this.rowTexture);
+    if (this.rowVersion === rows.version && this.rowBytes === rows.data.byteLength) return;
+    const n = Math.max(1, rows.data.length >> 1);
+    const w = Math.min(n, ROW_TEXTURE_WIDTH);
+    const h = Math.ceil(n / w);
+    const texels = new Float32Array(2 * w * h);
+    texels.set(rows.data.subarray(0, 2 * n));
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG32F, w, h, 0, gl.RG, gl.FLOAT, texels);
+    this.rowVersion = rows.version;
+    this.rowBytes = rows.data.byteLength;
   }
 
   private drawSegments(s: SegmentDraw): void {
@@ -391,7 +431,7 @@ export class WebGL2Renderer implements Renderer {
     gl.uniform1f(u.u_offset, layer.offset);
     gl.uniform1f(u.u_scale, layer.scale);
     gl.uniform1f(u.u_laneTop, layer.laneTop);
-    gl.uniform1f(u.u_laneH, layer.laneHeight);
+    gl.uniform1i(u.u_rows, 0);
     gl.uniform1f(u.u_fill, layer.fill);
     gl.uniform1f(u.u_maxBar, layer.maxBar);
     gl.uniform1f(u.u_radius, frame.radius ?? BAR_RADIUS);
@@ -438,7 +478,7 @@ export class WebGL2Renderer implements Renderer {
     gl.uniform1f(u.u_offset, layer.offset);
     gl.uniform1f(u.u_scale, layer.scale);
     gl.uniform1f(u.u_laneTop, layer.laneTop);
-    gl.uniform1f(u.u_laneH, layer.laneHeight);
+    gl.uniform1i(u.u_rows, 0);
     gl.uniform3f(u.u_bg, ...frame.background);
     gl.uniform3f(u.u_sel, ...frame.selection);
     gl.uniform3f(u.u_hov, ...frame.hover);
@@ -470,6 +510,7 @@ export class WebGL2Renderer implements Renderer {
 
   destroy(): void {
     this.retain(new Set());
+    if (this.rowTexture) this.gl.deleteTexture(this.rowTexture);
     this.gl.getExtension("WEBGL_lose_context")?.loseContext();
   }
 }
