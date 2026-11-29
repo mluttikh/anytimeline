@@ -22,9 +22,11 @@ import { inkFor, progressTint } from "../src/core/bars";
 import { bands } from "../src/core/common";
 import { clusterHidden, levelOffset, levelsFor, placeStems, type StemItem, wrapText } from "../src/core/stems";
 import { fmtNumber, formatDuration, niceStep, TimeAxis } from "../src/core/time";
-import type { AxisSpec, TimeSpec } from "../src/core/types";
+import type { AxisLocale, AxisSpec, TimeSpec } from "../src/core/types";
 
 const FILE = fileURLToPath(new URL("../../tests/fixtures/twins.json", import.meta.url));
+// Axis.locale as Python resolves it with Babel (tests/test_twins.py checks it still is)
+const LOCALES: Record<string, AxisLocale> = JSON.parse(readFileSync(fileURLToPath(new URL("../../tests/fixtures/locales.json", import.meta.url)), "utf-8"));
 
 const ns = (iso: string) => String(BigInt(Date.parse(iso)) * 1_000_000n);
 const UNIT: Record<string, number> = { s: 1e9, ms: 1e6, us: 1e3, ns: 1 };
@@ -77,6 +79,14 @@ function axisCases(): { spec: TimeSpec; left: number; right: number; width: numb
       for (const format of formats) out.push({ spec: { ...time, axis: { format, grid: "major" } }, left, right: left + span, width: 900 });
       out.push({ spec: { ...time, axis: { week_start: "sunday" } }, left, right: left + span, width: 900 });
       out.push({ spec: { ...time, axis: { anchor_ns: anchor, grid: "none" } }, left, right: left + span, width: 900 });
+    }
+  // Axis.locale: its names and date patterns, the default labels and a format's codes
+  for (const locale of Object.values(LOCALES))
+    for (const span of [9e8, 4e10, 3.3e12, 1.9e14, 1.5e15, 9e15, 3.1e16]) {
+      const left = -span * 0.37;
+      const time = { kind: "datetime" as const, unit: "ns" as const, origin_ns: origin, origin: 0, timezone: "Europe/Amsterdam", extent: [0, 1] as [number, number] };
+      out.push({ spec: { ...time, axis: { locale } }, left, right: left + span, width: 900 });
+      out.push({ spec: { ...time, axis: { locale, format: "%a %A %b %B %Ob %OB %-I %p" } }, left, right: left + span, width: 900 });
     }
   for (const span of [4e3, 8e9, 5e12])
     out.push({ spec: { kind: "duration", unit: "ns", origin_ns: "0", origin: 0, timezone: "UTC", extent: [0, 1], axis: { anchor_ns: String(Math.round(span / 3)), grid: "major" } }, left: -span * 0.1, right: span * 0.9, width: 700 });

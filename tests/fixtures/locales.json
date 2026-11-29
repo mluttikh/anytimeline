@@ -1,0 +1,342 @@
+{
+ "nl-NL": {
+  "name": "nl_NL",
+  "months": [
+   "jan",
+   "feb",
+   "mrt",
+   "apr",
+   "mei",
+   "jun",
+   "jul",
+   "aug",
+   "sep",
+   "okt",
+   "nov",
+   "dec"
+  ],
+  "months_long": [
+   "januari",
+   "februari",
+   "maart",
+   "april",
+   "mei",
+   "juni",
+   "juli",
+   "augustus",
+   "september",
+   "oktober",
+   "november",
+   "december"
+  ],
+  "months_standalone": [
+   "jan",
+   "feb",
+   "mrt",
+   "apr",
+   "mei",
+   "jun",
+   "jul",
+   "aug",
+   "sep",
+   "okt",
+   "nov",
+   "dec"
+  ],
+  "months_standalone_long": [
+   "januari",
+   "februari",
+   "maart",
+   "april",
+   "mei",
+   "juni",
+   "juli",
+   "augustus",
+   "september",
+   "oktober",
+   "november",
+   "december"
+  ],
+  "weekdays": [
+   "zo",
+   "ma",
+   "di",
+   "wo",
+   "do",
+   "vr",
+   "za"
+  ],
+  "weekdays_long": [
+   "zondag",
+   "maandag",
+   "dinsdag",
+   "woensdag",
+   "donderdag",
+   "vrijdag",
+   "zaterdag"
+  ],
+  "am_pm": [
+   "a.m.",
+   "p.m."
+  ],
+  "month_day": "%-d %b",
+  "day": "%a %-d %b %Y",
+  "month": "%B %Y",
+  "second": "%-d %b %Y, %H:%M:%S"
+ },
+ "de": {
+  "name": "de",
+  "months": [
+   "Jan.",
+   "Feb.",
+   "März",
+   "Apr.",
+   "Mai",
+   "Juni",
+   "Juli",
+   "Aug.",
+   "Sept.",
+   "Okt.",
+   "Nov.",
+   "Dez."
+  ],
+  "months_long": [
+   "Januar",
+   "Februar",
+   "März",
+   "April",
+   "Mai",
+   "Juni",
+   "Juli",
+   "August",
+   "September",
+   "Oktober",
+   "November",
+   "Dezember"
+  ],
+  "months_standalone": [
+   "Jan",
+   "Feb",
+   "Mär",
+   "Apr",
+   "Mai",
+   "Jun",
+   "Jul",
+   "Aug",
+   "Sep",
+   "Okt",
+   "Nov",
+   "Dez"
+  ],
+  "months_standalone_long": [
+   "Januar",
+   "Februar",
+   "März",
+   "April",
+   "Mai",
+   "Juni",
+   "Juli",
+   "August",
+   "September",
+   "Oktober",
+   "November",
+   "Dezember"
+  ],
+  "weekdays": [
+   "So.",
+   "Mo.",
+   "Di.",
+   "Mi.",
+   "Do.",
+   "Fr.",
+   "Sa."
+  ],
+  "weekdays_long": [
+   "Sonntag",
+   "Montag",
+   "Dienstag",
+   "Mittwoch",
+   "Donnerstag",
+   "Freitag",
+   "Samstag"
+  ],
+  "am_pm": [
+   "AM",
+   "PM"
+  ],
+  "month_day": "%-d. %b",
+  "day": "%a, %-d. %b %Y",
+  "month": "%B %Y",
+  "second": "%-d. %b %Y, %H:%M:%S"
+ },
+ "ru": {
+  "name": "ru",
+  "months": [
+   "янв.",
+   "февр.",
+   "мар.",
+   "апр.",
+   "мая",
+   "июн.",
+   "июл.",
+   "авг.",
+   "сент.",
+   "окт.",
+   "нояб.",
+   "дек."
+  ],
+  "months_long": [
+   "января",
+   "февраля",
+   "марта",
+   "апреля",
+   "мая",
+   "июня",
+   "июля",
+   "августа",
+   "сентября",
+   "октября",
+   "ноября",
+   "декабря"
+  ],
+  "months_standalone": [
+   "янв.",
+   "февр.",
+   "март",
+   "апр.",
+   "май",
+   "июнь",
+   "июль",
+   "авг.",
+   "сент.",
+   "окт.",
+   "нояб.",
+   "дек."
+  ],
+  "months_standalone_long": [
+   "январь",
+   "февраль",
+   "март",
+   "апрель",
+   "май",
+   "июнь",
+   "июль",
+   "август",
+   "сентябрь",
+   "октябрь",
+   "ноябрь",
+   "декабрь"
+  ],
+  "weekdays": [
+   "вс",
+   "пн",
+   "вт",
+   "ср",
+   "чт",
+   "пт",
+   "сб"
+  ],
+  "weekdays_long": [
+   "воскресенье",
+   "понедельник",
+   "вторник",
+   "среда",
+   "четверг",
+   "пятница",
+   "суббота"
+  ],
+  "am_pm": [
+   "AM",
+   "PM"
+  ],
+  "month_day": "%-d %b",
+  "day": "%a, %-d %b %Y г.",
+  "month": "%OB %Y г.",
+  "second": "%-d %b %Y г., %H:%M:%S"
+ },
+ "ja": {
+  "name": "ja",
+  "months": [
+   "1月",
+   "2月",
+   "3月",
+   "4月",
+   "5月",
+   "6月",
+   "7月",
+   "8月",
+   "9月",
+   "10月",
+   "11月",
+   "12月"
+  ],
+  "months_long": [
+   "1月",
+   "2月",
+   "3月",
+   "4月",
+   "5月",
+   "6月",
+   "7月",
+   "8月",
+   "9月",
+   "10月",
+   "11月",
+   "12月"
+  ],
+  "months_standalone": [
+   "1月",
+   "2月",
+   "3月",
+   "4月",
+   "5月",
+   "6月",
+   "7月",
+   "8月",
+   "9月",
+   "10月",
+   "11月",
+   "12月"
+  ],
+  "months_standalone_long": [
+   "1月",
+   "2月",
+   "3月",
+   "4月",
+   "5月",
+   "6月",
+   "7月",
+   "8月",
+   "9月",
+   "10月",
+   "11月",
+   "12月"
+  ],
+  "weekdays": [
+   "日",
+   "月",
+   "火",
+   "水",
+   "木",
+   "金",
+   "土"
+  ],
+  "weekdays_long": [
+   "日曜日",
+   "月曜日",
+   "火曜日",
+   "水曜日",
+   "木曜日",
+   "金曜日",
+   "土曜日"
+  ],
+  "am_pm": [
+   "午前",
+   "午後"
+  ],
+  "month_day": "%-m月%-d日",
+  "day": "%Y年%-m月%-d日(%a)",
+  "month": "%Y年%-m月",
+  "second": "%Y年%-m月%-d日 %H:%M:%S"
+ }
+}

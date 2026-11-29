@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 
 import numpy as np
 import pytest
@@ -50,7 +51,7 @@ def test_the_spec_carries_the_axis() -> None:
     a = p._spec["time"]["axis"]
     assert a == {
         "format": "%-H:%M", "anchor_ns": None, "week_start": "sunday", "grid": "major",
-        "position": "both",
+        "position": "both", "locale": None,
     }  # fmt: skip
     assert json.loads(page.data(p))["spec"]["time"]["axis"] == a
 
@@ -135,3 +136,45 @@ def test_pictures_put_the_axis_above_below_or_both() -> None:
     assert h_bottom == h_top
     assert h_both > h_top
     assert min(lanes_bottom) < min(lanes_top)
+
+
+def test_a_locale_is_checked_and_sent_resolved() -> None:
+    with pytest.raises(TypeError, match="locale's name"):
+        Axis(locale="")
+    with pytest.raises(ValueError, match="not one Babel knows"):
+        Axis(locale="xx-YY")
+    a = plot(axis=Axis(locale="nl-NL"))._spec["time"]["axis"]["locale"]
+    assert a["months"][9] == "okt"
+    assert a["weekdays"][0] == "zo"  # from Sunday, as the axis counts
+    assert a["day"] == "%a %-d %b %Y"
+    assert plot()._spec["time"]["axis"]["locale"] is None
+
+
+def test_a_locale_needs_babel(monkeypatch: pytest.MonkeyPatch) -> None:
+    from anytimeline import locales
+
+    locales.locale_spec.cache_clear()
+    monkeypatch.setitem(sys.modules, "babel", None)
+    with pytest.raises(ImportError, match=r"anytimeline\[locale\]"):
+        Axis(locale="de")
+    monkeypatch.undo()
+    locales.locale_spec.cache_clear()
+
+
+def test_cldr_patterns_become_the_axis_codes() -> None:
+    from anytimeline.locales import cldr_to_strftime
+
+    assert cldr_to_strftime("E d MMM y") == "%a %-d %b %Y"
+    assert cldr_to_strftime("EEEE, d. MMMM y") == "%A, %-d. %B %Y"
+    assert cldr_to_strftime("LLLL y 'г'.") == "%OB %Y г."
+    assert cldr_to_strftime("h:mm a") == "%-I:%M %p"
+    assert cldr_to_strftime("d 'de' MMMM 'de' y") == "%-d de %B de %Y"
+    assert cldr_to_strftime("'o''clock' 100%") == "o'clock 100%%"
+    assert cldr_to_strftime("G y MMM") == "%Y %b"  # an era: no code, left out
+
+
+def test_pictures_write_the_locales_names() -> None:
+    svg = plot(axis=Axis(locale="nl-NL")).to_svg(width=700)
+    assert ">ma 12 okt 2026<" in svg
+    ja = plot(axis=Axis(locale="ja")).to_svg(width=700)
+    assert ">2026年10月12日(月)<" in ja

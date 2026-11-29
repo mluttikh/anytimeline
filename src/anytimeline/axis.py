@@ -178,6 +178,16 @@ class TimeAxis:
         self.grid: str = grid if isinstance(grid, str) and grid in ("major", "none") else "ticks"
         position = a.get("position")
         self.position: str = position if position in ("bottom", "both") else "top"
+        # Axis.locale: names and the patterns of the labels the axis writes (locales.py)
+        self.locale: dict | None = a.get("locale") or None
+        loc = self.locale or {}
+        self.months: list[str] = loc.get("months") or MONTHS
+        self.months_long: list[str] = loc.get("months_long") or MONTHS_LONG
+        self.months_alone: list[str] = loc.get("months_standalone") or MONTHS
+        self.months_alone_long: list[str] = loc.get("months_standalone_long") or MONTHS_LONG
+        self.weekdays: list[str] = loc.get("weekdays") or WEEKDAYS
+        self.weekdays_long: list[str] = loc.get("weekdays_long") or WEEKDAYS_LONG
+        self.am_pm: list[str] = loc.get("am_pm") or ["AM", "PM"]
 
     def grid_ticks(self, ticks: AxisTicks) -> list[Tick]:
         """The ticks that get a line across the lanes (``gridTicks``)."""
@@ -395,10 +405,12 @@ class TimeAxis:
         h12 = h % 12 or 12
         codes = {
             "Y": year_label(y), "y": f"{y % 100:02d}", "m": f"{mo:02d}", "-m": str(mo),
-            "b": MONTHS[mo - 1], "B": MONTHS_LONG[mo - 1], "d": f"{d:02d}", "-d": str(d),
-            "a": WEEKDAYS[weekday], "A": WEEKDAYS_LONG[weekday], "H": f"{h:02d}", "-H": str(h),
-            "I": f"{h12:02d}", "-I": str(h12), "p": "AM" if h < 12 else "PM", "M": f"{mi:02d}",
-            "S": f"{s:02d}", "f": f"{sub // 1000:06d}",
+            "b": self.months[mo - 1], "B": self.months_long[mo - 1],
+            "Ob": self.months_alone[mo - 1], "OB": self.months_alone_long[mo - 1],
+            "d": f"{d:02d}", "-d": str(d), "a": self.weekdays[weekday],
+            "A": self.weekdays_long[weekday], "H": f"{h:02d}", "-H": str(h),
+            "I": f"{h12:02d}", "-I": str(h12), "p": self.am_pm[0 if h < 12 else 1],
+            "M": f"{mi:02d}", "S": f"{s:02d}", "f": f"{sub // 1000:06d}",
             "j": f"{days - _utc_of(y, 1, 1) // 86_400_000 + 1:03d}", "%": "%",
         }  # fmt: skip
         return _DIRECTIVE.sub(lambda m: codes.get(m.group(1), m.group(0)), fmt)
@@ -417,19 +429,29 @@ class TimeAxis:
         if kind == "year":
             return year_label(y)
         if kind == "month":
-            return year_label(y) if mo == 1 and n < 12 else MONTHS[mo - 1]
-        return f"{MONTHS[mo - 1]} {d}" if n >= 7 else str(d)
+            return year_label(y) if mo == 1 and n < 12 else self.months_alone[mo - 1]
+        if n < 7:
+            return str(d)
+        if self.locale:
+            return self.strftime(t, self.locale["month_day"])
+        return f"{MONTHS[mo - 1]} {d}"
 
     def _second_context(self, t: int) -> str:
+        if self.locale:
+            return self.strftime(t, self.locale["second"])
         y, mo, d, h, mi, s = self._parts(t)
         return f"{MONTHS[mo - 1]} {d}, {year_label(y)} {h:02d}:{mi:02d}:{s:02d}"
 
     def _day_context(self, t: int) -> str:
+        if self.locale:
+            return self.strftime(t, self.locale["day"])
         y, mo, d, *_ = self._parts(t)
         weekday = WEEKDAYS[_weekday(_utc_of(y, mo, d) // 86_400_000)]
         return f"{weekday} {MONTHS[mo - 1]} {d}, {year_label(y)}"
 
     def _month_context(self, t: int) -> str:
+        if self.locale:
+            return self.strftime(t, self.locale["month"])
         y, mo, *_ = self._parts(t)
         return f"{MONTHS_LONG[mo - 1]} {year_label(y)}"
 
@@ -553,7 +575,7 @@ DURATION_UNITS = [
 ]  # fmt: skip
 
 
-_DIRECTIVE = re.compile(r"%(-?[A-Za-z%])")
+_DIRECTIVE = re.compile(r"%(O[bB]|-?[A-Za-z%])")
 
 
 def relative_label(ns: float, step_ns: float) -> str:

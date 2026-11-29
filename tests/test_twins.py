@@ -186,3 +186,13 @@ def test_text_colors_on_bars() -> None:
 def test_title_subtitle_and_caption_bands() -> None:
     for (fs, title, subtitle, caption), want in TWINS["bands"]:
         assert list(image.bands(fs, title, subtitle, caption)) == want, fs
+
+
+def test_the_locales_of_the_cases_are_babels() -> None:
+    """The browser's twin cases take Axis.locale from tests/fixtures/locales.json: what
+    Python resolves with Babel, still (rewrite it after a Babel update that changes it)."""
+    from anytimeline.locales import locale_spec
+
+    fixed = json.loads((ROOT / "tests" / "fixtures" / "locales.json").read_text(encoding="utf-8"))
+    for name, spec in fixed.items():
+        assert locale_spec(name) == spec, name

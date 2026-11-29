@@ -46,6 +46,29 @@ export interface AxisSpec {
   position?: "top" | "bottom" | "both";
   /** Lines across the lanes at every tick, at the larger unit's starts, or none. */
   grid?: "ticks" | "major" | "none";
+  /** Axis.locale, resolved in Python (locales.py); null: English. */
+  locale?: AxisLocale | null;
+}
+
+/** A locale's names (months from January, weekdays from Sunday) and the strftime patterns
+ * of the labels the axis writes itself. */
+export interface AxisLocale {
+  name: string;
+  months: string[];
+  months_long: string[];
+  months_standalone: string[];
+  months_standalone_long: string[];
+  weekdays: string[];
+  weekdays_long: string[];
+  am_pm: string[];
+  /** A day tick at weekly steps ("Oct 12"). */
+  month_day: string;
+  /** The context row at hours ("Mon Oct 12, 2026"). */
+  day: string;
+  /** The context row at days ("October 2026"). */
+  month: string;
+  /** The context row under a second ("Oct 12, 2026 08:00:00"). */
+  second: string;
 }
 
 /** Pairs [light, dark] of the default palette's colors in a layer: on a dark background its

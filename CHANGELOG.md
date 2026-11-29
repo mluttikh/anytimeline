@@ -34,6 +34,11 @@ All notable changes to anytimeline. The format follows
   either axis zooms, the time cursor writes its time on the first one, and pictures draw
   them alike.
 
+- **Month and day names in another language**: `Axis(locale="nl-NL")` writes the axis'
+  names and dates as that language does ("ma 12 okt 2026"), in the plot, pages and
+  pictures alike, from Babel (`pip install 'anytimeline[locale]'`). A format's `%b`, `%A`
+  and `%p` follow it, and the new `%OB`/`%Ob` write a month's name standing alone.
+
 ### Fixed
 
 - A saved page (`save_html`) no longer scrolls by a few pixels: the plot fills the window

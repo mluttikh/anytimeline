@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING, Any, Literal, Self, TypeVar, get_args
 import numpy as np
 
 from anytimeline import data as tables
-from anytimeline import describe, find, grouping, image, page, scene, styling, tooltips
+from anytimeline import describe, find, grouping, image, locales, page, scene, styling, tooltips
 from anytimeline import notes as notelist
 from anytimeline import summary as summaries
 from anytimeline.data import NotFoundError
@@ -2726,6 +2726,7 @@ class Timeline:
         return {
             "format": a.format, "anchor_ns": anchor, "week_start": a.week_start, "grid": a.grid,
             "position": a.position,
+            "locale": locales.locale_spec(a.locale) if a.locale else None,
         }  # fmt: skip
 
     @observes("axis")

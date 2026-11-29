@@ -5,7 +5,7 @@
 // ticks. Calendar steps (days, months, years) follow the local calendar of the time zone,
 // so a day with a daylight-saving change has 23 or 25 hours.
 
-import type { AxisSpec, AxisUnit, TimeSpec } from "./types";
+import type { AxisLocale, AxisSpec, AxisUnit, TimeSpec } from "./types";
 
 export const UNIT_NS: Record<string, number> = { s: 1e9, ms: 1e6, us: 1e3, ns: 1, "": 1 };
 
@@ -148,6 +148,9 @@ export class TimeAxis {
   readonly grid: "ticks" | "major" | "none";
   /** Axis.position: above the lanes, below them, or both. */
   readonly position: "top" | "bottom" | "both";
+  /** Axis.locale, resolved in Python: names, and the patterns of the labels it writes. */
+  readonly locale: AxisLocale | null;
+  private readonly names: { months: string[]; monthsLong: string[]; monthsAlone: string[]; monthsAloneLong: string[]; weekdays: string[]; weekdaysLong: string[]; amPm: string[] };
 
   constructor(spec: TimeSpec) {
     this.kind = spec.kind;
@@ -162,6 +165,18 @@ export class TimeAxis {
     this.weekStart = a.week_start === "sunday" ? "sunday" : "monday";
     this.grid = a.grid === "major" || a.grid === "none" ? a.grid : "ticks";
     this.position = a.position === "bottom" || a.position === "both" ? a.position : "top";
+    // Axis.locale: names and the patterns of the labels the axis writes (locales.py)
+    const loc = a.locale ?? null;
+    this.locale = loc;
+    this.names = {
+      months: loc?.months ?? MONTHS,
+      monthsLong: loc?.months_long ?? MONTHS_LONG,
+      monthsAlone: loc?.months_standalone ?? MONTHS,
+      monthsAloneLong: loc?.months_standalone_long ?? MONTHS_LONG,
+      weekdays: loc?.weekdays ?? WEEKDAYS,
+      weekdaysLong: loc?.weekdays_long ?? WEEKDAYS_LONG,
+      amPm: loc?.am_pm ?? ["AM", "PM"],
+    };
   }
 
   /** The ticks that get a line across the lanes (Axis.grid): all, the larger unit's starts
@@ -342,22 +357,24 @@ export class TimeAxis {
   }
 
   /** A time written by a strftime-like format (axis.py's twin): %Y %y %m %b %B %d %a %A
-   * %H %I %p %M %S %f %j %%, and %-m %-d %-H %-I without the leading zero. */
+   * %H %I %p %M %S %f %j %%, %-m %-d %-H %-I without the leading zero, and %Ob %OB: a
+   * month's name standing alone. Names are Axis.locale's. */
   strftime(t: bigint, format: string): string {
     const p = this.parts(t);
     const days = Math.floor(utcOf(p.y, p.mo, p.d) / 86_400_000);
     const weekday = new Date(utcOf(p.y, p.mo, p.d)).getUTCDay();
     const sub = Number(((t % 1_000_000_000n) + 1_000_000_000n) % 1_000_000_000n);
     const h12 = p.h % 12 || 12;
+    const n = this.names;
     const codes: Record<string, string> = {
       Y: yearLabel(p.y), y: pad(((p.y % 100) + 100) % 100), m: pad(p.mo), "-m": String(p.mo),
-      b: MONTHS[p.mo - 1], B: MONTHS_LONG[p.mo - 1], d: pad(p.d), "-d": String(p.d),
-      a: WEEKDAYS[weekday], A: WEEKDAYS_LONG[weekday], H: pad(p.h), "-H": String(p.h),
-      I: pad(h12), "-I": String(h12), p: p.h < 12 ? "AM" : "PM", M: pad(p.mi), S: pad(p.s),
+      b: n.months[p.mo - 1], B: n.monthsLong[p.mo - 1], Ob: n.monthsAlone[p.mo - 1], OB: n.monthsAloneLong[p.mo - 1],
+      d: pad(p.d), "-d": String(p.d), a: n.weekdays[weekday], A: n.weekdaysLong[weekday], H: pad(p.h), "-H": String(p.h),
+      I: pad(h12), "-I": String(h12), p: n.amPm[p.h < 12 ? 0 : 1], M: pad(p.mi), S: pad(p.s),
       f: String(Math.floor(sub / 1000)).padStart(6, "0"),
       j: String(days - Math.floor(utcOf(p.y, 1, 1) / 86_400_000) + 1).padStart(3, "0"), "%": "%",
     };
-    return format.replace(/%(-?[A-Za-z%])/g, (all, code: string) => codes[code] ?? all);
+    return format.replace(/%(O[bB]|-?[A-Za-z%])/g, (all, code: string) => codes[code] ?? all);
   }
 
   private fixedLabel(t: bigint, step: number): string {
@@ -370,22 +387,26 @@ export class TimeAxis {
   private calendarLabel(t: bigint, step: CalendarStep): string {
     const p = this.parts(t);
     if (step.kind === "year") return yearLabel(p.y);
-    if (step.kind === "month") return p.mo === 1 && step.n < 12 ? yearLabel(p.y) : MONTHS[p.mo - 1];
-    return step.n >= 7 ? `${MONTHS[p.mo - 1]} ${p.d}` : String(p.d);
+    if (step.kind === "month") return p.mo === 1 && step.n < 12 ? yearLabel(p.y) : this.names.monthsAlone[p.mo - 1];
+    if (step.n < 7) return String(p.d);
+    return this.locale ? this.strftime(t, this.locale.month_day) : `${MONTHS[p.mo - 1]} ${p.d}`;
   }
 
   private secondContext(t: bigint): string {
+    if (this.locale) return this.strftime(t, this.locale.second);
     const p = this.parts(t);
     return `${MONTHS[p.mo - 1]} ${p.d}, ${yearLabel(p.y)} ${pad(p.h)}:${pad(p.mi)}:${pad(p.s)}`;
   }
 
   private dayContext(t: bigint): string {
+    if (this.locale) return this.strftime(t, this.locale.day);
     const p = this.parts(t);
     const weekday = WEEKDAYS[new Date(utcOf(p.y, p.mo, p.d)).getUTCDay()];
     return `${weekday} ${MONTHS[p.mo - 1]} ${p.d}, ${yearLabel(p.y)}`;
   }
 
   private monthContext(t: bigint): string {
+    if (this.locale) return this.strftime(t, this.locale.month);
     const p = this.parts(t);
     return `${MONTHS_LONG[p.mo - 1]} ${yearLabel(p.y)}`;
   }

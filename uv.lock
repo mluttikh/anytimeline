@@ -35,12 +35,16 @@ dependencies = [
 ]
 
 [package.optional-dependencies]
+locale = [
+    { name = "babel" },
+]
 png = [
     { name = "resvg-py" },
 ]
 
 [package.dev-dependencies]
 dev = [
+    { name = "babel" },
     { name = "duckdb" },
     { name = "hypothesis" },
     { name = "ibis-framework", extra = ["duckdb"] },
@@ -63,15 +67,17 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "anywidget", specifier = ">=0.9.13" },
+    { name = "babel", marker = "extra == 'locale'", specifier = ">=2.12" },
     { name = "narwhals", specifier = ">=1.30" },
     { name = "numpy", specifier = ">=1.24" },
     { name = "resvg-py", marker = "extra == 'png'", specifier = ">=0.5" },
     { name = "tzdata", marker = "sys_platform == 'win32'" },
 ]
-provides-extras = ["png"]
+provides-extras = ["png", "locale"]
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "babel", specifier = ">=2.12" },
     { name = "duckdb", specifier = ">=1.1" },
     { name = "hypothesis", specifier = ">=6.100" },
     { name = "ibis-framework", extras = ["duckdb"], specifier = ">=10" },

@@ -34624,6 +34624,9802 @@
   },
   {
    "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "nl_NL",
+      "months": [
+       "jan",
+       "feb",
+       "mrt",
+       "apr",
+       "mei",
+       "jun",
+       "jul",
+       "aug",
+       "sep",
+       "okt",
+       "nov",
+       "dec"
+      ],
+      "months_long": [
+       "januari",
+       "februari",
+       "maart",
+       "april",
+       "mei",
+       "juni",
+       "juli",
+       "augustus",
+       "september",
+       "oktober",
+       "november",
+       "december"
+      ],
+      "months_standalone": [
+       "jan",
+       "feb",
+       "mrt",
+       "apr",
+       "mei",
+       "jun",
+       "jul",
+       "aug",
+       "sep",
+       "okt",
+       "nov",
+       "dec"
+      ],
+      "months_standalone_long": [
+       "januari",
+       "februari",
+       "maart",
+       "april",
+       "mei",
+       "juni",
+       "juli",
+       "augustus",
+       "september",
+       "oktober",
+       "november",
+       "december"
+      ],
+      "weekdays": [
+       "zo",
+       "ma",
+       "di",
+       "wo",
+       "do",
+       "vr",
+       "za"
+      ],
+      "weekdays_long": [
+       "zondag",
+       "maandag",
+       "dinsdag",
+       "woensdag",
+       "donderdag",
+       "vrijdag",
+       "zaterdag"
+      ],
+      "am_pm": [
+       "a.m.",
+       "p.m."
+      ],
+      "month_day": "%-d %b",
+      "day": "%a %-d %b %Y",
+      "month": "%B %Y",
+      "second": "%-d %b %Y, %H:%M:%S"
+     }
+    }
+   },
+   "left": -333000000,
+   "right": 567000000,
+   "width": 900,
+   "minor": [
+    [
+     -323456789,
+     ".800"
+    ],
+    [
+     -223456789,
+     ".900"
+    ],
+    [
+     -123456789,
+     ".000"
+    ],
+    [
+     -23456789,
+     ".100"
+    ],
+    [
+     76543211,
+     ".200"
+    ],
+    [
+     176543211,
+     ".300"
+    ],
+    [
+     276543211,
+     ".400"
+    ],
+    [
+     376543211,
+     ".500"
+    ],
+    [
+     476543211,
+     ".600"
+    ]
+   ],
+   "context": [
+    [
+     -123456789,
+     "25 okt 2026, 00:13:07"
+    ]
+   ],
+   "pinned": "25 okt 2026, 00:13:06",
+   "grid": [
+    -323456789,
+    -223456789,
+    -123456789,
+    -23456789,
+    76543211,
+    176543211,
+    276543211,
+    376543211,
+    476543211
+   ],
+   "full": [
+    "2026-10-25 00:13:06.790 456 789 Europe/Amsterdam",
+    "2026-10-25 00:13:07.240 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "900 ms",
+    "130 ms"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "nl_NL",
+      "months": [
+       "jan",
+       "feb",
+       "mrt",
+       "apr",
+       "mei",
+       "jun",
+       "jul",
+       "aug",
+       "sep",
+       "okt",
+       "nov",
+       "dec"
+      ],
+      "months_long": [
+       "januari",
+       "februari",
+       "maart",
+       "april",
+       "mei",
+       "juni",
+       "juli",
+       "augustus",
+       "september",
+       "oktober",
+       "november",
+       "december"
+      ],
+      "months_standalone": [
+       "jan",
+       "feb",
+       "mrt",
+       "apr",
+       "mei",
+       "jun",
+       "jul",
+       "aug",
+       "sep",
+       "okt",
+       "nov",
+       "dec"
+      ],
+      "months_standalone_long": [
+       "januari",
+       "februari",
+       "maart",
+       "april",
+       "mei",
+       "juni",
+       "juli",
+       "augustus",
+       "september",
+       "oktober",
+       "november",
+       "december"
+      ],
+      "weekdays": [
+       "zo",
+       "ma",
+       "di",
+       "wo",
+       "do",
+       "vr",
+       "za"
+      ],
+      "weekdays_long": [
+       "zondag",
+       "maandag",
+       "dinsdag",
+       "woensdag",
+       "donderdag",
+       "vrijdag",
+       "zaterdag"
+      ],
+      "am_pm": [
+       "a.m.",
+       "p.m."
+      ],
+      "month_day": "%-d %b",
+      "day": "%a %-d %b %Y",
+      "month": "%B %Y",
+      "second": "%-d %b %Y, %H:%M:%S"
+     },
+     "format": "%a %A %b %B %Ob %OB %-I %p"
+    }
+   },
+   "left": -333000000,
+   "right": 567000000,
+   "width": 900,
+   "minor": [
+    [
+     -323456789,
+     ".800"
+    ],
+    [
+     -223456789,
+     ".900"
+    ],
+    [
+     -123456789,
+     ".000"
+    ],
+    [
+     -23456789,
+     ".100"
+    ],
+    [
+     76543211,
+     ".200"
+    ],
+    [
+     176543211,
+     ".300"
+    ],
+    [
+     276543211,
+     ".400"
+    ],
+    [
+     376543211,
+     ".500"
+    ],
+    [
+     476543211,
+     ".600"
+    ]
+   ],
+   "context": [
+    [
+     -123456789,
+     "25 okt 2026, 00:13:07"
+    ]
+   ],
+   "pinned": "25 okt 2026, 00:13:06",
+   "grid": [
+    -323456789,
+    -223456789,
+    -123456789,
+    -23456789,
+    76543211,
+    176543211,
+    276543211,
+    376543211,
+    476543211
+   ],
+   "full": [
+    "2026-10-25 00:13:06.790 456 789 Europe/Amsterdam",
+    "2026-10-25 00:13:07.240 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "900 ms",
+    "130 ms"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "nl_NL",
+      "months": [
+       "jan",
+       "feb",
+       "mrt",
+       "apr",
+       "mei",
+       "jun",
+       "jul",
+       "aug",
+       "sep",
+       "okt",
+       "nov",
+       "dec"
+      ],
+      "months_long": [
+       "januari",
+       "februari",
+       "maart",
+       "april",
+       "mei",
+       "juni",
+       "juli",
+       "augustus",
+       "september",
+       "oktober",
+       "november",
+       "december"
+      ],
+      "months_standalone": [
+       "jan",
+       "feb",
+       "mrt",
+       "apr",
+       "mei",
+       "jun",
+       "jul",
+       "aug",
+       "sep",
+       "okt",
+       "nov",
+       "dec"
+      ],
+      "months_standalone_long": [
+       "januari",
+       "februari",
+       "maart",
+       "april",
+       "mei",
+       "juni",
+       "juli",
+       "augustus",
+       "september",
+       "oktober",
+       "november",
+       "december"
+      ],
+      "weekdays": [
+       "zo",
+       "ma",
+       "di",
+       "wo",
+       "do",
+       "vr",
+       "za"
+      ],
+      "weekdays_long": [
+       "zondag",
+       "maandag",
+       "dinsdag",
+       "woensdag",
+       "donderdag",
+       "vrijdag",
+       "zaterdag"
+      ],
+      "am_pm": [
+       "a.m.",
+       "p.m."
+      ],
+      "month_day": "%-d %b",
+      "day": "%a %-d %b %Y",
+      "month": "%B %Y",
+      "second": "%-d %b %Y, %H:%M:%S"
+     }
+    }
+   },
+   "left": -14800000000,
+   "right": 25200000000,
+   "width": 900,
+   "minor": [
+    [
+     -12123456789,
+     "00:12:55"
+    ],
+    [
+     -7123456789,
+     "00:13:00"
+    ],
+    [
+     -2123456789,
+     "00:13:05"
+    ],
+    [
+     2876543211,
+     "00:13:10"
+    ],
+    [
+     7876543211,
+     "00:13:15"
+    ],
+    [
+     12876543211,
+     "00:13:20"
+    ],
+    [
+     17876543211,
+     "00:13:25"
+    ],
+    [
+     22876543211,
+     "00:13:30"
+    ]
+   ],
+   "context": [],
+   "pinned": "zo 25 okt 2026",
+   "grid": [
+    -12123456789,
+    -7123456789,
+    -2123456789,
+    2876543211,
+    7876543211,
+    12876543211,
+    17876543211,
+    22876543211
+   ],
+   "full": [
+    "2026-10-25 00:12:52.323 456 789 Europe/Amsterdam",
+    "2026-10-25 00:13:12.323 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "40 s",
+    "5.7 s"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "nl_NL",
+      "months": [
+       "jan",
+       "feb",
+       "mrt",
+       "apr",
+       "mei",
+       "jun",
+       "jul",
+       "aug",
+       "sep",
+       "okt",
+       "nov",
+       "dec"
+      ],
+      "months_long": [
+       "januari",
+       "februari",
+       "maart",
+       "april",
+       "mei",
+       "juni",
+       "juli",
+       "augustus",
+       "september",
+       "oktober",
+       "november",
+       "december"
+      ],
+      "months_standalone": [
+       "jan",
+       "feb",
+       "mrt",
+       "apr",
+       "mei",
+       "jun",
+       "jul",
+       "aug",
+       "sep",
+       "okt",
+       "nov",
+       "dec"
+      ],
+      "months_standalone_long": [
+       "januari",
+       "februari",
+       "maart",
+       "april",
+       "mei",
+       "juni",
+       "juli",
+       "augustus",
+       "september",
+       "oktober",
+       "november",
+       "december"
+      ],
+      "weekdays": [
+       "zo",
+       "ma",
+       "di",
+       "wo",
+       "do",
+       "vr",
+       "za"
+      ],
+      "weekdays_long": [
+       "zondag",
+       "maandag",
+       "dinsdag",
+       "woensdag",
+       "donderdag",
+       "vrijdag",
+       "zaterdag"
+      ],
+      "am_pm": [
+       "a.m.",
+       "p.m."
+      ],
+      "month_day": "%-d %b",
+      "day": "%a %-d %b %Y",
+      "month": "%B %Y",
+      "second": "%-d %b %Y, %H:%M:%S"
+     },
+     "format": "%a %A %b %B %Ob %OB %-I %p"
+    }
+   },
+   "left": -14800000000,
+   "right": 25200000000,
+   "width": 900,
+   "minor": [
+    [
+     -12123456789,
+     "zo zondag okt oktober okt oktober 12 a.m."
+    ],
+    [
+     -7123456789,
+     "zo zondag okt oktober okt oktober 12 a.m."
+    ],
+    [
+     -2123456789,
+     "zo zondag okt oktober okt oktober 12 a.m."
+    ],
+    [
+     2876543211,
+     "zo zondag okt oktober okt oktober 12 a.m."
+    ],
+    [
+     7876543211,
+     "zo zondag okt oktober okt oktober 12 a.m."
+    ],
+    [
+     12876543211,
+     "zo zondag okt oktober okt oktober 12 a.m."
+    ],
+    [
+     17876543211,
+     "zo zondag okt oktober okt oktober 12 a.m."
+    ],
+    [
+     22876543211,
+     "zo zondag okt oktober okt oktober 12 a.m."
+    ]
+   ],
+   "context": [],
+   "pinned": "zo 25 okt 2026",
+   "grid": [
+    -12123456789,
+    -7123456789,
+    -2123456789,
+    2876543211,
+    7876543211,
+    12876543211,
+    17876543211,
+    22876543211
+   ],
+   "full": [
+    "2026-10-25 00:12:52.323 456 789 Europe/Amsterdam",
+    "2026-10-25 00:13:12.323 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "40 s",
+    "5.7 s"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "nl_NL",
+      "months": [
+       "jan",
+       "feb",
+       "mrt",
+       "apr",
+       "mei",
+       "jun",
+       "jul",
+       "aug",
+       "sep",
+       "okt",
+       "nov",
+       "dec"
+      ],
+      "months_long": [
+       "januari",
+       "februari",
+       "maart",
+       "april",
+       "mei",
+       "juni",
+       "juli",
+       "augustus",
+       "september",
+       "oktober",
+       "november",
+       "december"
+      ],
+      "months_standalone": [
+       "jan",
+       "feb",
+       "mrt",
+       "apr",
+       "mei",
+       "jun",
+       "jul",
+       "aug",
+       "sep",
+       "okt",
+       "nov",
+       "dec"
+      ],
+      "months_standalone_long": [
+       "januari",
+       "februari",
+       "maart",
+       "april",
+       "mei",
+       "juni",
+       "juli",
+       "augustus",
+       "september",
+       "oktober",
+       "november",
+       "december"
+      ],
+      "weekdays": [
+       "zo",
+       "ma",
+       "di",
+       "wo",
+       "do",
+       "vr",
+       "za"
+      ],
+      "weekdays_long": [
+       "zondag",
+       "maandag",
+       "dinsdag",
+       "woensdag",
+       "donderdag",
+       "vrijdag",
+       "zaterdag"
+      ],
+      "am_pm": [
+       "a.m.",
+       "p.m."
+      ],
+      "month_day": "%-d %b",
+      "day": "%a %-d %b %Y",
+      "month": "%B %Y",
+      "second": "%-d %b %Y, %H:%M:%S"
+     }
+    }
+   },
+   "left": -1221000000000,
+   "right": 2079000000000,
+   "width": 900,
+   "minor": [
+    [
+     -1087123456789,
+     "23:55"
+    ],
+    [
+     -787123456789,
+     "00:00"
+    ],
+    [
+     -487123456789,
+     "00:05"
+    ],
+    [
+     -187123456789,
+     "00:10"
+    ],
+    [
+     112876543211,
+     "00:15"
+    ],
+    [
+     412876543211,
+     "00:20"
+    ],
+    [
+     712876543211,
+     "00:25"
+    ],
+    [
+     1012876543211,
+     "00:30"
+    ],
+    [
+     1312876543211,
+     "00:35"
+    ],
+    [
+     1612876543211,
+     "00:40"
+    ],
+    [
+     1912876543211,
+     "00:45"
+    ]
+   ],
+   "context": [
+    [
+     -787123456789,
+     "zo 25 okt 2026"
+    ]
+   ],
+   "pinned": "za 24 okt 2026",
+   "grid": [
+    -1087123456789,
+    -787123456789,
+    -487123456789,
+    -187123456789,
+    112876543211,
+    412876543211,
+    712876543211,
+    1012876543211,
+    1312876543211,
+    1612876543211,
+    1912876543211
+   ],
+   "full": [
+    "2026-10-24 23:52:46.123 456 789 Europe/Amsterdam",
+    "2026-10-25 00:20:16.123 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "55 min",
+    "7.9 min"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "nl_NL",
+      "months": [
+       "jan",
+       "feb",
+       "mrt",
+       "apr",
+       "mei",
+       "jun",
+       "jul",
+       "aug",
+       "sep",
+       "okt",
+       "nov",
+       "dec"
+      ],
+      "months_long": [
+       "januari",
+       "februari",
+       "maart",
+       "april",
+       "mei",
+       "juni",
+       "juli",
+       "augustus",
+       "september",
+       "oktober",
+       "november",
+       "december"
+      ],
+      "months_standalone": [
+       "jan",
+       "feb",
+       "mrt",
+       "apr",
+       "mei",
+       "jun",
+       "jul",
+       "aug",
+       "sep",
+       "okt",
+       "nov",
+       "dec"
+      ],
+      "months_standalone_long": [
+       "januari",
+       "februari",
+       "maart",
+       "april",
+       "mei",
+       "juni",
+       "juli",
+       "augustus",
+       "september",
+       "oktober",
+       "november",
+       "december"
+      ],
+      "weekdays": [
+       "zo",
+       "ma",
+       "di",
+       "wo",
+       "do",
+       "vr",
+       "za"
+      ],
+      "weekdays_long": [
+       "zondag",
+       "maandag",
+       "dinsdag",
+       "woensdag",
+       "donderdag",
+       "vrijdag",
+       "zaterdag"
+      ],
+      "am_pm": [
+       "a.m.",
+       "p.m."
+      ],
+      "month_day": "%-d %b",
+      "day": "%a %-d %b %Y",
+      "month": "%B %Y",
+      "second": "%-d %b %Y, %H:%M:%S"
+     },
+     "format": "%a %A %b %B %Ob %OB %-I %p"
+    }
+   },
+   "left": -1221000000000,
+   "right": 2079000000000,
+   "width": 900,
+   "minor": [
+    [
+     -1087123456789,
+     "za zaterdag okt oktober okt oktober 11 p.m."
+    ],
+    [
+     -787123456789,
+     "zo zondag okt oktober okt oktober 12 a.m."
+    ],
+    [
+     -487123456789,
+     "zo zondag okt oktober okt oktober 12 a.m."
+    ],
+    [
+     -187123456789,
+     "zo zondag okt oktober okt oktober 12 a.m."
+    ],
+    [
+     112876543211,
+     "zo zondag okt oktober okt oktober 12 a.m."
+    ],
+    [
+     412876543211,
+     "zo zondag okt oktober okt oktober 12 a.m."
+    ],
+    [
+     712876543211,
+     "zo zondag okt oktober okt oktober 12 a.m."
+    ],
+    [
+     1012876543211,
+     "zo zondag okt oktober okt oktober 12 a.m."
+    ],
+    [
+     1312876543211,
+     "zo zondag okt oktober okt oktober 12 a.m."
+    ],
+    [
+     1612876543211,
+     "zo zondag okt oktober okt oktober 12 a.m."
+    ],
+    [
+     1912876543211,
+     "zo zondag okt oktober okt oktober 12 a.m."
+    ]
+   ],
+   "context": [
+    [
+     -787123456789,
+     "zo 25 okt 2026"
+    ]
+   ],
+   "pinned": "za 24 okt 2026",
+   "grid": [
+    -1087123456789,
+    -787123456789,
+    -487123456789,
+    -187123456789,
+    112876543211,
+    412876543211,
+    712876543211,
+    1012876543211,
+    1312876543211,
+    1612876543211,
+    1912876543211
+   ],
+   "full": [
+    "2026-10-24 23:52:46.123 456 789 Europe/Amsterdam",
+    "2026-10-25 00:20:16.123 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "55 min",
+    "7.9 min"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "nl_NL",
+      "months": [
+       "jan",
+       "feb",
+       "mrt",
+       "apr",
+       "mei",
+       "jun",
+       "jul",
+       "aug",
+       "sep",
+       "okt",
+       "nov",
+       "dec"
+      ],
+      "months_long": [
+       "januari",
+       "februari",
+       "maart",
+       "april",
+       "mei",
+       "juni",
+       "juli",
+       "augustus",
+       "september",
+       "oktober",
+       "november",
+       "december"
+      ],
+      "months_standalone": [
+       "jan",
+       "feb",
+       "mrt",
+       "apr",
+       "mei",
+       "jun",
+       "jul",
+       "aug",
+       "sep",
+       "okt",
+       "nov",
+       "dec"
+      ],
+      "months_standalone_long": [
+       "januari",
+       "februari",
+       "maart",
+       "april",
+       "mei",
+       "juni",
+       "juli",
+       "augustus",
+       "september",
+       "oktober",
+       "november",
+       "december"
+      ],
+      "weekdays": [
+       "zo",
+       "ma",
+       "di",
+       "wo",
+       "do",
+       "vr",
+       "za"
+      ],
+      "weekdays_long": [
+       "zondag",
+       "maandag",
+       "dinsdag",
+       "woensdag",
+       "donderdag",
+       "vrijdag",
+       "zaterdag"
+      ],
+      "am_pm": [
+       "a.m.",
+       "p.m."
+      ],
+      "month_day": "%-d %b",
+      "day": "%a %-d %b %Y",
+      "month": "%B %Y",
+      "second": "%-d %b %Y, %H:%M:%S"
+     }
+    }
+   },
+   "left": -70300000000000,
+   "right": 119700000000000,
+   "width": 900,
+   "minor": [
+    [
+     -65587123456789,
+     "06:00"
+    ],
+    [
+     -43987123456789,
+     "12:00"
+    ],
+    [
+     -22387123456789,
+     "18:00"
+    ],
+    [
+     -787123456789,
+     "00:00"
+    ],
+    [
+     24412876543211,
+     "06:00"
+    ],
+    [
+     46012876543211,
+     "12:00"
+    ],
+    [
+     67612876543211,
+     "18:00"
+    ],
+    [
+     89212876543211,
+     "00:00"
+    ],
+    [
+     110812876543211,
+     "06:00"
+    ]
+   ],
+   "context": [
+    [
+     -787123456789,
+     "zo 25 okt 2026"
+    ],
+    [
+     89212876543211,
+     "ma 26 okt 2026"
+    ]
+   ],
+   "pinned": "za 24 okt 2026",
+   "grid": [
+    -65587123456789,
+    -43987123456789,
+    -22387123456789,
+    -787123456789,
+    24412876543211,
+    46012876543211,
+    67612876543211,
+    89212876543211,
+    110812876543211
+   ],
+   "full": [
+    "2026-10-24 04:41:27.123 456 789 Europe/Amsterdam",
+    "2026-10-25 06:04:47.123 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "2.2 d",
+    "7.5 h"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "nl_NL",
+      "months": [
+       "jan",
+       "feb",
+       "mrt",
+       "apr",
+       "mei",
+       "jun",
+       "jul",
+       "aug",
+       "sep",
+       "okt",
+       "nov",
+       "dec"
+      ],
+      "months_long": [
+       "januari",
+       "februari",
+       "maart",
+       "april",
+       "mei",
+       "juni",
+       "juli",
+       "augustus",
+       "september",
+       "oktober",
+       "november",
+       "december"
+      ],
+      "months_standalone": [
+       "jan",
+       "feb",
+       "mrt",
+       "apr",
+       "mei",
+       "jun",
+       "jul",
+       "aug",
+       "sep",
+       "okt",
+       "nov",
+       "dec"
+      ],
+      "months_standalone_long": [
+       "januari",
+       "februari",
+       "maart",
+       "april",
+       "mei",
+       "juni",
+       "juli",
+       "augustus",
+       "september",
+       "oktober",
+       "november",
+       "december"
+      ],
+      "weekdays": [
+       "zo",
+       "ma",
+       "di",
+       "wo",
+       "do",
+       "vr",
+       "za"
+      ],
+      "weekdays_long": [
+       "zondag",
+       "maandag",
+       "dinsdag",
+       "woensdag",
+       "donderdag",
+       "vrijdag",
+       "zaterdag"
+      ],
+      "am_pm": [
+       "a.m.",
+       "p.m."
+      ],
+      "month_day": "%-d %b",
+      "day": "%a %-d %b %Y",
+      "month": "%B %Y",
+      "second": "%-d %b %Y, %H:%M:%S"
+     },
+     "format": "%a %A %b %B %Ob %OB %-I %p"
+    }
+   },
+   "left": -70300000000000,
+   "right": 119700000000000,
+   "width": 900,
+   "minor": [
+    [
+     -65587123456789,
+     "za zaterdag okt oktober okt oktober 6 a.m."
+    ],
+    [
+     -43987123456789,
+     "za zaterdag okt oktober okt oktober 12 p.m."
+    ],
+    [
+     -22387123456789,
+     "za zaterdag okt oktober okt oktober 6 p.m."
+    ],
+    [
+     -787123456789,
+     "zo zondag okt oktober okt oktober 12 a.m."
+    ],
+    [
+     24412876543211,
+     "zo zondag okt oktober okt oktober 6 a.m."
+    ],
+    [
+     46012876543211,
+     "zo zondag okt oktober okt oktober 12 p.m."
+    ],
+    [
+     67612876543211,
+     "zo zondag okt oktober okt oktober 6 p.m."
+    ],
+    [
+     89212876543211,
+     "ma maandag okt oktober okt oktober 12 a.m."
+    ],
+    [
+     110812876543211,
+     "ma maandag okt oktober okt oktober 6 a.m."
+    ]
+   ],
+   "context": [
+    [
+     -787123456789,
+     "zo 25 okt 2026"
+    ],
+    [
+     89212876543211,
+     "ma 26 okt 2026"
+    ]
+   ],
+   "pinned": "za 24 okt 2026",
+   "grid": [
+    -65587123456789,
+    -43987123456789,
+    -22387123456789,
+    -787123456789,
+    24412876543211,
+    46012876543211,
+    67612876543211,
+    89212876543211,
+    110812876543211
+   ],
+   "full": [
+    "2026-10-24 04:41:27.123 456 789 Europe/Amsterdam",
+    "2026-10-25 06:04:47.123 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "2.2 d",
+    "7.5 h"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "nl_NL",
+      "months": [
+       "jan",
+       "feb",
+       "mrt",
+       "apr",
+       "mei",
+       "jun",
+       "jul",
+       "aug",
+       "sep",
+       "okt",
+       "nov",
+       "dec"
+      ],
+      "months_long": [
+       "januari",
+       "februari",
+       "maart",
+       "april",
+       "mei",
+       "juni",
+       "juli",
+       "augustus",
+       "september",
+       "oktober",
+       "november",
+       "december"
+      ],
+      "months_standalone": [
+       "jan",
+       "feb",
+       "mrt",
+       "apr",
+       "mei",
+       "jun",
+       "jul",
+       "aug",
+       "sep",
+       "okt",
+       "nov",
+       "dec"
+      ],
+      "months_standalone_long": [
+       "januari",
+       "februari",
+       "maart",
+       "april",
+       "mei",
+       "juni",
+       "juli",
+       "augustus",
+       "september",
+       "oktober",
+       "november",
+       "december"
+      ],
+      "weekdays": [
+       "zo",
+       "ma",
+       "di",
+       "wo",
+       "do",
+       "vr",
+       "za"
+      ],
+      "weekdays_long": [
+       "zondag",
+       "maandag",
+       "dinsdag",
+       "woensdag",
+       "donderdag",
+       "vrijdag",
+       "zaterdag"
+      ],
+      "am_pm": [
+       "a.m.",
+       "p.m."
+      ],
+      "month_day": "%-d %b",
+      "day": "%a %-d %b %Y",
+      "month": "%B %Y",
+      "second": "%-d %b %Y, %H:%M:%S"
+     }
+    }
+   },
+   "left": -555000000000000,
+   "right": 945000000000000,
+   "width": 900,
+   "minor": [
+    [
+     -432787123456789,
+     "20"
+    ],
+    [
+     -259987123456789,
+     "22"
+    ],
+    [
+     -87187123456789,
+     "24"
+    ],
+    [
+     89212876543211,
+     "26"
+    ],
+    [
+     262012876543211,
+     "28"
+    ],
+    [
+     434812876543211,
+     "30"
+    ],
+    [
+     607612876543211,
+     "1"
+    ],
+    [
+     780412876543211,
+     "3"
+    ]
+   ],
+   "context": [
+    [
+     607612876543211,
+     "november 2026"
+    ]
+   ],
+   "pinned": "oktober 2026",
+   "grid": [
+    -432787123456789,
+    -259987123456789,
+    -87187123456789,
+    89212876543211,
+    262012876543211,
+    434812876543211,
+    607612876543211,
+    780412876543211
+   ],
+   "full": [
+    "2026-10-18 14:03:07.123 456 789 Europe/Amsterdam",
+    "2026-10-27 05:23:07.123 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "17 d",
+    "2.5 d"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "nl_NL",
+      "months": [
+       "jan",
+       "feb",
+       "mrt",
+       "apr",
+       "mei",
+       "jun",
+       "jul",
+       "aug",
+       "sep",
+       "okt",
+       "nov",
+       "dec"
+      ],
+      "months_long": [
+       "januari",
+       "februari",
+       "maart",
+       "april",
+       "mei",
+       "juni",
+       "juli",
+       "augustus",
+       "september",
+       "oktober",
+       "november",
+       "december"
+      ],
+      "months_standalone": [
+       "jan",
+       "feb",
+       "mrt",
+       "apr",
+       "mei",
+       "jun",
+       "jul",
+       "aug",
+       "sep",
+       "okt",
+       "nov",
+       "dec"
+      ],
+      "months_standalone_long": [
+       "januari",
+       "februari",
+       "maart",
+       "april",
+       "mei",
+       "juni",
+       "juli",
+       "augustus",
+       "september",
+       "oktober",
+       "november",
+       "december"
+      ],
+      "weekdays": [
+       "zo",
+       "ma",
+       "di",
+       "wo",
+       "do",
+       "vr",
+       "za"
+      ],
+      "weekdays_long": [
+       "zondag",
+       "maandag",
+       "dinsdag",
+       "woensdag",
+       "donderdag",
+       "vrijdag",
+       "zaterdag"
+      ],
+      "am_pm": [
+       "a.m.",
+       "p.m."
+      ],
+      "month_day": "%-d %b",
+      "day": "%a %-d %b %Y",
+      "month": "%B %Y",
+      "second": "%-d %b %Y, %H:%M:%S"
+     },
+     "format": "%a %A %b %B %Ob %OB %-I %p"
+    }
+   },
+   "left": -555000000000000,
+   "right": 945000000000000,
+   "width": 900,
+   "minor": [
+    [
+     -432787123456789,
+     "di dinsdag okt oktober okt oktober 12 a.m."
+    ],
+    [
+     -259987123456789,
+     "do donderdag okt oktober okt oktober 12 a.m."
+    ],
+    [
+     -87187123456789,
+     "za zaterdag okt oktober okt oktober 12 a.m."
+    ],
+    [
+     89212876543211,
+     "ma maandag okt oktober okt oktober 12 a.m."
+    ],
+    [
+     262012876543211,
+     "wo woensdag okt oktober okt oktober 12 a.m."
+    ],
+    [
+     434812876543211,
+     "vr vrijdag okt oktober okt oktober 12 a.m."
+    ],
+    [
+     607612876543211,
+     "zo zondag nov november nov november 12 a.m."
+    ],
+    [
+     780412876543211,
+     "di dinsdag nov november nov november 12 a.m."
+    ]
+   ],
+   "context": [
+    [
+     607612876543211,
+     "november 2026"
+    ]
+   ],
+   "pinned": "oktober 2026",
+   "grid": [
+    -432787123456789,
+    -259987123456789,
+    -87187123456789,
+    89212876543211,
+    262012876543211,
+    434812876543211,
+    607612876543211,
+    780412876543211
+   ],
+   "full": [
+    "2026-10-18 14:03:07.123 456 789 Europe/Amsterdam",
+    "2026-10-27 05:23:07.123 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "17 d",
+    "2.5 d"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "nl_NL",
+      "months": [
+       "jan",
+       "feb",
+       "mrt",
+       "apr",
+       "mei",
+       "jun",
+       "jul",
+       "aug",
+       "sep",
+       "okt",
+       "nov",
+       "dec"
+      ],
+      "months_long": [
+       "januari",
+       "februari",
+       "maart",
+       "april",
+       "mei",
+       "juni",
+       "juli",
+       "augustus",
+       "september",
+       "oktober",
+       "november",
+       "december"
+      ],
+      "months_standalone": [
+       "jan",
+       "feb",
+       "mrt",
+       "apr",
+       "mei",
+       "jun",
+       "jul",
+       "aug",
+       "sep",
+       "okt",
+       "nov",
+       "dec"
+      ],
+      "months_standalone_long": [
+       "januari",
+       "februari",
+       "maart",
+       "april",
+       "mei",
+       "juni",
+       "juli",
+       "augustus",
+       "september",
+       "oktober",
+       "november",
+       "december"
+      ],
+      "weekdays": [
+       "zo",
+       "ma",
+       "di",
+       "wo",
+       "do",
+       "vr",
+       "za"
+      ],
+      "weekdays_long": [
+       "zondag",
+       "maandag",
+       "dinsdag",
+       "woensdag",
+       "donderdag",
+       "vrijdag",
+       "zaterdag"
+      ],
+      "am_pm": [
+       "a.m.",
+       "p.m."
+      ],
+      "month_day": "%-d %b",
+      "day": "%a %-d %b %Y",
+      "month": "%B %Y",
+      "second": "%-d %b %Y, %H:%M:%S"
+     }
+    }
+   },
+   "left": -3330000000000000,
+   "right": 5670000000000000,
+   "width": 900,
+   "minor": [
+    [
+     -2938387123456789,
+     "21 sep"
+    ],
+    [
+     -2333587123456789,
+     "28 sep"
+    ],
+    [
+     -1728787123456789,
+     "5 okt"
+    ],
+    [
+     -1123987123456789,
+     "12 okt"
+    ],
+    [
+     -519187123456789,
+     "19 okt"
+    ],
+    [
+     89212876543211,
+     "26 okt"
+    ],
+    [
+     694012876543211,
+     "2 nov"
+    ],
+    [
+     1298812876543211,
+     "9 nov"
+    ],
+    [
+     1903612876543211,
+     "16 nov"
+    ],
+    [
+     2508412876543211,
+     "23 nov"
+    ],
+    [
+     3113212876543211,
+     "30 nov"
+    ],
+    [
+     3718012876543211,
+     "7 dec"
+    ],
+    [
+     4322812876543211,
+     "14 dec"
+    ],
+    [
+     4927612876543211,
+     "21 dec"
+    ],
+    [
+     5532412876543211,
+     "28 dec"
+    ]
+   ],
+   "context": [
+    [
+     -2074387123456789,
+     "oktober 2026"
+    ],
+    [
+     607612876543211,
+     "november 2026"
+    ],
+    [
+     3199612876543211,
+     "december 2026"
+    ]
+   ],
+   "pinned": "september 2026",
+   "grid": [
+    -2938387123456789,
+    -2333587123456789,
+    -1728787123456789,
+    -1123987123456789,
+    -519187123456789,
+    89212876543211,
+    694012876543211,
+    1298812876543211,
+    1903612876543211,
+    2508412876543211,
+    3113212876543211,
+    3718012876543211,
+    4322812876543211,
+    4927612876543211,
+    5532412876543211
+   ],
+   "full": [
+    "2026-09-16 11:13:07.123 456 789 Europe/Amsterdam",
+    "2026-11-07 12:13:07.123 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "100 d",
+    "15 d"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "nl_NL",
+      "months": [
+       "jan",
+       "feb",
+       "mrt",
+       "apr",
+       "mei",
+       "jun",
+       "jul",
+       "aug",
+       "sep",
+       "okt",
+       "nov",
+       "dec"
+      ],
+      "months_long": [
+       "januari",
+       "februari",
+       "maart",
+       "april",
+       "mei",
+       "juni",
+       "juli",
+       "augustus",
+       "september",
+       "oktober",
+       "november",
+       "december"
+      ],
+      "months_standalone": [
+       "jan",
+       "feb",
+       "mrt",
+       "apr",
+       "mei",
+       "jun",
+       "jul",
+       "aug",
+       "sep",
+       "okt",
+       "nov",
+       "dec"
+      ],
+      "months_standalone_long": [
+       "januari",
+       "februari",
+       "maart",
+       "april",
+       "mei",
+       "juni",
+       "juli",
+       "augustus",
+       "september",
+       "oktober",
+       "november",
+       "december"
+      ],
+      "weekdays": [
+       "zo",
+       "ma",
+       "di",
+       "wo",
+       "do",
+       "vr",
+       "za"
+      ],
+      "weekdays_long": [
+       "zondag",
+       "maandag",
+       "dinsdag",
+       "woensdag",
+       "donderdag",
+       "vrijdag",
+       "zaterdag"
+      ],
+      "am_pm": [
+       "a.m.",
+       "p.m."
+      ],
+      "month_day": "%-d %b",
+      "day": "%a %-d %b %Y",
+      "month": "%B %Y",
+      "second": "%-d %b %Y, %H:%M:%S"
+     },
+     "format": "%a %A %b %B %Ob %OB %-I %p"
+    }
+   },
+   "left": -3330000000000000,
+   "right": 5670000000000000,
+   "width": 900,
+   "minor": [
+    [
+     -2938387123456789,
+     "ma maandag sep september sep september 12 a.m."
+    ],
+    [
+     -2333587123456789,
+     "ma maandag sep september sep september 12 a.m."
+    ],
+    [
+     -1728787123456789,
+     "ma maandag okt oktober okt oktober 12 a.m."
+    ],
+    [
+     -1123987123456789,
+     "ma maandag okt oktober okt oktober 12 a.m."
+    ],
+    [
+     -519187123456789,
+     "ma maandag okt oktober okt oktober 12 a.m."
+    ],
+    [
+     89212876543211,
+     "ma maandag okt oktober okt oktober 12 a.m."
+    ],
+    [
+     694012876543211,
+     "ma maandag nov november nov november 12 a.m."
+    ],
+    [
+     1298812876543211,
+     "ma maandag nov november nov november 12 a.m."
+    ],
+    [
+     1903612876543211,
+     "ma maandag nov november nov november 12 a.m."
+    ],
+    [
+     2508412876543211,
+     "ma maandag nov november nov november 12 a.m."
+    ],
+    [
+     3113212876543211,
+     "ma maandag nov november nov november 12 a.m."
+    ],
+    [
+     3718012876543211,
+     "ma maandag dec december dec december 12 a.m."
+    ],
+    [
+     4322812876543211,
+     "ma maandag dec december dec december 12 a.m."
+    ],
+    [
+     4927612876543211,
+     "ma maandag dec december dec december 12 a.m."
+    ],
+    [
+     5532412876543211,
+     "ma maandag dec december dec december 12 a.m."
+    ]
+   ],
+   "context": [
+    [
+     -2074387123456789,
+     "oktober 2026"
+    ],
+    [
+     607612876543211,
+     "november 2026"
+    ],
+    [
+     3199612876543211,
+     "december 2026"
+    ]
+   ],
+   "pinned": "september 2026",
+   "grid": [
+    -2938387123456789,
+    -2333587123456789,
+    -1728787123456789,
+    -1123987123456789,
+    -519187123456789,
+    89212876543211,
+    694012876543211,
+    1298812876543211,
+    1903612876543211,
+    2508412876543211,
+    3113212876543211,
+    3718012876543211,
+    4322812876543211,
+    4927612876543211,
+    5532412876543211
+   ],
+   "full": [
+    "2026-09-16 11:13:07.123 456 789 Europe/Amsterdam",
+    "2026-11-07 12:13:07.123 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "100 d",
+    "15 d"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "nl_NL",
+      "months": [
+       "jan",
+       "feb",
+       "mrt",
+       "apr",
+       "mei",
+       "jun",
+       "jul",
+       "aug",
+       "sep",
+       "okt",
+       "nov",
+       "dec"
+      ],
+      "months_long": [
+       "januari",
+       "februari",
+       "maart",
+       "april",
+       "mei",
+       "juni",
+       "juli",
+       "augustus",
+       "september",
+       "oktober",
+       "november",
+       "december"
+      ],
+      "months_standalone": [
+       "jan",
+       "feb",
+       "mrt",
+       "apr",
+       "mei",
+       "jun",
+       "jul",
+       "aug",
+       "sep",
+       "okt",
+       "nov",
+       "dec"
+      ],
+      "months_standalone_long": [
+       "januari",
+       "februari",
+       "maart",
+       "april",
+       "mei",
+       "juni",
+       "juli",
+       "augustus",
+       "september",
+       "oktober",
+       "november",
+       "december"
+      ],
+      "weekdays": [
+       "zo",
+       "ma",
+       "di",
+       "wo",
+       "do",
+       "vr",
+       "za"
+      ],
+      "weekdays_long": [
+       "zondag",
+       "maandag",
+       "dinsdag",
+       "woensdag",
+       "donderdag",
+       "vrijdag",
+       "zaterdag"
+      ],
+      "am_pm": [
+       "a.m.",
+       "p.m."
+      ],
+      "month_day": "%-d %b",
+      "day": "%a %-d %b %Y",
+      "month": "%B %Y",
+      "second": "%-d %b %Y, %H:%M:%S"
+     }
+    }
+   },
+   "left": -11470000000000000,
+   "right": 19530000000000000,
+   "width": 900,
+   "minor": [
+    [
+     -10023187123456788,
+     "jul"
+    ],
+    [
+     -7344787123456789,
+     "aug"
+    ],
+    [
+     -4666387123456789,
+     "sep"
+    ],
+    [
+     -2074387123456789,
+     "okt"
+    ],
+    [
+     607612876543211,
+     "nov"
+    ],
+    [
+     3199612876543211,
+     "dec"
+    ],
+    [
+     5878012876543211,
+     "2027"
+    ],
+    [
+     8556412876543211,
+     "feb"
+    ],
+    [
+     10975612876543212,
+     "mrt"
+    ],
+    [
+     13650412876543212,
+     "apr"
+    ],
+    [
+     16242412876543212,
+     "mei"
+    ],
+    [
+     18920812876543212,
+     "jun"
+    ]
+   ],
+   "context": [
+    [
+     5878012876543211,
+     "2027"
+    ]
+   ],
+   "pinned": "2026",
+   "grid": [
+    -10023187123456788,
+    -7344787123456789,
+    -4666387123456789,
+    -2074387123456789,
+    607612876543211,
+    3199612876543211,
+    5878012876543211,
+    8556412876543211,
+    10975612876543212,
+    13650412876543212,
+    16242412876543212,
+    18920812876543212
+   ],
+   "full": [
+    "2026-06-14 06:06:27.123 456 789 Europe/Amsterdam",
+    "2026-12-10 14:39:47.123 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "360 d",
+    "51 d"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "nl_NL",
+      "months": [
+       "jan",
+       "feb",
+       "mrt",
+       "apr",
+       "mei",
+       "jun",
+       "jul",
+       "aug",
+       "sep",
+       "okt",
+       "nov",
+       "dec"
+      ],
+      "months_long": [
+       "januari",
+       "februari",
+       "maart",
+       "april",
+       "mei",
+       "juni",
+       "juli",
+       "augustus",
+       "september",
+       "oktober",
+       "november",
+       "december"
+      ],
+      "months_standalone": [
+       "jan",
+       "feb",
+       "mrt",
+       "apr",
+       "mei",
+       "jun",
+       "jul",
+       "aug",
+       "sep",
+       "okt",
+       "nov",
+       "dec"
+      ],
+      "months_standalone_long": [
+       "januari",
+       "februari",
+       "maart",
+       "april",
+       "mei",
+       "juni",
+       "juli",
+       "augustus",
+       "september",
+       "oktober",
+       "november",
+       "december"
+      ],
+      "weekdays": [
+       "zo",
+       "ma",
+       "di",
+       "wo",
+       "do",
+       "vr",
+       "za"
+      ],
+      "weekdays_long": [
+       "zondag",
+       "maandag",
+       "dinsdag",
+       "woensdag",
+       "donderdag",
+       "vrijdag",
+       "zaterdag"
+      ],
+      "am_pm": [
+       "a.m.",
+       "p.m."
+      ],
+      "month_day": "%-d %b",
+      "day": "%a %-d %b %Y",
+      "month": "%B %Y",
+      "second": "%-d %b %Y, %H:%M:%S"
+     },
+     "format": "%a %A %b %B %Ob %OB %-I %p"
+    }
+   },
+   "left": -11470000000000000,
+   "right": 19530000000000000,
+   "width": 900,
+   "minor": [
+    [
+     -10023187123456788,
+     "wo woensdag jul juli jul juli 12 a.m."
+    ],
+    [
+     -7344787123456789,
+     "za zaterdag aug augustus aug augustus 12 a.m."
+    ],
+    [
+     -4666387123456789,
+     "di dinsdag sep september sep september 12 a.m."
+    ],
+    [
+     -2074387123456789,
+     "do donderdag okt oktober okt oktober 12 a.m."
+    ],
+    [
+     607612876543211,
+     "zo zondag nov november nov november 12 a.m."
+    ],
+    [
+     3199612876543211,
+     "di dinsdag dec december dec december 12 a.m."
+    ],
+    [
+     5878012876543211,
+     "vr vrijdag jan januari jan januari 12 a.m."
+    ],
+    [
+     8556412876543211,
+     "ma maandag feb februari feb februari 12 a.m."
+    ],
+    [
+     10975612876543212,
+     "ma maandag mrt maart mrt maart 12 a.m."
+    ],
+    [
+     13650412876543212,
+     "do donderdag apr april apr april 12 a.m."
+    ],
+    [
+     16242412876543212,
+     "za zaterdag mei mei mei mei 12 a.m."
+    ],
+    [
+     18920812876543212,
+     "di dinsdag jun juni jun juni 12 a.m."
+    ]
+   ],
+   "context": [
+    [
+     5878012876543211,
+     "2027"
+    ]
+   ],
+   "pinned": "2026",
+   "grid": [
+    -10023187123456788,
+    -7344787123456789,
+    -4666387123456789,
+    -2074387123456789,
+    607612876543211,
+    3199612876543211,
+    5878012876543211,
+    8556412876543211,
+    10975612876543212,
+    13650412876543212,
+    16242412876543212,
+    18920812876543212
+   ],
+   "full": [
+    "2026-06-14 06:06:27.123 456 789 Europe/Amsterdam",
+    "2026-12-10 14:39:47.123 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "360 d",
+    "51 d"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "de",
+      "months": [
+       "Jan.",
+       "Feb.",
+       "März",
+       "Apr.",
+       "Mai",
+       "Juni",
+       "Juli",
+       "Aug.",
+       "Sept.",
+       "Okt.",
+       "Nov.",
+       "Dez."
+      ],
+      "months_long": [
+       "Januar",
+       "Februar",
+       "März",
+       "April",
+       "Mai",
+       "Juni",
+       "Juli",
+       "August",
+       "September",
+       "Oktober",
+       "November",
+       "Dezember"
+      ],
+      "months_standalone": [
+       "Jan",
+       "Feb",
+       "Mär",
+       "Apr",
+       "Mai",
+       "Jun",
+       "Jul",
+       "Aug",
+       "Sep",
+       "Okt",
+       "Nov",
+       "Dez"
+      ],
+      "months_standalone_long": [
+       "Januar",
+       "Februar",
+       "März",
+       "April",
+       "Mai",
+       "Juni",
+       "Juli",
+       "August",
+       "September",
+       "Oktober",
+       "November",
+       "Dezember"
+      ],
+      "weekdays": [
+       "So.",
+       "Mo.",
+       "Di.",
+       "Mi.",
+       "Do.",
+       "Fr.",
+       "Sa."
+      ],
+      "weekdays_long": [
+       "Sonntag",
+       "Montag",
+       "Dienstag",
+       "Mittwoch",
+       "Donnerstag",
+       "Freitag",
+       "Samstag"
+      ],
+      "am_pm": [
+       "AM",
+       "PM"
+      ],
+      "month_day": "%-d. %b",
+      "day": "%a, %-d. %b %Y",
+      "month": "%B %Y",
+      "second": "%-d. %b %Y, %H:%M:%S"
+     }
+    }
+   },
+   "left": -333000000,
+   "right": 567000000,
+   "width": 900,
+   "minor": [
+    [
+     -323456789,
+     ".800"
+    ],
+    [
+     -223456789,
+     ".900"
+    ],
+    [
+     -123456789,
+     ".000"
+    ],
+    [
+     -23456789,
+     ".100"
+    ],
+    [
+     76543211,
+     ".200"
+    ],
+    [
+     176543211,
+     ".300"
+    ],
+    [
+     276543211,
+     ".400"
+    ],
+    [
+     376543211,
+     ".500"
+    ],
+    [
+     476543211,
+     ".600"
+    ]
+   ],
+   "context": [
+    [
+     -123456789,
+     "25. Okt. 2026, 00:13:07"
+    ]
+   ],
+   "pinned": "25. Okt. 2026, 00:13:06",
+   "grid": [
+    -323456789,
+    -223456789,
+    -123456789,
+    -23456789,
+    76543211,
+    176543211,
+    276543211,
+    376543211,
+    476543211
+   ],
+   "full": [
+    "2026-10-25 00:13:06.790 456 789 Europe/Amsterdam",
+    "2026-10-25 00:13:07.240 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "900 ms",
+    "130 ms"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "de",
+      "months": [
+       "Jan.",
+       "Feb.",
+       "März",
+       "Apr.",
+       "Mai",
+       "Juni",
+       "Juli",
+       "Aug.",
+       "Sept.",
+       "Okt.",
+       "Nov.",
+       "Dez."
+      ],
+      "months_long": [
+       "Januar",
+       "Februar",
+       "März",
+       "April",
+       "Mai",
+       "Juni",
+       "Juli",
+       "August",
+       "September",
+       "Oktober",
+       "November",
+       "Dezember"
+      ],
+      "months_standalone": [
+       "Jan",
+       "Feb",
+       "Mär",
+       "Apr",
+       "Mai",
+       "Jun",
+       "Jul",
+       "Aug",
+       "Sep",
+       "Okt",
+       "Nov",
+       "Dez"
+      ],
+      "months_standalone_long": [
+       "Januar",
+       "Februar",
+       "März",
+       "April",
+       "Mai",
+       "Juni",
+       "Juli",
+       "August",
+       "September",
+       "Oktober",
+       "November",
+       "Dezember"
+      ],
+      "weekdays": [
+       "So.",
+       "Mo.",
+       "Di.",
+       "Mi.",
+       "Do.",
+       "Fr.",
+       "Sa."
+      ],
+      "weekdays_long": [
+       "Sonntag",
+       "Montag",
+       "Dienstag",
+       "Mittwoch",
+       "Donnerstag",
+       "Freitag",
+       "Samstag"
+      ],
+      "am_pm": [
+       "AM",
+       "PM"
+      ],
+      "month_day": "%-d. %b",
+      "day": "%a, %-d. %b %Y",
+      "month": "%B %Y",
+      "second": "%-d. %b %Y, %H:%M:%S"
+     },
+     "format": "%a %A %b %B %Ob %OB %-I %p"
+    }
+   },
+   "left": -333000000,
+   "right": 567000000,
+   "width": 900,
+   "minor": [
+    [
+     -323456789,
+     ".800"
+    ],
+    [
+     -223456789,
+     ".900"
+    ],
+    [
+     -123456789,
+     ".000"
+    ],
+    [
+     -23456789,
+     ".100"
+    ],
+    [
+     76543211,
+     ".200"
+    ],
+    [
+     176543211,
+     ".300"
+    ],
+    [
+     276543211,
+     ".400"
+    ],
+    [
+     376543211,
+     ".500"
+    ],
+    [
+     476543211,
+     ".600"
+    ]
+   ],
+   "context": [
+    [
+     -123456789,
+     "25. Okt. 2026, 00:13:07"
+    ]
+   ],
+   "pinned": "25. Okt. 2026, 00:13:06",
+   "grid": [
+    -323456789,
+    -223456789,
+    -123456789,
+    -23456789,
+    76543211,
+    176543211,
+    276543211,
+    376543211,
+    476543211
+   ],
+   "full": [
+    "2026-10-25 00:13:06.790 456 789 Europe/Amsterdam",
+    "2026-10-25 00:13:07.240 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "900 ms",
+    "130 ms"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "de",
+      "months": [
+       "Jan.",
+       "Feb.",
+       "März",
+       "Apr.",
+       "Mai",
+       "Juni",
+       "Juli",
+       "Aug.",
+       "Sept.",
+       "Okt.",
+       "Nov.",
+       "Dez."
+      ],
+      "months_long": [
+       "Januar",
+       "Februar",
+       "März",
+       "April",
+       "Mai",
+       "Juni",
+       "Juli",
+       "August",
+       "September",
+       "Oktober",
+       "November",
+       "Dezember"
+      ],
+      "months_standalone": [
+       "Jan",
+       "Feb",
+       "Mär",
+       "Apr",
+       "Mai",
+       "Jun",
+       "Jul",
+       "Aug",
+       "Sep",
+       "Okt",
+       "Nov",
+       "Dez"
+      ],
+      "months_standalone_long": [
+       "Januar",
+       "Februar",
+       "März",
+       "April",
+       "Mai",
+       "Juni",
+       "Juli",
+       "August",
+       "September",
+       "Oktober",
+       "November",
+       "Dezember"
+      ],
+      "weekdays": [
+       "So.",
+       "Mo.",
+       "Di.",
+       "Mi.",
+       "Do.",
+       "Fr.",
+       "Sa."
+      ],
+      "weekdays_long": [
+       "Sonntag",
+       "Montag",
+       "Dienstag",
+       "Mittwoch",
+       "Donnerstag",
+       "Freitag",
+       "Samstag"
+      ],
+      "am_pm": [
+       "AM",
+       "PM"
+      ],
+      "month_day": "%-d. %b",
+      "day": "%a, %-d. %b %Y",
+      "month": "%B %Y",
+      "second": "%-d. %b %Y, %H:%M:%S"
+     }
+    }
+   },
+   "left": -14800000000,
+   "right": 25200000000,
+   "width": 900,
+   "minor": [
+    [
+     -12123456789,
+     "00:12:55"
+    ],
+    [
+     -7123456789,
+     "00:13:00"
+    ],
+    [
+     -2123456789,
+     "00:13:05"
+    ],
+    [
+     2876543211,
+     "00:13:10"
+    ],
+    [
+     7876543211,
+     "00:13:15"
+    ],
+    [
+     12876543211,
+     "00:13:20"
+    ],
+    [
+     17876543211,
+     "00:13:25"
+    ],
+    [
+     22876543211,
+     "00:13:30"
+    ]
+   ],
+   "context": [],
+   "pinned": "So., 25. Okt. 2026",
+   "grid": [
+    -12123456789,
+    -7123456789,
+    -2123456789,
+    2876543211,
+    7876543211,
+    12876543211,
+    17876543211,
+    22876543211
+   ],
+   "full": [
+    "2026-10-25 00:12:52.323 456 789 Europe/Amsterdam",
+    "2026-10-25 00:13:12.323 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "40 s",
+    "5.7 s"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "de",
+      "months": [
+       "Jan.",
+       "Feb.",
+       "März",
+       "Apr.",
+       "Mai",
+       "Juni",
+       "Juli",
+       "Aug.",
+       "Sept.",
+       "Okt.",
+       "Nov.",
+       "Dez."
+      ],
+      "months_long": [
+       "Januar",
+       "Februar",
+       "März",
+       "April",
+       "Mai",
+       "Juni",
+       "Juli",
+       "August",
+       "September",
+       "Oktober",
+       "November",
+       "Dezember"
+      ],
+      "months_standalone": [
+       "Jan",
+       "Feb",
+       "Mär",
+       "Apr",
+       "Mai",
+       "Jun",
+       "Jul",
+       "Aug",
+       "Sep",
+       "Okt",
+       "Nov",
+       "Dez"
+      ],
+      "months_standalone_long": [
+       "Januar",
+       "Februar",
+       "März",
+       "April",
+       "Mai",
+       "Juni",
+       "Juli",
+       "August",
+       "September",
+       "Oktober",
+       "November",
+       "Dezember"
+      ],
+      "weekdays": [
+       "So.",
+       "Mo.",
+       "Di.",
+       "Mi.",
+       "Do.",
+       "Fr.",
+       "Sa."
+      ],
+      "weekdays_long": [
+       "Sonntag",
+       "Montag",
+       "Dienstag",
+       "Mittwoch",
+       "Donnerstag",
+       "Freitag",
+       "Samstag"
+      ],
+      "am_pm": [
+       "AM",
+       "PM"
+      ],
+      "month_day": "%-d. %b",
+      "day": "%a, %-d. %b %Y",
+      "month": "%B %Y",
+      "second": "%-d. %b %Y, %H:%M:%S"
+     },
+     "format": "%a %A %b %B %Ob %OB %-I %p"
+    }
+   },
+   "left": -14800000000,
+   "right": 25200000000,
+   "width": 900,
+   "minor": [
+    [
+     -12123456789,
+     "So. Sonntag Okt. Oktober Okt Oktober 12 AM"
+    ],
+    [
+     -7123456789,
+     "So. Sonntag Okt. Oktober Okt Oktober 12 AM"
+    ],
+    [
+     -2123456789,
+     "So. Sonntag Okt. Oktober Okt Oktober 12 AM"
+    ],
+    [
+     2876543211,
+     "So. Sonntag Okt. Oktober Okt Oktober 12 AM"
+    ],
+    [
+     7876543211,
+     "So. Sonntag Okt. Oktober Okt Oktober 12 AM"
+    ],
+    [
+     12876543211,
+     "So. Sonntag Okt. Oktober Okt Oktober 12 AM"
+    ],
+    [
+     17876543211,
+     "So. Sonntag Okt. Oktober Okt Oktober 12 AM"
+    ],
+    [
+     22876543211,
+     "So. Sonntag Okt. Oktober Okt Oktober 12 AM"
+    ]
+   ],
+   "context": [],
+   "pinned": "So., 25. Okt. 2026",
+   "grid": [
+    -12123456789,
+    -7123456789,
+    -2123456789,
+    2876543211,
+    7876543211,
+    12876543211,
+    17876543211,
+    22876543211
+   ],
+   "full": [
+    "2026-10-25 00:12:52.323 456 789 Europe/Amsterdam",
+    "2026-10-25 00:13:12.323 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "40 s",
+    "5.7 s"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "de",
+      "months": [
+       "Jan.",
+       "Feb.",
+       "März",
+       "Apr.",
+       "Mai",
+       "Juni",
+       "Juli",
+       "Aug.",
+       "Sept.",
+       "Okt.",
+       "Nov.",
+       "Dez."
+      ],
+      "months_long": [
+       "Januar",
+       "Februar",
+       "März",
+       "April",
+       "Mai",
+       "Juni",
+       "Juli",
+       "August",
+       "September",
+       "Oktober",
+       "November",
+       "Dezember"
+      ],
+      "months_standalone": [
+       "Jan",
+       "Feb",
+       "Mär",
+       "Apr",
+       "Mai",
+       "Jun",
+       "Jul",
+       "Aug",
+       "Sep",
+       "Okt",
+       "Nov",
+       "Dez"
+      ],
+      "months_standalone_long": [
+       "Januar",
+       "Februar",
+       "März",
+       "April",
+       "Mai",
+       "Juni",
+       "Juli",
+       "August",
+       "September",
+       "Oktober",
+       "November",
+       "Dezember"
+      ],
+      "weekdays": [
+       "So.",
+       "Mo.",
+       "Di.",
+       "Mi.",
+       "Do.",
+       "Fr.",
+       "Sa."
+      ],
+      "weekdays_long": [
+       "Sonntag",
+       "Montag",
+       "Dienstag",
+       "Mittwoch",
+       "Donnerstag",
+       "Freitag",
+       "Samstag"
+      ],
+      "am_pm": [
+       "AM",
+       "PM"
+      ],
+      "month_day": "%-d. %b",
+      "day": "%a, %-d. %b %Y",
+      "month": "%B %Y",
+      "second": "%-d. %b %Y, %H:%M:%S"
+     }
+    }
+   },
+   "left": -1221000000000,
+   "right": 2079000000000,
+   "width": 900,
+   "minor": [
+    [
+     -1087123456789,
+     "23:55"
+    ],
+    [
+     -787123456789,
+     "00:00"
+    ],
+    [
+     -487123456789,
+     "00:05"
+    ],
+    [
+     -187123456789,
+     "00:10"
+    ],
+    [
+     112876543211,
+     "00:15"
+    ],
+    [
+     412876543211,
+     "00:20"
+    ],
+    [
+     712876543211,
+     "00:25"
+    ],
+    [
+     1012876543211,
+     "00:30"
+    ],
+    [
+     1312876543211,
+     "00:35"
+    ],
+    [
+     1612876543211,
+     "00:40"
+    ],
+    [
+     1912876543211,
+     "00:45"
+    ]
+   ],
+   "context": [
+    [
+     -787123456789,
+     "So., 25. Okt. 2026"
+    ]
+   ],
+   "pinned": "Sa., 24. Okt. 2026",
+   "grid": [
+    -1087123456789,
+    -787123456789,
+    -487123456789,
+    -187123456789,
+    112876543211,
+    412876543211,
+    712876543211,
+    1012876543211,
+    1312876543211,
+    1612876543211,
+    1912876543211
+   ],
+   "full": [
+    "2026-10-24 23:52:46.123 456 789 Europe/Amsterdam",
+    "2026-10-25 00:20:16.123 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "55 min",
+    "7.9 min"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "de",
+      "months": [
+       "Jan.",
+       "Feb.",
+       "März",
+       "Apr.",
+       "Mai",
+       "Juni",
+       "Juli",
+       "Aug.",
+       "Sept.",
+       "Okt.",
+       "Nov.",
+       "Dez."
+      ],
+      "months_long": [
+       "Januar",
+       "Februar",
+       "März",
+       "April",
+       "Mai",
+       "Juni",
+       "Juli",
+       "August",
+       "September",
+       "Oktober",
+       "November",
+       "Dezember"
+      ],
+      "months_standalone": [
+       "Jan",
+       "Feb",
+       "Mär",
+       "Apr",
+       "Mai",
+       "Jun",
+       "Jul",
+       "Aug",
+       "Sep",
+       "Okt",
+       "Nov",
+       "Dez"
+      ],
+      "months_standalone_long": [
+       "Januar",
+       "Februar",
+       "März",
+       "April",
+       "Mai",
+       "Juni",
+       "Juli",
+       "August",
+       "September",
+       "Oktober",
+       "November",
+       "Dezember"
+      ],
+      "weekdays": [
+       "So.",
+       "Mo.",
+       "Di.",
+       "Mi.",
+       "Do.",
+       "Fr.",
+       "Sa."
+      ],
+      "weekdays_long": [
+       "Sonntag",
+       "Montag",
+       "Dienstag",
+       "Mittwoch",
+       "Donnerstag",
+       "Freitag",
+       "Samstag"
+      ],
+      "am_pm": [
+       "AM",
+       "PM"
+      ],
+      "month_day": "%-d. %b",
+      "day": "%a, %-d. %b %Y",
+      "month": "%B %Y",
+      "second": "%-d. %b %Y, %H:%M:%S"
+     },
+     "format": "%a %A %b %B %Ob %OB %-I %p"
+    }
+   },
+   "left": -1221000000000,
+   "right": 2079000000000,
+   "width": 900,
+   "minor": [
+    [
+     -1087123456789,
+     "Sa. Samstag Okt. Oktober Okt Oktober 11 PM"
+    ],
+    [
+     -787123456789,
+     "So. Sonntag Okt. Oktober Okt Oktober 12 AM"
+    ],
+    [
+     -487123456789,
+     "So. Sonntag Okt. Oktober Okt Oktober 12 AM"
+    ],
+    [
+     -187123456789,
+     "So. Sonntag Okt. Oktober Okt Oktober 12 AM"
+    ],
+    [
+     112876543211,
+     "So. Sonntag Okt. Oktober Okt Oktober 12 AM"
+    ],
+    [
+     412876543211,
+     "So. Sonntag Okt. Oktober Okt Oktober 12 AM"
+    ],
+    [
+     712876543211,
+     "So. Sonntag Okt. Oktober Okt Oktober 12 AM"
+    ],
+    [
+     1012876543211,
+     "So. Sonntag Okt. Oktober Okt Oktober 12 AM"
+    ],
+    [
+     1312876543211,
+     "So. Sonntag Okt. Oktober Okt Oktober 12 AM"
+    ],
+    [
+     1612876543211,
+     "So. Sonntag Okt. Oktober Okt Oktober 12 AM"
+    ],
+    [
+     1912876543211,
+     "So. Sonntag Okt. Oktober Okt Oktober 12 AM"
+    ]
+   ],
+   "context": [
+    [
+     -787123456789,
+     "So., 25. Okt. 2026"
+    ]
+   ],
+   "pinned": "Sa., 24. Okt. 2026",
+   "grid": [
+    -1087123456789,
+    -787123456789,
+    -487123456789,
+    -187123456789,
+    112876543211,
+    412876543211,
+    712876543211,
+    1012876543211,
+    1312876543211,
+    1612876543211,
+    1912876543211
+   ],
+   "full": [
+    "2026-10-24 23:52:46.123 456 789 Europe/Amsterdam",
+    "2026-10-25 00:20:16.123 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "55 min",
+    "7.9 min"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "de",
+      "months": [
+       "Jan.",
+       "Feb.",
+       "März",
+       "Apr.",
+       "Mai",
+       "Juni",
+       "Juli",
+       "Aug.",
+       "Sept.",
+       "Okt.",
+       "Nov.",
+       "Dez."
+      ],
+      "months_long": [
+       "Januar",
+       "Februar",
+       "März",
+       "April",
+       "Mai",
+       "Juni",
+       "Juli",
+       "August",
+       "September",
+       "Oktober",
+       "November",
+       "Dezember"
+      ],
+      "months_standalone": [
+       "Jan",
+       "Feb",
+       "Mär",
+       "Apr",
+       "Mai",
+       "Jun",
+       "Jul",
+       "Aug",
+       "Sep",
+       "Okt",
+       "Nov",
+       "Dez"
+      ],
+      "months_standalone_long": [
+       "Januar",
+       "Februar",
+       "März",
+       "April",
+       "Mai",
+       "Juni",
+       "Juli",
+       "August",
+       "September",
+       "Oktober",
+       "November",
+       "Dezember"
+      ],
+      "weekdays": [
+       "So.",
+       "Mo.",
+       "Di.",
+       "Mi.",
+       "Do.",
+       "Fr.",
+       "Sa."
+      ],
+      "weekdays_long": [
+       "Sonntag",
+       "Montag",
+       "Dienstag",
+       "Mittwoch",
+       "Donnerstag",
+       "Freitag",
+       "Samstag"
+      ],
+      "am_pm": [
+       "AM",
+       "PM"
+      ],
+      "month_day": "%-d. %b",
+      "day": "%a, %-d. %b %Y",
+      "month": "%B %Y",
+      "second": "%-d. %b %Y, %H:%M:%S"
+     }
+    }
+   },
+   "left": -70300000000000,
+   "right": 119700000000000,
+   "width": 900,
+   "minor": [
+    [
+     -65587123456789,
+     "06:00"
+    ],
+    [
+     -43987123456789,
+     "12:00"
+    ],
+    [
+     -22387123456789,
+     "18:00"
+    ],
+    [
+     -787123456789,
+     "00:00"
+    ],
+    [
+     24412876543211,
+     "06:00"
+    ],
+    [
+     46012876543211,
+     "12:00"
+    ],
+    [
+     67612876543211,
+     "18:00"
+    ],
+    [
+     89212876543211,
+     "00:00"
+    ],
+    [
+     110812876543211,
+     "06:00"
+    ]
+   ],
+   "context": [
+    [
+     -787123456789,
+     "So., 25. Okt. 2026"
+    ],
+    [
+     89212876543211,
+     "Mo., 26. Okt. 2026"
+    ]
+   ],
+   "pinned": "Sa., 24. Okt. 2026",
+   "grid": [
+    -65587123456789,
+    -43987123456789,
+    -22387123456789,
+    -787123456789,
+    24412876543211,
+    46012876543211,
+    67612876543211,
+    89212876543211,
+    110812876543211
+   ],
+   "full": [
+    "2026-10-24 04:41:27.123 456 789 Europe/Amsterdam",
+    "2026-10-25 06:04:47.123 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "2.2 d",
+    "7.5 h"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "de",
+      "months": [
+       "Jan.",
+       "Feb.",
+       "März",
+       "Apr.",
+       "Mai",
+       "Juni",
+       "Juli",
+       "Aug.",
+       "Sept.",
+       "Okt.",
+       "Nov.",
+       "Dez."
+      ],
+      "months_long": [
+       "Januar",
+       "Februar",
+       "März",
+       "April",
+       "Mai",
+       "Juni",
+       "Juli",
+       "August",
+       "September",
+       "Oktober",
+       "November",
+       "Dezember"
+      ],
+      "months_standalone": [
+       "Jan",
+       "Feb",
+       "Mär",
+       "Apr",
+       "Mai",
+       "Jun",
+       "Jul",
+       "Aug",
+       "Sep",
+       "Okt",
+       "Nov",
+       "Dez"
+      ],
+      "months_standalone_long": [
+       "Januar",
+       "Februar",
+       "März",
+       "April",
+       "Mai",
+       "Juni",
+       "Juli",
+       "August",
+       "September",
+       "Oktober",
+       "November",
+       "Dezember"
+      ],
+      "weekdays": [
+       "So.",
+       "Mo.",
+       "Di.",
+       "Mi.",
+       "Do.",
+       "Fr.",
+       "Sa."
+      ],
+      "weekdays_long": [
+       "Sonntag",
+       "Montag",
+       "Dienstag",
+       "Mittwoch",
+       "Donnerstag",
+       "Freitag",
+       "Samstag"
+      ],
+      "am_pm": [
+       "AM",
+       "PM"
+      ],
+      "month_day": "%-d. %b",
+      "day": "%a, %-d. %b %Y",
+      "month": "%B %Y",
+      "second": "%-d. %b %Y, %H:%M:%S"
+     },
+     "format": "%a %A %b %B %Ob %OB %-I %p"
+    }
+   },
+   "left": -70300000000000,
+   "right": 119700000000000,
+   "width": 900,
+   "minor": [
+    [
+     -65587123456789,
+     "Sa. Samstag Okt. Oktober Okt Oktober 6 AM"
+    ],
+    [
+     -43987123456789,
+     "Sa. Samstag Okt. Oktober Okt Oktober 12 PM"
+    ],
+    [
+     -22387123456789,
+     "Sa. Samstag Okt. Oktober Okt Oktober 6 PM"
+    ],
+    [
+     -787123456789,
+     "So. Sonntag Okt. Oktober Okt Oktober 12 AM"
+    ],
+    [
+     24412876543211,
+     "So. Sonntag Okt. Oktober Okt Oktober 6 AM"
+    ],
+    [
+     46012876543211,
+     "So. Sonntag Okt. Oktober Okt Oktober 12 PM"
+    ],
+    [
+     67612876543211,
+     "So. Sonntag Okt. Oktober Okt Oktober 6 PM"
+    ],
+    [
+     89212876543211,
+     "Mo. Montag Okt. Oktober Okt Oktober 12 AM"
+    ],
+    [
+     110812876543211,
+     "Mo. Montag Okt. Oktober Okt Oktober 6 AM"
+    ]
+   ],
+   "context": [
+    [
+     -787123456789,
+     "So., 25. Okt. 2026"
+    ],
+    [
+     89212876543211,
+     "Mo., 26. Okt. 2026"
+    ]
+   ],
+   "pinned": "Sa., 24. Okt. 2026",
+   "grid": [
+    -65587123456789,
+    -43987123456789,
+    -22387123456789,
+    -787123456789,
+    24412876543211,
+    46012876543211,
+    67612876543211,
+    89212876543211,
+    110812876543211
+   ],
+   "full": [
+    "2026-10-24 04:41:27.123 456 789 Europe/Amsterdam",
+    "2026-10-25 06:04:47.123 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "2.2 d",
+    "7.5 h"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "de",
+      "months": [
+       "Jan.",
+       "Feb.",
+       "März",
+       "Apr.",
+       "Mai",
+       "Juni",
+       "Juli",
+       "Aug.",
+       "Sept.",
+       "Okt.",
+       "Nov.",
+       "Dez."
+      ],
+      "months_long": [
+       "Januar",
+       "Februar",
+       "März",
+       "April",
+       "Mai",
+       "Juni",
+       "Juli",
+       "August",
+       "September",
+       "Oktober",
+       "November",
+       "Dezember"
+      ],
+      "months_standalone": [
+       "Jan",
+       "Feb",
+       "Mär",
+       "Apr",
+       "Mai",
+       "Jun",
+       "Jul",
+       "Aug",
+       "Sep",
+       "Okt",
+       "Nov",
+       "Dez"
+      ],
+      "months_standalone_long": [
+       "Januar",
+       "Februar",
+       "März",
+       "April",
+       "Mai",
+       "Juni",
+       "Juli",
+       "August",
+       "September",
+       "Oktober",
+       "November",
+       "Dezember"
+      ],
+      "weekdays": [
+       "So.",
+       "Mo.",
+       "Di.",
+       "Mi.",
+       "Do.",
+       "Fr.",
+       "Sa."
+      ],
+      "weekdays_long": [
+       "Sonntag",
+       "Montag",
+       "Dienstag",
+       "Mittwoch",
+       "Donnerstag",
+       "Freitag",
+       "Samstag"
+      ],
+      "am_pm": [
+       "AM",
+       "PM"
+      ],
+      "month_day": "%-d. %b",
+      "day": "%a, %-d. %b %Y",
+      "month": "%B %Y",
+      "second": "%-d. %b %Y, %H:%M:%S"
+     }
+    }
+   },
+   "left": -555000000000000,
+   "right": 945000000000000,
+   "width": 900,
+   "minor": [
+    [
+     -432787123456789,
+     "20"
+    ],
+    [
+     -259987123456789,
+     "22"
+    ],
+    [
+     -87187123456789,
+     "24"
+    ],
+    [
+     89212876543211,
+     "26"
+    ],
+    [
+     262012876543211,
+     "28"
+    ],
+    [
+     434812876543211,
+     "30"
+    ],
+    [
+     607612876543211,
+     "1"
+    ],
+    [
+     780412876543211,
+     "3"
+    ]
+   ],
+   "context": [
+    [
+     607612876543211,
+     "November 2026"
+    ]
+   ],
+   "pinned": "Oktober 2026",
+   "grid": [
+    -432787123456789,
+    -259987123456789,
+    -87187123456789,
+    89212876543211,
+    262012876543211,
+    434812876543211,
+    607612876543211,
+    780412876543211
+   ],
+   "full": [
+    "2026-10-18 14:03:07.123 456 789 Europe/Amsterdam",
+    "2026-10-27 05:23:07.123 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "17 d",
+    "2.5 d"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "de",
+      "months": [
+       "Jan.",
+       "Feb.",
+       "März",
+       "Apr.",
+       "Mai",
+       "Juni",
+       "Juli",
+       "Aug.",
+       "Sept.",
+       "Okt.",
+       "Nov.",
+       "Dez."
+      ],
+      "months_long": [
+       "Januar",
+       "Februar",
+       "März",
+       "April",
+       "Mai",
+       "Juni",
+       "Juli",
+       "August",
+       "September",
+       "Oktober",
+       "November",
+       "Dezember"
+      ],
+      "months_standalone": [
+       "Jan",
+       "Feb",
+       "Mär",
+       "Apr",
+       "Mai",
+       "Jun",
+       "Jul",
+       "Aug",
+       "Sep",
+       "Okt",
+       "Nov",
+       "Dez"
+      ],
+      "months_standalone_long": [
+       "Januar",
+       "Februar",
+       "März",
+       "April",
+       "Mai",
+       "Juni",
+       "Juli",
+       "August",
+       "September",
+       "Oktober",
+       "November",
+       "Dezember"
+      ],
+      "weekdays": [
+       "So.",
+       "Mo.",
+       "Di.",
+       "Mi.",
+       "Do.",
+       "Fr.",
+       "Sa."
+      ],
+      "weekdays_long": [
+       "Sonntag",
+       "Montag",
+       "Dienstag",
+       "Mittwoch",
+       "Donnerstag",
+       "Freitag",
+       "Samstag"
+      ],
+      "am_pm": [
+       "AM",
+       "PM"
+      ],
+      "month_day": "%-d. %b",
+      "day": "%a, %-d. %b %Y",
+      "month": "%B %Y",
+      "second": "%-d. %b %Y, %H:%M:%S"
+     },
+     "format": "%a %A %b %B %Ob %OB %-I %p"
+    }
+   },
+   "left": -555000000000000,
+   "right": 945000000000000,
+   "width": 900,
+   "minor": [
+    [
+     -432787123456789,
+     "Di. Dienstag Okt. Oktober Okt Oktober 12 AM"
+    ],
+    [
+     -259987123456789,
+     "Do. Donnerstag Okt. Oktober Okt Oktober 12 AM"
+    ],
+    [
+     -87187123456789,
+     "Sa. Samstag Okt. Oktober Okt Oktober 12 AM"
+    ],
+    [
+     89212876543211,
+     "Mo. Montag Okt. Oktober Okt Oktober 12 AM"
+    ],
+    [
+     262012876543211,
+     "Mi. Mittwoch Okt. Oktober Okt Oktober 12 AM"
+    ],
+    [
+     434812876543211,
+     "Fr. Freitag Okt. Oktober Okt Oktober 12 AM"
+    ],
+    [
+     607612876543211,
+     "So. Sonntag Nov. November Nov November 12 AM"
+    ],
+    [
+     780412876543211,
+     "Di. Dienstag Nov. November Nov November 12 AM"
+    ]
+   ],
+   "context": [
+    [
+     607612876543211,
+     "November 2026"
+    ]
+   ],
+   "pinned": "Oktober 2026",
+   "grid": [
+    -432787123456789,
+    -259987123456789,
+    -87187123456789,
+    89212876543211,
+    262012876543211,
+    434812876543211,
+    607612876543211,
+    780412876543211
+   ],
+   "full": [
+    "2026-10-18 14:03:07.123 456 789 Europe/Amsterdam",
+    "2026-10-27 05:23:07.123 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "17 d",
+    "2.5 d"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "de",
+      "months": [
+       "Jan.",
+       "Feb.",
+       "März",
+       "Apr.",
+       "Mai",
+       "Juni",
+       "Juli",
+       "Aug.",
+       "Sept.",
+       "Okt.",
+       "Nov.",
+       "Dez."
+      ],
+      "months_long": [
+       "Januar",
+       "Februar",
+       "März",
+       "April",
+       "Mai",
+       "Juni",
+       "Juli",
+       "August",
+       "September",
+       "Oktober",
+       "November",
+       "Dezember"
+      ],
+      "months_standalone": [
+       "Jan",
+       "Feb",
+       "Mär",
+       "Apr",
+       "Mai",
+       "Jun",
+       "Jul",
+       "Aug",
+       "Sep",
+       "Okt",
+       "Nov",
+       "Dez"
+      ],
+      "months_standalone_long": [
+       "Januar",
+       "Februar",
+       "März",
+       "April",
+       "Mai",
+       "Juni",
+       "Juli",
+       "August",
+       "September",
+       "Oktober",
+       "November",
+       "Dezember"
+      ],
+      "weekdays": [
+       "So.",
+       "Mo.",
+       "Di.",
+       "Mi.",
+       "Do.",
+       "Fr.",
+       "Sa."
+      ],
+      "weekdays_long": [
+       "Sonntag",
+       "Montag",
+       "Dienstag",
+       "Mittwoch",
+       "Donnerstag",
+       "Freitag",
+       "Samstag"
+      ],
+      "am_pm": [
+       "AM",
+       "PM"
+      ],
+      "month_day": "%-d. %b",
+      "day": "%a, %-d. %b %Y",
+      "month": "%B %Y",
+      "second": "%-d. %b %Y, %H:%M:%S"
+     }
+    }
+   },
+   "left": -3330000000000000,
+   "right": 5670000000000000,
+   "width": 900,
+   "minor": [
+    [
+     -2938387123456789,
+     "21. Sept."
+    ],
+    [
+     -2333587123456789,
+     "28. Sept."
+    ],
+    [
+     -1728787123456789,
+     "5. Okt."
+    ],
+    [
+     -1123987123456789,
+     "12. Okt."
+    ],
+    [
+     -519187123456789,
+     "19. Okt."
+    ],
+    [
+     89212876543211,
+     "26. Okt."
+    ],
+    [
+     694012876543211,
+     "2. Nov."
+    ],
+    [
+     1298812876543211,
+     "9. Nov."
+    ],
+    [
+     1903612876543211,
+     "16. Nov."
+    ],
+    [
+     2508412876543211,
+     "23. Nov."
+    ],
+    [
+     3113212876543211,
+     "30. Nov."
+    ],
+    [
+     3718012876543211,
+     "7. Dez."
+    ],
+    [
+     4322812876543211,
+     "14. Dez."
+    ],
+    [
+     4927612876543211,
+     "21. Dez."
+    ],
+    [
+     5532412876543211,
+     "28. Dez."
+    ]
+   ],
+   "context": [
+    [
+     -2074387123456789,
+     "Oktober 2026"
+    ],
+    [
+     607612876543211,
+     "November 2026"
+    ],
+    [
+     3199612876543211,
+     "Dezember 2026"
+    ]
+   ],
+   "pinned": "September 2026",
+   "grid": [
+    -2938387123456789,
+    -2333587123456789,
+    -1728787123456789,
+    -1123987123456789,
+    -519187123456789,
+    89212876543211,
+    694012876543211,
+    1298812876543211,
+    1903612876543211,
+    2508412876543211,
+    3113212876543211,
+    3718012876543211,
+    4322812876543211,
+    4927612876543211,
+    5532412876543211
+   ],
+   "full": [
+    "2026-09-16 11:13:07.123 456 789 Europe/Amsterdam",
+    "2026-11-07 12:13:07.123 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "100 d",
+    "15 d"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "de",
+      "months": [
+       "Jan.",
+       "Feb.",
+       "März",
+       "Apr.",
+       "Mai",
+       "Juni",
+       "Juli",
+       "Aug.",
+       "Sept.",
+       "Okt.",
+       "Nov.",
+       "Dez."
+      ],
+      "months_long": [
+       "Januar",
+       "Februar",
+       "März",
+       "April",
+       "Mai",
+       "Juni",
+       "Juli",
+       "August",
+       "September",
+       "Oktober",
+       "November",
+       "Dezember"
+      ],
+      "months_standalone": [
+       "Jan",
+       "Feb",
+       "Mär",
+       "Apr",
+       "Mai",
+       "Jun",
+       "Jul",
+       "Aug",
+       "Sep",
+       "Okt",
+       "Nov",
+       "Dez"
+      ],
+      "months_standalone_long": [
+       "Januar",
+       "Februar",
+       "März",
+       "April",
+       "Mai",
+       "Juni",
+       "Juli",
+       "August",
+       "September",
+       "Oktober",
+       "November",
+       "Dezember"
+      ],
+      "weekdays": [
+       "So.",
+       "Mo.",
+       "Di.",
+       "Mi.",
+       "Do.",
+       "Fr.",
+       "Sa."
+      ],
+      "weekdays_long": [
+       "Sonntag",
+       "Montag",
+       "Dienstag",
+       "Mittwoch",
+       "Donnerstag",
+       "Freitag",
+       "Samstag"
+      ],
+      "am_pm": [
+       "AM",
+       "PM"
+      ],
+      "month_day": "%-d. %b",
+      "day": "%a, %-d. %b %Y",
+      "month": "%B %Y",
+      "second": "%-d. %b %Y, %H:%M:%S"
+     },
+     "format": "%a %A %b %B %Ob %OB %-I %p"
+    }
+   },
+   "left": -3330000000000000,
+   "right": 5670000000000000,
+   "width": 900,
+   "minor": [
+    [
+     -2938387123456789,
+     "Mo. Montag Sept. September Sep September 12 AM"
+    ],
+    [
+     -2333587123456789,
+     "Mo. Montag Sept. September Sep September 12 AM"
+    ],
+    [
+     -1728787123456789,
+     "Mo. Montag Okt. Oktober Okt Oktober 12 AM"
+    ],
+    [
+     -1123987123456789,
+     "Mo. Montag Okt. Oktober Okt Oktober 12 AM"
+    ],
+    [
+     -519187123456789,
+     "Mo. Montag Okt. Oktober Okt Oktober 12 AM"
+    ],
+    [
+     89212876543211,
+     "Mo. Montag Okt. Oktober Okt Oktober 12 AM"
+    ],
+    [
+     694012876543211,
+     "Mo. Montag Nov. November Nov November 12 AM"
+    ],
+    [
+     1298812876543211,
+     "Mo. Montag Nov. November Nov November 12 AM"
+    ],
+    [
+     1903612876543211,
+     "Mo. Montag Nov. November Nov November 12 AM"
+    ],
+    [
+     2508412876543211,
+     "Mo. Montag Nov. November Nov November 12 AM"
+    ],
+    [
+     3113212876543211,
+     "Mo. Montag Nov. November Nov November 12 AM"
+    ],
+    [
+     3718012876543211,
+     "Mo. Montag Dez. Dezember Dez Dezember 12 AM"
+    ],
+    [
+     4322812876543211,
+     "Mo. Montag Dez. Dezember Dez Dezember 12 AM"
+    ],
+    [
+     4927612876543211,
+     "Mo. Montag Dez. Dezember Dez Dezember 12 AM"
+    ],
+    [
+     5532412876543211,
+     "Mo. Montag Dez. Dezember Dez Dezember 12 AM"
+    ]
+   ],
+   "context": [
+    [
+     -2074387123456789,
+     "Oktober 2026"
+    ],
+    [
+     607612876543211,
+     "November 2026"
+    ],
+    [
+     3199612876543211,
+     "Dezember 2026"
+    ]
+   ],
+   "pinned": "September 2026",
+   "grid": [
+    -2938387123456789,
+    -2333587123456789,
+    -1728787123456789,
+    -1123987123456789,
+    -519187123456789,
+    89212876543211,
+    694012876543211,
+    1298812876543211,
+    1903612876543211,
+    2508412876543211,
+    3113212876543211,
+    3718012876543211,
+    4322812876543211,
+    4927612876543211,
+    5532412876543211
+   ],
+   "full": [
+    "2026-09-16 11:13:07.123 456 789 Europe/Amsterdam",
+    "2026-11-07 12:13:07.123 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "100 d",
+    "15 d"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "de",
+      "months": [
+       "Jan.",
+       "Feb.",
+       "März",
+       "Apr.",
+       "Mai",
+       "Juni",
+       "Juli",
+       "Aug.",
+       "Sept.",
+       "Okt.",
+       "Nov.",
+       "Dez."
+      ],
+      "months_long": [
+       "Januar",
+       "Februar",
+       "März",
+       "April",
+       "Mai",
+       "Juni",
+       "Juli",
+       "August",
+       "September",
+       "Oktober",
+       "November",
+       "Dezember"
+      ],
+      "months_standalone": [
+       "Jan",
+       "Feb",
+       "Mär",
+       "Apr",
+       "Mai",
+       "Jun",
+       "Jul",
+       "Aug",
+       "Sep",
+       "Okt",
+       "Nov",
+       "Dez"
+      ],
+      "months_standalone_long": [
+       "Januar",
+       "Februar",
+       "März",
+       "April",
+       "Mai",
+       "Juni",
+       "Juli",
+       "August",
+       "September",
+       "Oktober",
+       "November",
+       "Dezember"
+      ],
+      "weekdays": [
+       "So.",
+       "Mo.",
+       "Di.",
+       "Mi.",
+       "Do.",
+       "Fr.",
+       "Sa."
+      ],
+      "weekdays_long": [
+       "Sonntag",
+       "Montag",
+       "Dienstag",
+       "Mittwoch",
+       "Donnerstag",
+       "Freitag",
+       "Samstag"
+      ],
+      "am_pm": [
+       "AM",
+       "PM"
+      ],
+      "month_day": "%-d. %b",
+      "day": "%a, %-d. %b %Y",
+      "month": "%B %Y",
+      "second": "%-d. %b %Y, %H:%M:%S"
+     }
+    }
+   },
+   "left": -11470000000000000,
+   "right": 19530000000000000,
+   "width": 900,
+   "minor": [
+    [
+     -10023187123456788,
+     "Jul"
+    ],
+    [
+     -7344787123456789,
+     "Aug"
+    ],
+    [
+     -4666387123456789,
+     "Sep"
+    ],
+    [
+     -2074387123456789,
+     "Okt"
+    ],
+    [
+     607612876543211,
+     "Nov"
+    ],
+    [
+     3199612876543211,
+     "Dez"
+    ],
+    [
+     5878012876543211,
+     "2027"
+    ],
+    [
+     8556412876543211,
+     "Feb"
+    ],
+    [
+     10975612876543212,
+     "Mär"
+    ],
+    [
+     13650412876543212,
+     "Apr"
+    ],
+    [
+     16242412876543212,
+     "Mai"
+    ],
+    [
+     18920812876543212,
+     "Jun"
+    ]
+   ],
+   "context": [
+    [
+     5878012876543211,
+     "2027"
+    ]
+   ],
+   "pinned": "2026",
+   "grid": [
+    -10023187123456788,
+    -7344787123456789,
+    -4666387123456789,
+    -2074387123456789,
+    607612876543211,
+    3199612876543211,
+    5878012876543211,
+    8556412876543211,
+    10975612876543212,
+    13650412876543212,
+    16242412876543212,
+    18920812876543212
+   ],
+   "full": [
+    "2026-06-14 06:06:27.123 456 789 Europe/Amsterdam",
+    "2026-12-10 14:39:47.123 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "360 d",
+    "51 d"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "de",
+      "months": [
+       "Jan.",
+       "Feb.",
+       "März",
+       "Apr.",
+       "Mai",
+       "Juni",
+       "Juli",
+       "Aug.",
+       "Sept.",
+       "Okt.",
+       "Nov.",
+       "Dez."
+      ],
+      "months_long": [
+       "Januar",
+       "Februar",
+       "März",
+       "April",
+       "Mai",
+       "Juni",
+       "Juli",
+       "August",
+       "September",
+       "Oktober",
+       "November",
+       "Dezember"
+      ],
+      "months_standalone": [
+       "Jan",
+       "Feb",
+       "Mär",
+       "Apr",
+       "Mai",
+       "Jun",
+       "Jul",
+       "Aug",
+       "Sep",
+       "Okt",
+       "Nov",
+       "Dez"
+      ],
+      "months_standalone_long": [
+       "Januar",
+       "Februar",
+       "März",
+       "April",
+       "Mai",
+       "Juni",
+       "Juli",
+       "August",
+       "September",
+       "Oktober",
+       "November",
+       "Dezember"
+      ],
+      "weekdays": [
+       "So.",
+       "Mo.",
+       "Di.",
+       "Mi.",
+       "Do.",
+       "Fr.",
+       "Sa."
+      ],
+      "weekdays_long": [
+       "Sonntag",
+       "Montag",
+       "Dienstag",
+       "Mittwoch",
+       "Donnerstag",
+       "Freitag",
+       "Samstag"
+      ],
+      "am_pm": [
+       "AM",
+       "PM"
+      ],
+      "month_day": "%-d. %b",
+      "day": "%a, %-d. %b %Y",
+      "month": "%B %Y",
+      "second": "%-d. %b %Y, %H:%M:%S"
+     },
+     "format": "%a %A %b %B %Ob %OB %-I %p"
+    }
+   },
+   "left": -11470000000000000,
+   "right": 19530000000000000,
+   "width": 900,
+   "minor": [
+    [
+     -10023187123456788,
+     "Mi. Mittwoch Juli Juli Jul Juli 12 AM"
+    ],
+    [
+     -7344787123456789,
+     "Sa. Samstag Aug. August Aug August 12 AM"
+    ],
+    [
+     -4666387123456789,
+     "Di. Dienstag Sept. September Sep September 12 AM"
+    ],
+    [
+     -2074387123456789,
+     "Do. Donnerstag Okt. Oktober Okt Oktober 12 AM"
+    ],
+    [
+     607612876543211,
+     "So. Sonntag Nov. November Nov November 12 AM"
+    ],
+    [
+     3199612876543211,
+     "Di. Dienstag Dez. Dezember Dez Dezember 12 AM"
+    ],
+    [
+     5878012876543211,
+     "Fr. Freitag Jan. Januar Jan Januar 12 AM"
+    ],
+    [
+     8556412876543211,
+     "Mo. Montag Feb. Februar Feb Februar 12 AM"
+    ],
+    [
+     10975612876543212,
+     "Mo. Montag März März Mär März 12 AM"
+    ],
+    [
+     13650412876543212,
+     "Do. Donnerstag Apr. April Apr April 12 AM"
+    ],
+    [
+     16242412876543212,
+     "Sa. Samstag Mai Mai Mai Mai 12 AM"
+    ],
+    [
+     18920812876543212,
+     "Di. Dienstag Juni Juni Jun Juni 12 AM"
+    ]
+   ],
+   "context": [
+    [
+     5878012876543211,
+     "2027"
+    ]
+   ],
+   "pinned": "2026",
+   "grid": [
+    -10023187123456788,
+    -7344787123456789,
+    -4666387123456789,
+    -2074387123456789,
+    607612876543211,
+    3199612876543211,
+    5878012876543211,
+    8556412876543211,
+    10975612876543212,
+    13650412876543212,
+    16242412876543212,
+    18920812876543212
+   ],
+   "full": [
+    "2026-06-14 06:06:27.123 456 789 Europe/Amsterdam",
+    "2026-12-10 14:39:47.123 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "360 d",
+    "51 d"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "ru",
+      "months": [
+       "янв.",
+       "февр.",
+       "мар.",
+       "апр.",
+       "мая",
+       "июн.",
+       "июл.",
+       "авг.",
+       "сент.",
+       "окт.",
+       "нояб.",
+       "дек."
+      ],
+      "months_long": [
+       "января",
+       "февраля",
+       "марта",
+       "апреля",
+       "мая",
+       "июня",
+       "июля",
+       "августа",
+       "сентября",
+       "октября",
+       "ноября",
+       "декабря"
+      ],
+      "months_standalone": [
+       "янв.",
+       "февр.",
+       "март",
+       "апр.",
+       "май",
+       "июнь",
+       "июль",
+       "авг.",
+       "сент.",
+       "окт.",
+       "нояб.",
+       "дек."
+      ],
+      "months_standalone_long": [
+       "январь",
+       "февраль",
+       "март",
+       "апрель",
+       "май",
+       "июнь",
+       "июль",
+       "август",
+       "сентябрь",
+       "октябрь",
+       "ноябрь",
+       "декабрь"
+      ],
+      "weekdays": [
+       "вс",
+       "пн",
+       "вт",
+       "ср",
+       "чт",
+       "пт",
+       "сб"
+      ],
+      "weekdays_long": [
+       "воскресенье",
+       "понедельник",
+       "вторник",
+       "среда",
+       "четверг",
+       "пятница",
+       "суббота"
+      ],
+      "am_pm": [
+       "AM",
+       "PM"
+      ],
+      "month_day": "%-d %b",
+      "day": "%a, %-d %b %Y г.",
+      "month": "%OB %Y г.",
+      "second": "%-d %b %Y г., %H:%M:%S"
+     }
+    }
+   },
+   "left": -333000000,
+   "right": 567000000,
+   "width": 900,
+   "minor": [
+    [
+     -323456789,
+     ".800"
+    ],
+    [
+     -223456789,
+     ".900"
+    ],
+    [
+     -123456789,
+     ".000"
+    ],
+    [
+     -23456789,
+     ".100"
+    ],
+    [
+     76543211,
+     ".200"
+    ],
+    [
+     176543211,
+     ".300"
+    ],
+    [
+     276543211,
+     ".400"
+    ],
+    [
+     376543211,
+     ".500"
+    ],
+    [
+     476543211,
+     ".600"
+    ]
+   ],
+   "context": [
+    [
+     -123456789,
+     "25 окт. 2026 г., 00:13:07"
+    ]
+   ],
+   "pinned": "25 окт. 2026 г., 00:13:06",
+   "grid": [
+    -323456789,
+    -223456789,
+    -123456789,
+    -23456789,
+    76543211,
+    176543211,
+    276543211,
+    376543211,
+    476543211
+   ],
+   "full": [
+    "2026-10-25 00:13:06.790 456 789 Europe/Amsterdam",
+    "2026-10-25 00:13:07.240 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "900 ms",
+    "130 ms"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "ru",
+      "months": [
+       "янв.",
+       "февр.",
+       "мар.",
+       "апр.",
+       "мая",
+       "июн.",
+       "июл.",
+       "авг.",
+       "сент.",
+       "окт.",
+       "нояб.",
+       "дек."
+      ],
+      "months_long": [
+       "января",
+       "февраля",
+       "марта",
+       "апреля",
+       "мая",
+       "июня",
+       "июля",
+       "августа",
+       "сентября",
+       "октября",
+       "ноября",
+       "декабря"
+      ],
+      "months_standalone": [
+       "янв.",
+       "февр.",
+       "март",
+       "апр.",
+       "май",
+       "июнь",
+       "июль",
+       "авг.",
+       "сент.",
+       "окт.",
+       "нояб.",
+       "дек."
+      ],
+      "months_standalone_long": [
+       "январь",
+       "февраль",
+       "март",
+       "апрель",
+       "май",
+       "июнь",
+       "июль",
+       "август",
+       "сентябрь",
+       "октябрь",
+       "ноябрь",
+       "декабрь"
+      ],
+      "weekdays": [
+       "вс",
+       "пн",
+       "вт",
+       "ср",
+       "чт",
+       "пт",
+       "сб"
+      ],
+      "weekdays_long": [
+       "воскресенье",
+       "понедельник",
+       "вторник",
+       "среда",
+       "четверг",
+       "пятница",
+       "суббота"
+      ],
+      "am_pm": [
+       "AM",
+       "PM"
+      ],
+      "month_day": "%-d %b",
+      "day": "%a, %-d %b %Y г.",
+      "month": "%OB %Y г.",
+      "second": "%-d %b %Y г., %H:%M:%S"
+     },
+     "format": "%a %A %b %B %Ob %OB %-I %p"
+    }
+   },
+   "left": -333000000,
+   "right": 567000000,
+   "width": 900,
+   "minor": [
+    [
+     -323456789,
+     ".800"
+    ],
+    [
+     -223456789,
+     ".900"
+    ],
+    [
+     -123456789,
+     ".000"
+    ],
+    [
+     -23456789,
+     ".100"
+    ],
+    [
+     76543211,
+     ".200"
+    ],
+    [
+     176543211,
+     ".300"
+    ],
+    [
+     276543211,
+     ".400"
+    ],
+    [
+     376543211,
+     ".500"
+    ],
+    [
+     476543211,
+     ".600"
+    ]
+   ],
+   "context": [
+    [
+     -123456789,
+     "25 окт. 2026 г., 00:13:07"
+    ]
+   ],
+   "pinned": "25 окт. 2026 г., 00:13:06",
+   "grid": [
+    -323456789,
+    -223456789,
+    -123456789,
+    -23456789,
+    76543211,
+    176543211,
+    276543211,
+    376543211,
+    476543211
+   ],
+   "full": [
+    "2026-10-25 00:13:06.790 456 789 Europe/Amsterdam",
+    "2026-10-25 00:13:07.240 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "900 ms",
+    "130 ms"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "ru",
+      "months": [
+       "янв.",
+       "февр.",
+       "мар.",
+       "апр.",
+       "мая",
+       "июн.",
+       "июл.",
+       "авг.",
+       "сент.",
+       "окт.",
+       "нояб.",
+       "дек."
+      ],
+      "months_long": [
+       "января",
+       "февраля",
+       "марта",
+       "апреля",
+       "мая",
+       "июня",
+       "июля",
+       "августа",
+       "сентября",
+       "октября",
+       "ноября",
+       "декабря"
+      ],
+      "months_standalone": [
+       "янв.",
+       "февр.",
+       "март",
+       "апр.",
+       "май",
+       "июнь",
+       "июль",
+       "авг.",
+       "сент.",
+       "окт.",
+       "нояб.",
+       "дек."
+      ],
+      "months_standalone_long": [
+       "январь",
+       "февраль",
+       "март",
+       "апрель",
+       "май",
+       "июнь",
+       "июль",
+       "август",
+       "сентябрь",
+       "октябрь",
+       "ноябрь",
+       "декабрь"
+      ],
+      "weekdays": [
+       "вс",
+       "пн",
+       "вт",
+       "ср",
+       "чт",
+       "пт",
+       "сб"
+      ],
+      "weekdays_long": [
+       "воскресенье",
+       "понедельник",
+       "вторник",
+       "среда",
+       "четверг",
+       "пятница",
+       "суббота"
+      ],
+      "am_pm": [
+       "AM",
+       "PM"
+      ],
+      "month_day": "%-d %b",
+      "day": "%a, %-d %b %Y г.",
+      "month": "%OB %Y г.",
+      "second": "%-d %b %Y г., %H:%M:%S"
+     }
+    }
+   },
+   "left": -14800000000,
+   "right": 25200000000,
+   "width": 900,
+   "minor": [
+    [
+     -12123456789,
+     "00:12:55"
+    ],
+    [
+     -7123456789,
+     "00:13:00"
+    ],
+    [
+     -2123456789,
+     "00:13:05"
+    ],
+    [
+     2876543211,
+     "00:13:10"
+    ],
+    [
+     7876543211,
+     "00:13:15"
+    ],
+    [
+     12876543211,
+     "00:13:20"
+    ],
+    [
+     17876543211,
+     "00:13:25"
+    ],
+    [
+     22876543211,
+     "00:13:30"
+    ]
+   ],
+   "context": [],
+   "pinned": "вс, 25 окт. 2026 г.",
+   "grid": [
+    -12123456789,
+    -7123456789,
+    -2123456789,
+    2876543211,
+    7876543211,
+    12876543211,
+    17876543211,
+    22876543211
+   ],
+   "full": [
+    "2026-10-25 00:12:52.323 456 789 Europe/Amsterdam",
+    "2026-10-25 00:13:12.323 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "40 s",
+    "5.7 s"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "ru",
+      "months": [
+       "янв.",
+       "февр.",
+       "мар.",
+       "апр.",
+       "мая",
+       "июн.",
+       "июл.",
+       "авг.",
+       "сент.",
+       "окт.",
+       "нояб.",
+       "дек."
+      ],
+      "months_long": [
+       "января",
+       "февраля",
+       "марта",
+       "апреля",
+       "мая",
+       "июня",
+       "июля",
+       "августа",
+       "сентября",
+       "октября",
+       "ноября",
+       "декабря"
+      ],
+      "months_standalone": [
+       "янв.",
+       "февр.",
+       "март",
+       "апр.",
+       "май",
+       "июнь",
+       "июль",
+       "авг.",
+       "сент.",
+       "окт.",
+       "нояб.",
+       "дек."
+      ],
+      "months_standalone_long": [
+       "январь",
+       "февраль",
+       "март",
+       "апрель",
+       "май",
+       "июнь",
+       "июль",
+       "август",
+       "сентябрь",
+       "октябрь",
+       "ноябрь",
+       "декабрь"
+      ],
+      "weekdays": [
+       "вс",
+       "пн",
+       "вт",
+       "ср",
+       "чт",
+       "пт",
+       "сб"
+      ],
+      "weekdays_long": [
+       "воскресенье",
+       "понедельник",
+       "вторник",
+       "среда",
+       "четверг",
+       "пятница",
+       "суббота"
+      ],
+      "am_pm": [
+       "AM",
+       "PM"
+      ],
+      "month_day": "%-d %b",
+      "day": "%a, %-d %b %Y г.",
+      "month": "%OB %Y г.",
+      "second": "%-d %b %Y г., %H:%M:%S"
+     },
+     "format": "%a %A %b %B %Ob %OB %-I %p"
+    }
+   },
+   "left": -14800000000,
+   "right": 25200000000,
+   "width": 900,
+   "minor": [
+    [
+     -12123456789,
+     "вс воскресенье окт. октября окт. октябрь 12 AM"
+    ],
+    [
+     -7123456789,
+     "вс воскресенье окт. октября окт. октябрь 12 AM"
+    ],
+    [
+     -2123456789,
+     "вс воскресенье окт. октября окт. октябрь 12 AM"
+    ],
+    [
+     2876543211,
+     "вс воскресенье окт. октября окт. октябрь 12 AM"
+    ],
+    [
+     7876543211,
+     "вс воскресенье окт. октября окт. октябрь 12 AM"
+    ],
+    [
+     12876543211,
+     "вс воскресенье окт. октября окт. октябрь 12 AM"
+    ],
+    [
+     17876543211,
+     "вс воскресенье окт. октября окт. октябрь 12 AM"
+    ],
+    [
+     22876543211,
+     "вс воскресенье окт. октября окт. октябрь 12 AM"
+    ]
+   ],
+   "context": [],
+   "pinned": "вс, 25 окт. 2026 г.",
+   "grid": [
+    -12123456789,
+    -7123456789,
+    -2123456789,
+    2876543211,
+    7876543211,
+    12876543211,
+    17876543211,
+    22876543211
+   ],
+   "full": [
+    "2026-10-25 00:12:52.323 456 789 Europe/Amsterdam",
+    "2026-10-25 00:13:12.323 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "40 s",
+    "5.7 s"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "ru",
+      "months": [
+       "янв.",
+       "февр.",
+       "мар.",
+       "апр.",
+       "мая",
+       "июн.",
+       "июл.",
+       "авг.",
+       "сент.",
+       "окт.",
+       "нояб.",
+       "дек."
+      ],
+      "months_long": [
+       "января",
+       "февраля",
+       "марта",
+       "апреля",
+       "мая",
+       "июня",
+       "июля",
+       "августа",
+       "сентября",
+       "октября",
+       "ноября",
+       "декабря"
+      ],
+      "months_standalone": [
+       "янв.",
+       "февр.",
+       "март",
+       "апр.",
+       "май",
+       "июнь",
+       "июль",
+       "авг.",
+       "сент.",
+       "окт.",
+       "нояб.",
+       "дек."
+      ],
+      "months_standalone_long": [
+       "январь",
+       "февраль",
+       "март",
+       "апрель",
+       "май",
+       "июнь",
+       "июль",
+       "август",
+       "сентябрь",
+       "октябрь",
+       "ноябрь",
+       "декабрь"
+      ],
+      "weekdays": [
+       "вс",
+       "пн",
+       "вт",
+       "ср",
+       "чт",
+       "пт",
+       "сб"
+      ],
+      "weekdays_long": [
+       "воскресенье",
+       "понедельник",
+       "вторник",
+       "среда",
+       "четверг",
+       "пятница",
+       "суббота"
+      ],
+      "am_pm": [
+       "AM",
+       "PM"
+      ],
+      "month_day": "%-d %b",
+      "day": "%a, %-d %b %Y г.",
+      "month": "%OB %Y г.",
+      "second": "%-d %b %Y г., %H:%M:%S"
+     }
+    }
+   },
+   "left": -1221000000000,
+   "right": 2079000000000,
+   "width": 900,
+   "minor": [
+    [
+     -1087123456789,
+     "23:55"
+    ],
+    [
+     -787123456789,
+     "00:00"
+    ],
+    [
+     -487123456789,
+     "00:05"
+    ],
+    [
+     -187123456789,
+     "00:10"
+    ],
+    [
+     112876543211,
+     "00:15"
+    ],
+    [
+     412876543211,
+     "00:20"
+    ],
+    [
+     712876543211,
+     "00:25"
+    ],
+    [
+     1012876543211,
+     "00:30"
+    ],
+    [
+     1312876543211,
+     "00:35"
+    ],
+    [
+     1612876543211,
+     "00:40"
+    ],
+    [
+     1912876543211,
+     "00:45"
+    ]
+   ],
+   "context": [
+    [
+     -787123456789,
+     "вс, 25 окт. 2026 г."
+    ]
+   ],
+   "pinned": "сб, 24 окт. 2026 г.",
+   "grid": [
+    -1087123456789,
+    -787123456789,
+    -487123456789,
+    -187123456789,
+    112876543211,
+    412876543211,
+    712876543211,
+    1012876543211,
+    1312876543211,
+    1612876543211,
+    1912876543211
+   ],
+   "full": [
+    "2026-10-24 23:52:46.123 456 789 Europe/Amsterdam",
+    "2026-10-25 00:20:16.123 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "55 min",
+    "7.9 min"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "ru",
+      "months": [
+       "янв.",
+       "февр.",
+       "мар.",
+       "апр.",
+       "мая",
+       "июн.",
+       "июл.",
+       "авг.",
+       "сент.",
+       "окт.",
+       "нояб.",
+       "дек."
+      ],
+      "months_long": [
+       "января",
+       "февраля",
+       "марта",
+       "апреля",
+       "мая",
+       "июня",
+       "июля",
+       "августа",
+       "сентября",
+       "октября",
+       "ноября",
+       "декабря"
+      ],
+      "months_standalone": [
+       "янв.",
+       "февр.",
+       "март",
+       "апр.",
+       "май",
+       "июнь",
+       "июль",
+       "авг.",
+       "сент.",
+       "окт.",
+       "нояб.",
+       "дек."
+      ],
+      "months_standalone_long": [
+       "январь",
+       "февраль",
+       "март",
+       "апрель",
+       "май",
+       "июнь",
+       "июль",
+       "август",
+       "сентябрь",
+       "октябрь",
+       "ноябрь",
+       "декабрь"
+      ],
+      "weekdays": [
+       "вс",
+       "пн",
+       "вт",
+       "ср",
+       "чт",
+       "пт",
+       "сб"
+      ],
+      "weekdays_long": [
+       "воскресенье",
+       "понедельник",
+       "вторник",
+       "среда",
+       "четверг",
+       "пятница",
+       "суббота"
+      ],
+      "am_pm": [
+       "AM",
+       "PM"
+      ],
+      "month_day": "%-d %b",
+      "day": "%a, %-d %b %Y г.",
+      "month": "%OB %Y г.",
+      "second": "%-d %b %Y г., %H:%M:%S"
+     },
+     "format": "%a %A %b %B %Ob %OB %-I %p"
+    }
+   },
+   "left": -1221000000000,
+   "right": 2079000000000,
+   "width": 900,
+   "minor": [
+    [
+     -1087123456789,
+     "сб суббота окт. октября окт. октябрь 11 PM"
+    ],
+    [
+     -787123456789,
+     "вс воскресенье окт. октября окт. октябрь 12 AM"
+    ],
+    [
+     -487123456789,
+     "вс воскресенье окт. октября окт. октябрь 12 AM"
+    ],
+    [
+     -187123456789,
+     "вс воскресенье окт. октября окт. октябрь 12 AM"
+    ],
+    [
+     112876543211,
+     "вс воскресенье окт. октября окт. октябрь 12 AM"
+    ],
+    [
+     412876543211,
+     "вс воскресенье окт. октября окт. октябрь 12 AM"
+    ],
+    [
+     712876543211,
+     "вс воскресенье окт. октября окт. октябрь 12 AM"
+    ],
+    [
+     1012876543211,
+     "вс воскресенье окт. октября окт. октябрь 12 AM"
+    ],
+    [
+     1312876543211,
+     "вс воскресенье окт. октября окт. октябрь 12 AM"
+    ],
+    [
+     1612876543211,
+     "вс воскресенье окт. октября окт. октябрь 12 AM"
+    ],
+    [
+     1912876543211,
+     "вс воскресенье окт. октября окт. октябрь 12 AM"
+    ]
+   ],
+   "context": [
+    [
+     -787123456789,
+     "вс, 25 окт. 2026 г."
+    ]
+   ],
+   "pinned": "сб, 24 окт. 2026 г.",
+   "grid": [
+    -1087123456789,
+    -787123456789,
+    -487123456789,
+    -187123456789,
+    112876543211,
+    412876543211,
+    712876543211,
+    1012876543211,
+    1312876543211,
+    1612876543211,
+    1912876543211
+   ],
+   "full": [
+    "2026-10-24 23:52:46.123 456 789 Europe/Amsterdam",
+    "2026-10-25 00:20:16.123 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "55 min",
+    "7.9 min"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "ru",
+      "months": [
+       "янв.",
+       "февр.",
+       "мар.",
+       "апр.",
+       "мая",
+       "июн.",
+       "июл.",
+       "авг.",
+       "сент.",
+       "окт.",
+       "нояб.",
+       "дек."
+      ],
+      "months_long": [
+       "января",
+       "февраля",
+       "марта",
+       "апреля",
+       "мая",
+       "июня",
+       "июля",
+       "августа",
+       "сентября",
+       "октября",
+       "ноября",
+       "декабря"
+      ],
+      "months_standalone": [
+       "янв.",
+       "февр.",
+       "март",
+       "апр.",
+       "май",
+       "июнь",
+       "июль",
+       "авг.",
+       "сент.",
+       "окт.",
+       "нояб.",
+       "дек."
+      ],
+      "months_standalone_long": [
+       "январь",
+       "февраль",
+       "март",
+       "апрель",
+       "май",
+       "июнь",
+       "июль",
+       "август",
+       "сентябрь",
+       "октябрь",
+       "ноябрь",
+       "декабрь"
+      ],
+      "weekdays": [
+       "вс",
+       "пн",
+       "вт",
+       "ср",
+       "чт",
+       "пт",
+       "сб"
+      ],
+      "weekdays_long": [
+       "воскресенье",
+       "понедельник",
+       "вторник",
+       "среда",
+       "четверг",
+       "пятница",
+       "суббота"
+      ],
+      "am_pm": [
+       "AM",
+       "PM"
+      ],
+      "month_day": "%-d %b",
+      "day": "%a, %-d %b %Y г.",
+      "month": "%OB %Y г.",
+      "second": "%-d %b %Y г., %H:%M:%S"
+     }
+    }
+   },
+   "left": -70300000000000,
+   "right": 119700000000000,
+   "width": 900,
+   "minor": [
+    [
+     -65587123456789,
+     "06:00"
+    ],
+    [
+     -43987123456789,
+     "12:00"
+    ],
+    [
+     -22387123456789,
+     "18:00"
+    ],
+    [
+     -787123456789,
+     "00:00"
+    ],
+    [
+     24412876543211,
+     "06:00"
+    ],
+    [
+     46012876543211,
+     "12:00"
+    ],
+    [
+     67612876543211,
+     "18:00"
+    ],
+    [
+     89212876543211,
+     "00:00"
+    ],
+    [
+     110812876543211,
+     "06:00"
+    ]
+   ],
+   "context": [
+    [
+     -787123456789,
+     "вс, 25 окт. 2026 г."
+    ],
+    [
+     89212876543211,
+     "пн, 26 окт. 2026 г."
+    ]
+   ],
+   "pinned": "сб, 24 окт. 2026 г.",
+   "grid": [
+    -65587123456789,
+    -43987123456789,
+    -22387123456789,
+    -787123456789,
+    24412876543211,
+    46012876543211,
+    67612876543211,
+    89212876543211,
+    110812876543211
+   ],
+   "full": [
+    "2026-10-24 04:41:27.123 456 789 Europe/Amsterdam",
+    "2026-10-25 06:04:47.123 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "2.2 d",
+    "7.5 h"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "ru",
+      "months": [
+       "янв.",
+       "февр.",
+       "мар.",
+       "апр.",
+       "мая",
+       "июн.",
+       "июл.",
+       "авг.",
+       "сент.",
+       "окт.",
+       "нояб.",
+       "дек."
+      ],
+      "months_long": [
+       "января",
+       "февраля",
+       "марта",
+       "апреля",
+       "мая",
+       "июня",
+       "июля",
+       "августа",
+       "сентября",
+       "октября",
+       "ноября",
+       "декабря"
+      ],
+      "months_standalone": [
+       "янв.",
+       "февр.",
+       "март",
+       "апр.",
+       "май",
+       "июнь",
+       "июль",
+       "авг.",
+       "сент.",
+       "окт.",
+       "нояб.",
+       "дек."
+      ],
+      "months_standalone_long": [
+       "январь",
+       "февраль",
+       "март",
+       "апрель",
+       "май",
+       "июнь",
+       "июль",
+       "август",
+       "сентябрь",
+       "октябрь",
+       "ноябрь",
+       "декабрь"
+      ],
+      "weekdays": [
+       "вс",
+       "пн",
+       "вт",
+       "ср",
+       "чт",
+       "пт",
+       "сб"
+      ],
+      "weekdays_long": [
+       "воскресенье",
+       "понедельник",
+       "вторник",
+       "среда",
+       "четверг",
+       "пятница",
+       "суббота"
+      ],
+      "am_pm": [
+       "AM",
+       "PM"
+      ],
+      "month_day": "%-d %b",
+      "day": "%a, %-d %b %Y г.",
+      "month": "%OB %Y г.",
+      "second": "%-d %b %Y г., %H:%M:%S"
+     },
+     "format": "%a %A %b %B %Ob %OB %-I %p"
+    }
+   },
+   "left": -70300000000000,
+   "right": 119700000000000,
+   "width": 900,
+   "minor": [
+    [
+     -65587123456789,
+     "сб суббота окт. октября окт. октябрь 6 AM"
+    ],
+    [
+     -43987123456789,
+     "сб суббота окт. октября окт. октябрь 12 PM"
+    ],
+    [
+     -22387123456789,
+     "сб суббота окт. октября окт. октябрь 6 PM"
+    ],
+    [
+     -787123456789,
+     "вс воскресенье окт. октября окт. октябрь 12 AM"
+    ],
+    [
+     24412876543211,
+     "вс воскресенье окт. октября окт. октябрь 6 AM"
+    ],
+    [
+     46012876543211,
+     "вс воскресенье окт. октября окт. октябрь 12 PM"
+    ],
+    [
+     67612876543211,
+     "вс воскресенье окт. октября окт. октябрь 6 PM"
+    ],
+    [
+     89212876543211,
+     "пн понедельник окт. октября окт. октябрь 12 AM"
+    ],
+    [
+     110812876543211,
+     "пн понедельник окт. октября окт. октябрь 6 AM"
+    ]
+   ],
+   "context": [
+    [
+     -787123456789,
+     "вс, 25 окт. 2026 г."
+    ],
+    [
+     89212876543211,
+     "пн, 26 окт. 2026 г."
+    ]
+   ],
+   "pinned": "сб, 24 окт. 2026 г.",
+   "grid": [
+    -65587123456789,
+    -43987123456789,
+    -22387123456789,
+    -787123456789,
+    24412876543211,
+    46012876543211,
+    67612876543211,
+    89212876543211,
+    110812876543211
+   ],
+   "full": [
+    "2026-10-24 04:41:27.123 456 789 Europe/Amsterdam",
+    "2026-10-25 06:04:47.123 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "2.2 d",
+    "7.5 h"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "ru",
+      "months": [
+       "янв.",
+       "февр.",
+       "мар.",
+       "апр.",
+       "мая",
+       "июн.",
+       "июл.",
+       "авг.",
+       "сент.",
+       "окт.",
+       "нояб.",
+       "дек."
+      ],
+      "months_long": [
+       "января",
+       "февраля",
+       "марта",
+       "апреля",
+       "мая",
+       "июня",
+       "июля",
+       "августа",
+       "сентября",
+       "октября",
+       "ноября",
+       "декабря"
+      ],
+      "months_standalone": [
+       "янв.",
+       "февр.",
+       "март",
+       "апр.",
+       "май",
+       "июнь",
+       "июль",
+       "авг.",
+       "сент.",
+       "окт.",
+       "нояб.",
+       "дек."
+      ],
+      "months_standalone_long": [
+       "январь",
+       "февраль",
+       "март",
+       "апрель",
+       "май",
+       "июнь",
+       "июль",
+       "август",
+       "сентябрь",
+       "октябрь",
+       "ноябрь",
+       "декабрь"
+      ],
+      "weekdays": [
+       "вс",
+       "пн",
+       "вт",
+       "ср",
+       "чт",
+       "пт",
+       "сб"
+      ],
+      "weekdays_long": [
+       "воскресенье",
+       "понедельник",
+       "вторник",
+       "среда",
+       "четверг",
+       "пятница",
+       "суббота"
+      ],
+      "am_pm": [
+       "AM",
+       "PM"
+      ],
+      "month_day": "%-d %b",
+      "day": "%a, %-d %b %Y г.",
+      "month": "%OB %Y г.",
+      "second": "%-d %b %Y г., %H:%M:%S"
+     }
+    }
+   },
+   "left": -555000000000000,
+   "right": 945000000000000,
+   "width": 900,
+   "minor": [
+    [
+     -432787123456789,
+     "20"
+    ],
+    [
+     -259987123456789,
+     "22"
+    ],
+    [
+     -87187123456789,
+     "24"
+    ],
+    [
+     89212876543211,
+     "26"
+    ],
+    [
+     262012876543211,
+     "28"
+    ],
+    [
+     434812876543211,
+     "30"
+    ],
+    [
+     607612876543211,
+     "1"
+    ],
+    [
+     780412876543211,
+     "3"
+    ]
+   ],
+   "context": [
+    [
+     607612876543211,
+     "ноябрь 2026 г."
+    ]
+   ],
+   "pinned": "октябрь 2026 г.",
+   "grid": [
+    -432787123456789,
+    -259987123456789,
+    -87187123456789,
+    89212876543211,
+    262012876543211,
+    434812876543211,
+    607612876543211,
+    780412876543211
+   ],
+   "full": [
+    "2026-10-18 14:03:07.123 456 789 Europe/Amsterdam",
+    "2026-10-27 05:23:07.123 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "17 d",
+    "2.5 d"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "ru",
+      "months": [
+       "янв.",
+       "февр.",
+       "мар.",
+       "апр.",
+       "мая",
+       "июн.",
+       "июл.",
+       "авг.",
+       "сент.",
+       "окт.",
+       "нояб.",
+       "дек."
+      ],
+      "months_long": [
+       "января",
+       "февраля",
+       "марта",
+       "апреля",
+       "мая",
+       "июня",
+       "июля",
+       "августа",
+       "сентября",
+       "октября",
+       "ноября",
+       "декабря"
+      ],
+      "months_standalone": [
+       "янв.",
+       "февр.",
+       "март",
+       "апр.",
+       "май",
+       "июнь",
+       "июль",
+       "авг.",
+       "сент.",
+       "окт.",
+       "нояб.",
+       "дек."
+      ],
+      "months_standalone_long": [
+       "январь",
+       "февраль",
+       "март",
+       "апрель",
+       "май",
+       "июнь",
+       "июль",
+       "август",
+       "сентябрь",
+       "октябрь",
+       "ноябрь",
+       "декабрь"
+      ],
+      "weekdays": [
+       "вс",
+       "пн",
+       "вт",
+       "ср",
+       "чт",
+       "пт",
+       "сб"
+      ],
+      "weekdays_long": [
+       "воскресенье",
+       "понедельник",
+       "вторник",
+       "среда",
+       "четверг",
+       "пятница",
+       "суббота"
+      ],
+      "am_pm": [
+       "AM",
+       "PM"
+      ],
+      "month_day": "%-d %b",
+      "day": "%a, %-d %b %Y г.",
+      "month": "%OB %Y г.",
+      "second": "%-d %b %Y г., %H:%M:%S"
+     },
+     "format": "%a %A %b %B %Ob %OB %-I %p"
+    }
+   },
+   "left": -555000000000000,
+   "right": 945000000000000,
+   "width": 900,
+   "minor": [
+    [
+     -432787123456789,
+     "вт вторник окт. октября окт. октябрь 12 AM"
+    ],
+    [
+     -259987123456789,
+     "чт четверг окт. октября окт. октябрь 12 AM"
+    ],
+    [
+     -87187123456789,
+     "сб суббота окт. октября окт. октябрь 12 AM"
+    ],
+    [
+     89212876543211,
+     "пн понедельник окт. октября окт. октябрь 12 AM"
+    ],
+    [
+     262012876543211,
+     "ср среда окт. октября окт. октябрь 12 AM"
+    ],
+    [
+     434812876543211,
+     "пт пятница окт. октября окт. октябрь 12 AM"
+    ],
+    [
+     607612876543211,
+     "вс воскресенье нояб. ноября нояб. ноябрь 12 AM"
+    ],
+    [
+     780412876543211,
+     "вт вторник нояб. ноября нояб. ноябрь 12 AM"
+    ]
+   ],
+   "context": [
+    [
+     607612876543211,
+     "ноябрь 2026 г."
+    ]
+   ],
+   "pinned": "октябрь 2026 г.",
+   "grid": [
+    -432787123456789,
+    -259987123456789,
+    -87187123456789,
+    89212876543211,
+    262012876543211,
+    434812876543211,
+    607612876543211,
+    780412876543211
+   ],
+   "full": [
+    "2026-10-18 14:03:07.123 456 789 Europe/Amsterdam",
+    "2026-10-27 05:23:07.123 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "17 d",
+    "2.5 d"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "ru",
+      "months": [
+       "янв.",
+       "февр.",
+       "мар.",
+       "апр.",
+       "мая",
+       "июн.",
+       "июл.",
+       "авг.",
+       "сент.",
+       "окт.",
+       "нояб.",
+       "дек."
+      ],
+      "months_long": [
+       "января",
+       "февраля",
+       "марта",
+       "апреля",
+       "мая",
+       "июня",
+       "июля",
+       "августа",
+       "сентября",
+       "октября",
+       "ноября",
+       "декабря"
+      ],
+      "months_standalone": [
+       "янв.",
+       "февр.",
+       "март",
+       "апр.",
+       "май",
+       "июнь",
+       "июль",
+       "авг.",
+       "сент.",
+       "окт.",
+       "нояб.",
+       "дек."
+      ],
+      "months_standalone_long": [
+       "январь",
+       "февраль",
+       "март",
+       "апрель",
+       "май",
+       "июнь",
+       "июль",
+       "август",
+       "сентябрь",
+       "октябрь",
+       "ноябрь",
+       "декабрь"
+      ],
+      "weekdays": [
+       "вс",
+       "пн",
+       "вт",
+       "ср",
+       "чт",
+       "пт",
+       "сб"
+      ],
+      "weekdays_long": [
+       "воскресенье",
+       "понедельник",
+       "вторник",
+       "среда",
+       "четверг",
+       "пятница",
+       "суббота"
+      ],
+      "am_pm": [
+       "AM",
+       "PM"
+      ],
+      "month_day": "%-d %b",
+      "day": "%a, %-d %b %Y г.",
+      "month": "%OB %Y г.",
+      "second": "%-d %b %Y г., %H:%M:%S"
+     }
+    }
+   },
+   "left": -3330000000000000,
+   "right": 5670000000000000,
+   "width": 900,
+   "minor": [
+    [
+     -2938387123456789,
+     "21 сент."
+    ],
+    [
+     -2333587123456789,
+     "28 сент."
+    ],
+    [
+     -1728787123456789,
+     "5 окт."
+    ],
+    [
+     -1123987123456789,
+     "12 окт."
+    ],
+    [
+     -519187123456789,
+     "19 окт."
+    ],
+    [
+     89212876543211,
+     "26 окт."
+    ],
+    [
+     694012876543211,
+     "2 нояб."
+    ],
+    [
+     1298812876543211,
+     "9 нояб."
+    ],
+    [
+     1903612876543211,
+     "16 нояб."
+    ],
+    [
+     2508412876543211,
+     "23 нояб."
+    ],
+    [
+     3113212876543211,
+     "30 нояб."
+    ],
+    [
+     3718012876543211,
+     "7 дек."
+    ],
+    [
+     4322812876543211,
+     "14 дек."
+    ],
+    [
+     4927612876543211,
+     "21 дек."
+    ],
+    [
+     5532412876543211,
+     "28 дек."
+    ]
+   ],
+   "context": [
+    [
+     -2074387123456789,
+     "октябрь 2026 г."
+    ],
+    [
+     607612876543211,
+     "ноябрь 2026 г."
+    ],
+    [
+     3199612876543211,
+     "декабрь 2026 г."
+    ]
+   ],
+   "pinned": "сентябрь 2026 г.",
+   "grid": [
+    -2938387123456789,
+    -2333587123456789,
+    -1728787123456789,
+    -1123987123456789,
+    -519187123456789,
+    89212876543211,
+    694012876543211,
+    1298812876543211,
+    1903612876543211,
+    2508412876543211,
+    3113212876543211,
+    3718012876543211,
+    4322812876543211,
+    4927612876543211,
+    5532412876543211
+   ],
+   "full": [
+    "2026-09-16 11:13:07.123 456 789 Europe/Amsterdam",
+    "2026-11-07 12:13:07.123 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "100 d",
+    "15 d"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "ru",
+      "months": [
+       "янв.",
+       "февр.",
+       "мар.",
+       "апр.",
+       "мая",
+       "июн.",
+       "июл.",
+       "авг.",
+       "сент.",
+       "окт.",
+       "нояб.",
+       "дек."
+      ],
+      "months_long": [
+       "января",
+       "февраля",
+       "марта",
+       "апреля",
+       "мая",
+       "июня",
+       "июля",
+       "августа",
+       "сентября",
+       "октября",
+       "ноября",
+       "декабря"
+      ],
+      "months_standalone": [
+       "янв.",
+       "февр.",
+       "март",
+       "апр.",
+       "май",
+       "июнь",
+       "июль",
+       "авг.",
+       "сент.",
+       "окт.",
+       "нояб.",
+       "дек."
+      ],
+      "months_standalone_long": [
+       "январь",
+       "февраль",
+       "март",
+       "апрель",
+       "май",
+       "июнь",
+       "июль",
+       "август",
+       "сентябрь",
+       "октябрь",
+       "ноябрь",
+       "декабрь"
+      ],
+      "weekdays": [
+       "вс",
+       "пн",
+       "вт",
+       "ср",
+       "чт",
+       "пт",
+       "сб"
+      ],
+      "weekdays_long": [
+       "воскресенье",
+       "понедельник",
+       "вторник",
+       "среда",
+       "четверг",
+       "пятница",
+       "суббота"
+      ],
+      "am_pm": [
+       "AM",
+       "PM"
+      ],
+      "month_day": "%-d %b",
+      "day": "%a, %-d %b %Y г.",
+      "month": "%OB %Y г.",
+      "second": "%-d %b %Y г., %H:%M:%S"
+     },
+     "format": "%a %A %b %B %Ob %OB %-I %p"
+    }
+   },
+   "left": -3330000000000000,
+   "right": 5670000000000000,
+   "width": 900,
+   "minor": [
+    [
+     -2938387123456789,
+     "пн понедельник сент. сентября сент. сентябрь 12 AM"
+    ],
+    [
+     -2333587123456789,
+     "пн понедельник сент. сентября сент. сентябрь 12 AM"
+    ],
+    [
+     -1728787123456789,
+     "пн понедельник окт. октября окт. октябрь 12 AM"
+    ],
+    [
+     -1123987123456789,
+     "пн понедельник окт. октября окт. октябрь 12 AM"
+    ],
+    [
+     -519187123456789,
+     "пн понедельник окт. октября окт. октябрь 12 AM"
+    ],
+    [
+     89212876543211,
+     "пн понедельник окт. октября окт. октябрь 12 AM"
+    ],
+    [
+     694012876543211,
+     "пн понедельник нояб. ноября нояб. ноябрь 12 AM"
+    ],
+    [
+     1298812876543211,
+     "пн понедельник нояб. ноября нояб. ноябрь 12 AM"
+    ],
+    [
+     1903612876543211,
+     "пн понедельник нояб. ноября нояб. ноябрь 12 AM"
+    ],
+    [
+     2508412876543211,
+     "пн понедельник нояб. ноября нояб. ноябрь 12 AM"
+    ],
+    [
+     3113212876543211,
+     "пн понедельник нояб. ноября нояб. ноябрь 12 AM"
+    ],
+    [
+     3718012876543211,
+     "пн понедельник дек. декабря дек. декабрь 12 AM"
+    ],
+    [
+     4322812876543211,
+     "пн понедельник дек. декабря дек. декабрь 12 AM"
+    ],
+    [
+     4927612876543211,
+     "пн понедельник дек. декабря дек. декабрь 12 AM"
+    ],
+    [
+     5532412876543211,
+     "пн понедельник дек. декабря дек. декабрь 12 AM"
+    ]
+   ],
+   "context": [
+    [
+     -2074387123456789,
+     "октябрь 2026 г."
+    ],
+    [
+     607612876543211,
+     "ноябрь 2026 г."
+    ],
+    [
+     3199612876543211,
+     "декабрь 2026 г."
+    ]
+   ],
+   "pinned": "сентябрь 2026 г.",
+   "grid": [
+    -2938387123456789,
+    -2333587123456789,
+    -1728787123456789,
+    -1123987123456789,
+    -519187123456789,
+    89212876543211,
+    694012876543211,
+    1298812876543211,
+    1903612876543211,
+    2508412876543211,
+    3113212876543211,
+    3718012876543211,
+    4322812876543211,
+    4927612876543211,
+    5532412876543211
+   ],
+   "full": [
+    "2026-09-16 11:13:07.123 456 789 Europe/Amsterdam",
+    "2026-11-07 12:13:07.123 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "100 d",
+    "15 d"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "ru",
+      "months": [
+       "янв.",
+       "февр.",
+       "мар.",
+       "апр.",
+       "мая",
+       "июн.",
+       "июл.",
+       "авг.",
+       "сент.",
+       "окт.",
+       "нояб.",
+       "дек."
+      ],
+      "months_long": [
+       "января",
+       "февраля",
+       "марта",
+       "апреля",
+       "мая",
+       "июня",
+       "июля",
+       "августа",
+       "сентября",
+       "октября",
+       "ноября",
+       "декабря"
+      ],
+      "months_standalone": [
+       "янв.",
+       "февр.",
+       "март",
+       "апр.",
+       "май",
+       "июнь",
+       "июль",
+       "авг.",
+       "сент.",
+       "окт.",
+       "нояб.",
+       "дек."
+      ],
+      "months_standalone_long": [
+       "январь",
+       "февраль",
+       "март",
+       "апрель",
+       "май",
+       "июнь",
+       "июль",
+       "август",
+       "сентябрь",
+       "октябрь",
+       "ноябрь",
+       "декабрь"
+      ],
+      "weekdays": [
+       "вс",
+       "пн",
+       "вт",
+       "ср",
+       "чт",
+       "пт",
+       "сб"
+      ],
+      "weekdays_long": [
+       "воскресенье",
+       "понедельник",
+       "вторник",
+       "среда",
+       "четверг",
+       "пятница",
+       "суббота"
+      ],
+      "am_pm": [
+       "AM",
+       "PM"
+      ],
+      "month_day": "%-d %b",
+      "day": "%a, %-d %b %Y г.",
+      "month": "%OB %Y г.",
+      "second": "%-d %b %Y г., %H:%M:%S"
+     }
+    }
+   },
+   "left": -11470000000000000,
+   "right": 19530000000000000,
+   "width": 900,
+   "minor": [
+    [
+     -10023187123456788,
+     "июль"
+    ],
+    [
+     -7344787123456789,
+     "авг."
+    ],
+    [
+     -4666387123456789,
+     "сент."
+    ],
+    [
+     -2074387123456789,
+     "окт."
+    ],
+    [
+     607612876543211,
+     "нояб."
+    ],
+    [
+     3199612876543211,
+     "дек."
+    ],
+    [
+     5878012876543211,
+     "2027"
+    ],
+    [
+     8556412876543211,
+     "февр."
+    ],
+    [
+     10975612876543212,
+     "март"
+    ],
+    [
+     13650412876543212,
+     "апр."
+    ],
+    [
+     16242412876543212,
+     "май"
+    ],
+    [
+     18920812876543212,
+     "июнь"
+    ]
+   ],
+   "context": [
+    [
+     5878012876543211,
+     "2027"
+    ]
+   ],
+   "pinned": "2026",
+   "grid": [
+    -10023187123456788,
+    -7344787123456789,
+    -4666387123456789,
+    -2074387123456789,
+    607612876543211,
+    3199612876543211,
+    5878012876543211,
+    8556412876543211,
+    10975612876543212,
+    13650412876543212,
+    16242412876543212,
+    18920812876543212
+   ],
+   "full": [
+    "2026-06-14 06:06:27.123 456 789 Europe/Amsterdam",
+    "2026-12-10 14:39:47.123 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "360 d",
+    "51 d"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "ru",
+      "months": [
+       "янв.",
+       "февр.",
+       "мар.",
+       "апр.",
+       "мая",
+       "июн.",
+       "июл.",
+       "авг.",
+       "сент.",
+       "окт.",
+       "нояб.",
+       "дек."
+      ],
+      "months_long": [
+       "января",
+       "февраля",
+       "марта",
+       "апреля",
+       "мая",
+       "июня",
+       "июля",
+       "августа",
+       "сентября",
+       "октября",
+       "ноября",
+       "декабря"
+      ],
+      "months_standalone": [
+       "янв.",
+       "февр.",
+       "март",
+       "апр.",
+       "май",
+       "июнь",
+       "июль",
+       "авг.",
+       "сент.",
+       "окт.",
+       "нояб.",
+       "дек."
+      ],
+      "months_standalone_long": [
+       "январь",
+       "февраль",
+       "март",
+       "апрель",
+       "май",
+       "июнь",
+       "июль",
+       "август",
+       "сентябрь",
+       "октябрь",
+       "ноябрь",
+       "декабрь"
+      ],
+      "weekdays": [
+       "вс",
+       "пн",
+       "вт",
+       "ср",
+       "чт",
+       "пт",
+       "сб"
+      ],
+      "weekdays_long": [
+       "воскресенье",
+       "понедельник",
+       "вторник",
+       "среда",
+       "четверг",
+       "пятница",
+       "суббота"
+      ],
+      "am_pm": [
+       "AM",
+       "PM"
+      ],
+      "month_day": "%-d %b",
+      "day": "%a, %-d %b %Y г.",
+      "month": "%OB %Y г.",
+      "second": "%-d %b %Y г., %H:%M:%S"
+     },
+     "format": "%a %A %b %B %Ob %OB %-I %p"
+    }
+   },
+   "left": -11470000000000000,
+   "right": 19530000000000000,
+   "width": 900,
+   "minor": [
+    [
+     -10023187123456788,
+     "ср среда июл. июля июль июль 12 AM"
+    ],
+    [
+     -7344787123456789,
+     "сб суббота авг. августа авг. август 12 AM"
+    ],
+    [
+     -4666387123456789,
+     "вт вторник сент. сентября сент. сентябрь 12 AM"
+    ],
+    [
+     -2074387123456789,
+     "чт четверг окт. октября окт. октябрь 12 AM"
+    ],
+    [
+     607612876543211,
+     "вс воскресенье нояб. ноября нояб. ноябрь 12 AM"
+    ],
+    [
+     3199612876543211,
+     "вт вторник дек. декабря дек. декабрь 12 AM"
+    ],
+    [
+     5878012876543211,
+     "пт пятница янв. января янв. январь 12 AM"
+    ],
+    [
+     8556412876543211,
+     "пн понедельник февр. февраля февр. февраль 12 AM"
+    ],
+    [
+     10975612876543212,
+     "пн понедельник мар. марта март март 12 AM"
+    ],
+    [
+     13650412876543212,
+     "чт четверг апр. апреля апр. апрель 12 AM"
+    ],
+    [
+     16242412876543212,
+     "сб суббота мая мая май май 12 AM"
+    ],
+    [
+     18920812876543212,
+     "вт вторник июн. июня июнь июнь 12 AM"
+    ]
+   ],
+   "context": [
+    [
+     5878012876543211,
+     "2027"
+    ]
+   ],
+   "pinned": "2026",
+   "grid": [
+    -10023187123456788,
+    -7344787123456789,
+    -4666387123456789,
+    -2074387123456789,
+    607612876543211,
+    3199612876543211,
+    5878012876543211,
+    8556412876543211,
+    10975612876543212,
+    13650412876543212,
+    16242412876543212,
+    18920812876543212
+   ],
+   "full": [
+    "2026-06-14 06:06:27.123 456 789 Europe/Amsterdam",
+    "2026-12-10 14:39:47.123 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "360 d",
+    "51 d"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "ja",
+      "months": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "months_long": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "months_standalone": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "months_standalone_long": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "weekdays": [
+       "日",
+       "月",
+       "火",
+       "水",
+       "木",
+       "金",
+       "土"
+      ],
+      "weekdays_long": [
+       "日曜日",
+       "月曜日",
+       "火曜日",
+       "水曜日",
+       "木曜日",
+       "金曜日",
+       "土曜日"
+      ],
+      "am_pm": [
+       "午前",
+       "午後"
+      ],
+      "month_day": "%-m月%-d日",
+      "day": "%Y年%-m月%-d日(%a)",
+      "month": "%Y年%-m月",
+      "second": "%Y年%-m月%-d日 %H:%M:%S"
+     }
+    }
+   },
+   "left": -333000000,
+   "right": 567000000,
+   "width": 900,
+   "minor": [
+    [
+     -323456789,
+     ".800"
+    ],
+    [
+     -223456789,
+     ".900"
+    ],
+    [
+     -123456789,
+     ".000"
+    ],
+    [
+     -23456789,
+     ".100"
+    ],
+    [
+     76543211,
+     ".200"
+    ],
+    [
+     176543211,
+     ".300"
+    ],
+    [
+     276543211,
+     ".400"
+    ],
+    [
+     376543211,
+     ".500"
+    ],
+    [
+     476543211,
+     ".600"
+    ]
+   ],
+   "context": [
+    [
+     -123456789,
+     "2026年10月25日 00:13:07"
+    ]
+   ],
+   "pinned": "2026年10月25日 00:13:06",
+   "grid": [
+    -323456789,
+    -223456789,
+    -123456789,
+    -23456789,
+    76543211,
+    176543211,
+    276543211,
+    376543211,
+    476543211
+   ],
+   "full": [
+    "2026-10-25 00:13:06.790 456 789 Europe/Amsterdam",
+    "2026-10-25 00:13:07.240 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "900 ms",
+    "130 ms"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "ja",
+      "months": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "months_long": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "months_standalone": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "months_standalone_long": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "weekdays": [
+       "日",
+       "月",
+       "火",
+       "水",
+       "木",
+       "金",
+       "土"
+      ],
+      "weekdays_long": [
+       "日曜日",
+       "月曜日",
+       "火曜日",
+       "水曜日",
+       "木曜日",
+       "金曜日",
+       "土曜日"
+      ],
+      "am_pm": [
+       "午前",
+       "午後"
+      ],
+      "month_day": "%-m月%-d日",
+      "day": "%Y年%-m月%-d日(%a)",
+      "month": "%Y年%-m月",
+      "second": "%Y年%-m月%-d日 %H:%M:%S"
+     },
+     "format": "%a %A %b %B %Ob %OB %-I %p"
+    }
+   },
+   "left": -333000000,
+   "right": 567000000,
+   "width": 900,
+   "minor": [
+    [
+     -323456789,
+     ".800"
+    ],
+    [
+     -223456789,
+     ".900"
+    ],
+    [
+     -123456789,
+     ".000"
+    ],
+    [
+     -23456789,
+     ".100"
+    ],
+    [
+     76543211,
+     ".200"
+    ],
+    [
+     176543211,
+     ".300"
+    ],
+    [
+     276543211,
+     ".400"
+    ],
+    [
+     376543211,
+     ".500"
+    ],
+    [
+     476543211,
+     ".600"
+    ]
+   ],
+   "context": [
+    [
+     -123456789,
+     "2026年10月25日 00:13:07"
+    ]
+   ],
+   "pinned": "2026年10月25日 00:13:06",
+   "grid": [
+    -323456789,
+    -223456789,
+    -123456789,
+    -23456789,
+    76543211,
+    176543211,
+    276543211,
+    376543211,
+    476543211
+   ],
+   "full": [
+    "2026-10-25 00:13:06.790 456 789 Europe/Amsterdam",
+    "2026-10-25 00:13:07.240 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "900 ms",
+    "130 ms"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "ja",
+      "months": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "months_long": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "months_standalone": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "months_standalone_long": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "weekdays": [
+       "日",
+       "月",
+       "火",
+       "水",
+       "木",
+       "金",
+       "土"
+      ],
+      "weekdays_long": [
+       "日曜日",
+       "月曜日",
+       "火曜日",
+       "水曜日",
+       "木曜日",
+       "金曜日",
+       "土曜日"
+      ],
+      "am_pm": [
+       "午前",
+       "午後"
+      ],
+      "month_day": "%-m月%-d日",
+      "day": "%Y年%-m月%-d日(%a)",
+      "month": "%Y年%-m月",
+      "second": "%Y年%-m月%-d日 %H:%M:%S"
+     }
+    }
+   },
+   "left": -14800000000,
+   "right": 25200000000,
+   "width": 900,
+   "minor": [
+    [
+     -12123456789,
+     "00:12:55"
+    ],
+    [
+     -7123456789,
+     "00:13:00"
+    ],
+    [
+     -2123456789,
+     "00:13:05"
+    ],
+    [
+     2876543211,
+     "00:13:10"
+    ],
+    [
+     7876543211,
+     "00:13:15"
+    ],
+    [
+     12876543211,
+     "00:13:20"
+    ],
+    [
+     17876543211,
+     "00:13:25"
+    ],
+    [
+     22876543211,
+     "00:13:30"
+    ]
+   ],
+   "context": [],
+   "pinned": "2026年10月25日(日)",
+   "grid": [
+    -12123456789,
+    -7123456789,
+    -2123456789,
+    2876543211,
+    7876543211,
+    12876543211,
+    17876543211,
+    22876543211
+   ],
+   "full": [
+    "2026-10-25 00:12:52.323 456 789 Europe/Amsterdam",
+    "2026-10-25 00:13:12.323 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "40 s",
+    "5.7 s"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "ja",
+      "months": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "months_long": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "months_standalone": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "months_standalone_long": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "weekdays": [
+       "日",
+       "月",
+       "火",
+       "水",
+       "木",
+       "金",
+       "土"
+      ],
+      "weekdays_long": [
+       "日曜日",
+       "月曜日",
+       "火曜日",
+       "水曜日",
+       "木曜日",
+       "金曜日",
+       "土曜日"
+      ],
+      "am_pm": [
+       "午前",
+       "午後"
+      ],
+      "month_day": "%-m月%-d日",
+      "day": "%Y年%-m月%-d日(%a)",
+      "month": "%Y年%-m月",
+      "second": "%Y年%-m月%-d日 %H:%M:%S"
+     },
+     "format": "%a %A %b %B %Ob %OB %-I %p"
+    }
+   },
+   "left": -14800000000,
+   "right": 25200000000,
+   "width": 900,
+   "minor": [
+    [
+     -12123456789,
+     "日 日曜日 10月 10月 10月 10月 12 午前"
+    ],
+    [
+     -7123456789,
+     "日 日曜日 10月 10月 10月 10月 12 午前"
+    ],
+    [
+     -2123456789,
+     "日 日曜日 10月 10月 10月 10月 12 午前"
+    ],
+    [
+     2876543211,
+     "日 日曜日 10月 10月 10月 10月 12 午前"
+    ],
+    [
+     7876543211,
+     "日 日曜日 10月 10月 10月 10月 12 午前"
+    ],
+    [
+     12876543211,
+     "日 日曜日 10月 10月 10月 10月 12 午前"
+    ],
+    [
+     17876543211,
+     "日 日曜日 10月 10月 10月 10月 12 午前"
+    ],
+    [
+     22876543211,
+     "日 日曜日 10月 10月 10月 10月 12 午前"
+    ]
+   ],
+   "context": [],
+   "pinned": "2026年10月25日(日)",
+   "grid": [
+    -12123456789,
+    -7123456789,
+    -2123456789,
+    2876543211,
+    7876543211,
+    12876543211,
+    17876543211,
+    22876543211
+   ],
+   "full": [
+    "2026-10-25 00:12:52.323 456 789 Europe/Amsterdam",
+    "2026-10-25 00:13:12.323 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "40 s",
+    "5.7 s"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "ja",
+      "months": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "months_long": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "months_standalone": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "months_standalone_long": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "weekdays": [
+       "日",
+       "月",
+       "火",
+       "水",
+       "木",
+       "金",
+       "土"
+      ],
+      "weekdays_long": [
+       "日曜日",
+       "月曜日",
+       "火曜日",
+       "水曜日",
+       "木曜日",
+       "金曜日",
+       "土曜日"
+      ],
+      "am_pm": [
+       "午前",
+       "午後"
+      ],
+      "month_day": "%-m月%-d日",
+      "day": "%Y年%-m月%-d日(%a)",
+      "month": "%Y年%-m月",
+      "second": "%Y年%-m月%-d日 %H:%M:%S"
+     }
+    }
+   },
+   "left": -1221000000000,
+   "right": 2079000000000,
+   "width": 900,
+   "minor": [
+    [
+     -1087123456789,
+     "23:55"
+    ],
+    [
+     -787123456789,
+     "00:00"
+    ],
+    [
+     -487123456789,
+     "00:05"
+    ],
+    [
+     -187123456789,
+     "00:10"
+    ],
+    [
+     112876543211,
+     "00:15"
+    ],
+    [
+     412876543211,
+     "00:20"
+    ],
+    [
+     712876543211,
+     "00:25"
+    ],
+    [
+     1012876543211,
+     "00:30"
+    ],
+    [
+     1312876543211,
+     "00:35"
+    ],
+    [
+     1612876543211,
+     "00:40"
+    ],
+    [
+     1912876543211,
+     "00:45"
+    ]
+   ],
+   "context": [
+    [
+     -787123456789,
+     "2026年10月25日(日)"
+    ]
+   ],
+   "pinned": "2026年10月24日(土)",
+   "grid": [
+    -1087123456789,
+    -787123456789,
+    -487123456789,
+    -187123456789,
+    112876543211,
+    412876543211,
+    712876543211,
+    1012876543211,
+    1312876543211,
+    1612876543211,
+    1912876543211
+   ],
+   "full": [
+    "2026-10-24 23:52:46.123 456 789 Europe/Amsterdam",
+    "2026-10-25 00:20:16.123 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "55 min",
+    "7.9 min"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "ja",
+      "months": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "months_long": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "months_standalone": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "months_standalone_long": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "weekdays": [
+       "日",
+       "月",
+       "火",
+       "水",
+       "木",
+       "金",
+       "土"
+      ],
+      "weekdays_long": [
+       "日曜日",
+       "月曜日",
+       "火曜日",
+       "水曜日",
+       "木曜日",
+       "金曜日",
+       "土曜日"
+      ],
+      "am_pm": [
+       "午前",
+       "午後"
+      ],
+      "month_day": "%-m月%-d日",
+      "day": "%Y年%-m月%-d日(%a)",
+      "month": "%Y年%-m月",
+      "second": "%Y年%-m月%-d日 %H:%M:%S"
+     },
+     "format": "%a %A %b %B %Ob %OB %-I %p"
+    }
+   },
+   "left": -1221000000000,
+   "right": 2079000000000,
+   "width": 900,
+   "minor": [
+    [
+     -1087123456789,
+     "土 土曜日 10月 10月 10月 10月 11 午後"
+    ],
+    [
+     -787123456789,
+     "日 日曜日 10月 10月 10月 10月 12 午前"
+    ],
+    [
+     -487123456789,
+     "日 日曜日 10月 10月 10月 10月 12 午前"
+    ],
+    [
+     -187123456789,
+     "日 日曜日 10月 10月 10月 10月 12 午前"
+    ],
+    [
+     112876543211,
+     "日 日曜日 10月 10月 10月 10月 12 午前"
+    ],
+    [
+     412876543211,
+     "日 日曜日 10月 10月 10月 10月 12 午前"
+    ],
+    [
+     712876543211,
+     "日 日曜日 10月 10月 10月 10月 12 午前"
+    ],
+    [
+     1012876543211,
+     "日 日曜日 10月 10月 10月 10月 12 午前"
+    ],
+    [
+     1312876543211,
+     "日 日曜日 10月 10月 10月 10月 12 午前"
+    ],
+    [
+     1612876543211,
+     "日 日曜日 10月 10月 10月 10月 12 午前"
+    ],
+    [
+     1912876543211,
+     "日 日曜日 10月 10月 10月 10月 12 午前"
+    ]
+   ],
+   "context": [
+    [
+     -787123456789,
+     "2026年10月25日(日)"
+    ]
+   ],
+   "pinned": "2026年10月24日(土)",
+   "grid": [
+    -1087123456789,
+    -787123456789,
+    -487123456789,
+    -187123456789,
+    112876543211,
+    412876543211,
+    712876543211,
+    1012876543211,
+    1312876543211,
+    1612876543211,
+    1912876543211
+   ],
+   "full": [
+    "2026-10-24 23:52:46.123 456 789 Europe/Amsterdam",
+    "2026-10-25 00:20:16.123 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "55 min",
+    "7.9 min"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "ja",
+      "months": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "months_long": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "months_standalone": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "months_standalone_long": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "weekdays": [
+       "日",
+       "月",
+       "火",
+       "水",
+       "木",
+       "金",
+       "土"
+      ],
+      "weekdays_long": [
+       "日曜日",
+       "月曜日",
+       "火曜日",
+       "水曜日",
+       "木曜日",
+       "金曜日",
+       "土曜日"
+      ],
+      "am_pm": [
+       "午前",
+       "午後"
+      ],
+      "month_day": "%-m月%-d日",
+      "day": "%Y年%-m月%-d日(%a)",
+      "month": "%Y年%-m月",
+      "second": "%Y年%-m月%-d日 %H:%M:%S"
+     }
+    }
+   },
+   "left": -70300000000000,
+   "right": 119700000000000,
+   "width": 900,
+   "minor": [
+    [
+     -65587123456789,
+     "06:00"
+    ],
+    [
+     -43987123456789,
+     "12:00"
+    ],
+    [
+     -22387123456789,
+     "18:00"
+    ],
+    [
+     -787123456789,
+     "00:00"
+    ],
+    [
+     24412876543211,
+     "06:00"
+    ],
+    [
+     46012876543211,
+     "12:00"
+    ],
+    [
+     67612876543211,
+     "18:00"
+    ],
+    [
+     89212876543211,
+     "00:00"
+    ],
+    [
+     110812876543211,
+     "06:00"
+    ]
+   ],
+   "context": [
+    [
+     -787123456789,
+     "2026年10月25日(日)"
+    ],
+    [
+     89212876543211,
+     "2026年10月26日(月)"
+    ]
+   ],
+   "pinned": "2026年10月24日(土)",
+   "grid": [
+    -65587123456789,
+    -43987123456789,
+    -22387123456789,
+    -787123456789,
+    24412876543211,
+    46012876543211,
+    67612876543211,
+    89212876543211,
+    110812876543211
+   ],
+   "full": [
+    "2026-10-24 04:41:27.123 456 789 Europe/Amsterdam",
+    "2026-10-25 06:04:47.123 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "2.2 d",
+    "7.5 h"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "ja",
+      "months": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "months_long": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "months_standalone": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "months_standalone_long": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "weekdays": [
+       "日",
+       "月",
+       "火",
+       "水",
+       "木",
+       "金",
+       "土"
+      ],
+      "weekdays_long": [
+       "日曜日",
+       "月曜日",
+       "火曜日",
+       "水曜日",
+       "木曜日",
+       "金曜日",
+       "土曜日"
+      ],
+      "am_pm": [
+       "午前",
+       "午後"
+      ],
+      "month_day": "%-m月%-d日",
+      "day": "%Y年%-m月%-d日(%a)",
+      "month": "%Y年%-m月",
+      "second": "%Y年%-m月%-d日 %H:%M:%S"
+     },
+     "format": "%a %A %b %B %Ob %OB %-I %p"
+    }
+   },
+   "left": -70300000000000,
+   "right": 119700000000000,
+   "width": 900,
+   "minor": [
+    [
+     -65587123456789,
+     "土 土曜日 10月 10月 10月 10月 6 午前"
+    ],
+    [
+     -43987123456789,
+     "土 土曜日 10月 10月 10月 10月 12 午後"
+    ],
+    [
+     -22387123456789,
+     "土 土曜日 10月 10月 10月 10月 6 午後"
+    ],
+    [
+     -787123456789,
+     "日 日曜日 10月 10月 10月 10月 12 午前"
+    ],
+    [
+     24412876543211,
+     "日 日曜日 10月 10月 10月 10月 6 午前"
+    ],
+    [
+     46012876543211,
+     "日 日曜日 10月 10月 10月 10月 12 午後"
+    ],
+    [
+     67612876543211,
+     "日 日曜日 10月 10月 10月 10月 6 午後"
+    ],
+    [
+     89212876543211,
+     "月 月曜日 10月 10月 10月 10月 12 午前"
+    ],
+    [
+     110812876543211,
+     "月 月曜日 10月 10月 10月 10月 6 午前"
+    ]
+   ],
+   "context": [
+    [
+     -787123456789,
+     "2026年10月25日(日)"
+    ],
+    [
+     89212876543211,
+     "2026年10月26日(月)"
+    ]
+   ],
+   "pinned": "2026年10月24日(土)",
+   "grid": [
+    -65587123456789,
+    -43987123456789,
+    -22387123456789,
+    -787123456789,
+    24412876543211,
+    46012876543211,
+    67612876543211,
+    89212876543211,
+    110812876543211
+   ],
+   "full": [
+    "2026-10-24 04:41:27.123 456 789 Europe/Amsterdam",
+    "2026-10-25 06:04:47.123 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "2.2 d",
+    "7.5 h"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "ja",
+      "months": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "months_long": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "months_standalone": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "months_standalone_long": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "weekdays": [
+       "日",
+       "月",
+       "火",
+       "水",
+       "木",
+       "金",
+       "土"
+      ],
+      "weekdays_long": [
+       "日曜日",
+       "月曜日",
+       "火曜日",
+       "水曜日",
+       "木曜日",
+       "金曜日",
+       "土曜日"
+      ],
+      "am_pm": [
+       "午前",
+       "午後"
+      ],
+      "month_day": "%-m月%-d日",
+      "day": "%Y年%-m月%-d日(%a)",
+      "month": "%Y年%-m月",
+      "second": "%Y年%-m月%-d日 %H:%M:%S"
+     }
+    }
+   },
+   "left": -555000000000000,
+   "right": 945000000000000,
+   "width": 900,
+   "minor": [
+    [
+     -432787123456789,
+     "20"
+    ],
+    [
+     -259987123456789,
+     "22"
+    ],
+    [
+     -87187123456789,
+     "24"
+    ],
+    [
+     89212876543211,
+     "26"
+    ],
+    [
+     262012876543211,
+     "28"
+    ],
+    [
+     434812876543211,
+     "30"
+    ],
+    [
+     607612876543211,
+     "1"
+    ],
+    [
+     780412876543211,
+     "3"
+    ]
+   ],
+   "context": [
+    [
+     607612876543211,
+     "2026年11月"
+    ]
+   ],
+   "pinned": "2026年10月",
+   "grid": [
+    -432787123456789,
+    -259987123456789,
+    -87187123456789,
+    89212876543211,
+    262012876543211,
+    434812876543211,
+    607612876543211,
+    780412876543211
+   ],
+   "full": [
+    "2026-10-18 14:03:07.123 456 789 Europe/Amsterdam",
+    "2026-10-27 05:23:07.123 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "17 d",
+    "2.5 d"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "ja",
+      "months": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "months_long": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "months_standalone": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "months_standalone_long": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "weekdays": [
+       "日",
+       "月",
+       "火",
+       "水",
+       "木",
+       "金",
+       "土"
+      ],
+      "weekdays_long": [
+       "日曜日",
+       "月曜日",
+       "火曜日",
+       "水曜日",
+       "木曜日",
+       "金曜日",
+       "土曜日"
+      ],
+      "am_pm": [
+       "午前",
+       "午後"
+      ],
+      "month_day": "%-m月%-d日",
+      "day": "%Y年%-m月%-d日(%a)",
+      "month": "%Y年%-m月",
+      "second": "%Y年%-m月%-d日 %H:%M:%S"
+     },
+     "format": "%a %A %b %B %Ob %OB %-I %p"
+    }
+   },
+   "left": -555000000000000,
+   "right": 945000000000000,
+   "width": 900,
+   "minor": [
+    [
+     -432787123456789,
+     "火 火曜日 10月 10月 10月 10月 12 午前"
+    ],
+    [
+     -259987123456789,
+     "木 木曜日 10月 10月 10月 10月 12 午前"
+    ],
+    [
+     -87187123456789,
+     "土 土曜日 10月 10月 10月 10月 12 午前"
+    ],
+    [
+     89212876543211,
+     "月 月曜日 10月 10月 10月 10月 12 午前"
+    ],
+    [
+     262012876543211,
+     "水 水曜日 10月 10月 10月 10月 12 午前"
+    ],
+    [
+     434812876543211,
+     "金 金曜日 10月 10月 10月 10月 12 午前"
+    ],
+    [
+     607612876543211,
+     "日 日曜日 11月 11月 11月 11月 12 午前"
+    ],
+    [
+     780412876543211,
+     "火 火曜日 11月 11月 11月 11月 12 午前"
+    ]
+   ],
+   "context": [
+    [
+     607612876543211,
+     "2026年11月"
+    ]
+   ],
+   "pinned": "2026年10月",
+   "grid": [
+    -432787123456789,
+    -259987123456789,
+    -87187123456789,
+    89212876543211,
+    262012876543211,
+    434812876543211,
+    607612876543211,
+    780412876543211
+   ],
+   "full": [
+    "2026-10-18 14:03:07.123 456 789 Europe/Amsterdam",
+    "2026-10-27 05:23:07.123 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "17 d",
+    "2.5 d"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "ja",
+      "months": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "months_long": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "months_standalone": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "months_standalone_long": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "weekdays": [
+       "日",
+       "月",
+       "火",
+       "水",
+       "木",
+       "金",
+       "土"
+      ],
+      "weekdays_long": [
+       "日曜日",
+       "月曜日",
+       "火曜日",
+       "水曜日",
+       "木曜日",
+       "金曜日",
+       "土曜日"
+      ],
+      "am_pm": [
+       "午前",
+       "午後"
+      ],
+      "month_day": "%-m月%-d日",
+      "day": "%Y年%-m月%-d日(%a)",
+      "month": "%Y年%-m月",
+      "second": "%Y年%-m月%-d日 %H:%M:%S"
+     }
+    }
+   },
+   "left": -3330000000000000,
+   "right": 5670000000000000,
+   "width": 900,
+   "minor": [
+    [
+     -2938387123456789,
+     "9月21日"
+    ],
+    [
+     -2333587123456789,
+     "9月28日"
+    ],
+    [
+     -1728787123456789,
+     "10月5日"
+    ],
+    [
+     -1123987123456789,
+     "10月12日"
+    ],
+    [
+     -519187123456789,
+     "10月19日"
+    ],
+    [
+     89212876543211,
+     "10月26日"
+    ],
+    [
+     694012876543211,
+     "11月2日"
+    ],
+    [
+     1298812876543211,
+     "11月9日"
+    ],
+    [
+     1903612876543211,
+     "11月16日"
+    ],
+    [
+     2508412876543211,
+     "11月23日"
+    ],
+    [
+     3113212876543211,
+     "11月30日"
+    ],
+    [
+     3718012876543211,
+     "12月7日"
+    ],
+    [
+     4322812876543211,
+     "12月14日"
+    ],
+    [
+     4927612876543211,
+     "12月21日"
+    ],
+    [
+     5532412876543211,
+     "12月28日"
+    ]
+   ],
+   "context": [
+    [
+     -2074387123456789,
+     "2026年10月"
+    ],
+    [
+     607612876543211,
+     "2026年11月"
+    ],
+    [
+     3199612876543211,
+     "2026年12月"
+    ]
+   ],
+   "pinned": "2026年9月",
+   "grid": [
+    -2938387123456789,
+    -2333587123456789,
+    -1728787123456789,
+    -1123987123456789,
+    -519187123456789,
+    89212876543211,
+    694012876543211,
+    1298812876543211,
+    1903612876543211,
+    2508412876543211,
+    3113212876543211,
+    3718012876543211,
+    4322812876543211,
+    4927612876543211,
+    5532412876543211
+   ],
+   "full": [
+    "2026-09-16 11:13:07.123 456 789 Europe/Amsterdam",
+    "2026-11-07 12:13:07.123 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "100 d",
+    "15 d"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "ja",
+      "months": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "months_long": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "months_standalone": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "months_standalone_long": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "weekdays": [
+       "日",
+       "月",
+       "火",
+       "水",
+       "木",
+       "金",
+       "土"
+      ],
+      "weekdays_long": [
+       "日曜日",
+       "月曜日",
+       "火曜日",
+       "水曜日",
+       "木曜日",
+       "金曜日",
+       "土曜日"
+      ],
+      "am_pm": [
+       "午前",
+       "午後"
+      ],
+      "month_day": "%-m月%-d日",
+      "day": "%Y年%-m月%-d日(%a)",
+      "month": "%Y年%-m月",
+      "second": "%Y年%-m月%-d日 %H:%M:%S"
+     },
+     "format": "%a %A %b %B %Ob %OB %-I %p"
+    }
+   },
+   "left": -3330000000000000,
+   "right": 5670000000000000,
+   "width": 900,
+   "minor": [
+    [
+     -2938387123456789,
+     "月 月曜日 9月 9月 9月 9月 12 午前"
+    ],
+    [
+     -2333587123456789,
+     "月 月曜日 9月 9月 9月 9月 12 午前"
+    ],
+    [
+     -1728787123456789,
+     "月 月曜日 10月 10月 10月 10月 12 午前"
+    ],
+    [
+     -1123987123456789,
+     "月 月曜日 10月 10月 10月 10月 12 午前"
+    ],
+    [
+     -519187123456789,
+     "月 月曜日 10月 10月 10月 10月 12 午前"
+    ],
+    [
+     89212876543211,
+     "月 月曜日 10月 10月 10月 10月 12 午前"
+    ],
+    [
+     694012876543211,
+     "月 月曜日 11月 11月 11月 11月 12 午前"
+    ],
+    [
+     1298812876543211,
+     "月 月曜日 11月 11月 11月 11月 12 午前"
+    ],
+    [
+     1903612876543211,
+     "月 月曜日 11月 11月 11月 11月 12 午前"
+    ],
+    [
+     2508412876543211,
+     "月 月曜日 11月 11月 11月 11月 12 午前"
+    ],
+    [
+     3113212876543211,
+     "月 月曜日 11月 11月 11月 11月 12 午前"
+    ],
+    [
+     3718012876543211,
+     "月 月曜日 12月 12月 12月 12月 12 午前"
+    ],
+    [
+     4322812876543211,
+     "月 月曜日 12月 12月 12月 12月 12 午前"
+    ],
+    [
+     4927612876543211,
+     "月 月曜日 12月 12月 12月 12月 12 午前"
+    ],
+    [
+     5532412876543211,
+     "月 月曜日 12月 12月 12月 12月 12 午前"
+    ]
+   ],
+   "context": [
+    [
+     -2074387123456789,
+     "2026年10月"
+    ],
+    [
+     607612876543211,
+     "2026年11月"
+    ],
+    [
+     3199612876543211,
+     "2026年12月"
+    ]
+   ],
+   "pinned": "2026年9月",
+   "grid": [
+    -2938387123456789,
+    -2333587123456789,
+    -1728787123456789,
+    -1123987123456789,
+    -519187123456789,
+    89212876543211,
+    694012876543211,
+    1298812876543211,
+    1903612876543211,
+    2508412876543211,
+    3113212876543211,
+    3718012876543211,
+    4322812876543211,
+    4927612876543211,
+    5532412876543211
+   ],
+   "full": [
+    "2026-09-16 11:13:07.123 456 789 Europe/Amsterdam",
+    "2026-11-07 12:13:07.123 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "100 d",
+    "15 d"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "ja",
+      "months": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "months_long": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "months_standalone": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "months_standalone_long": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "weekdays": [
+       "日",
+       "月",
+       "火",
+       "水",
+       "木",
+       "金",
+       "土"
+      ],
+      "weekdays_long": [
+       "日曜日",
+       "月曜日",
+       "火曜日",
+       "水曜日",
+       "木曜日",
+       "金曜日",
+       "土曜日"
+      ],
+      "am_pm": [
+       "午前",
+       "午後"
+      ],
+      "month_day": "%-m月%-d日",
+      "day": "%Y年%-m月%-d日(%a)",
+      "month": "%Y年%-m月",
+      "second": "%Y年%-m月%-d日 %H:%M:%S"
+     }
+    }
+   },
+   "left": -11470000000000000,
+   "right": 19530000000000000,
+   "width": 900,
+   "minor": [
+    [
+     -10023187123456788,
+     "7月"
+    ],
+    [
+     -7344787123456789,
+     "8月"
+    ],
+    [
+     -4666387123456789,
+     "9月"
+    ],
+    [
+     -2074387123456789,
+     "10月"
+    ],
+    [
+     607612876543211,
+     "11月"
+    ],
+    [
+     3199612876543211,
+     "12月"
+    ],
+    [
+     5878012876543211,
+     "2027"
+    ],
+    [
+     8556412876543211,
+     "2月"
+    ],
+    [
+     10975612876543212,
+     "3月"
+    ],
+    [
+     13650412876543212,
+     "4月"
+    ],
+    [
+     16242412876543212,
+     "5月"
+    ],
+    [
+     18920812876543212,
+     "6月"
+    ]
+   ],
+   "context": [
+    [
+     5878012876543211,
+     "2027"
+    ]
+   ],
+   "pinned": "2026",
+   "grid": [
+    -10023187123456788,
+    -7344787123456789,
+    -4666387123456789,
+    -2074387123456789,
+    607612876543211,
+    3199612876543211,
+    5878012876543211,
+    8556412876543211,
+    10975612876543212,
+    13650412876543212,
+    16242412876543212,
+    18920812876543212
+   ],
+   "full": [
+    "2026-06-14 06:06:27.123 456 789 Europe/Amsterdam",
+    "2026-12-10 14:39:47.123 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "360 d",
+    "51 d"
+   ]
+  },
+  {
+   "spec": {
+    "kind": "datetime",
+    "unit": "ns",
+    "origin_ns": "1792879987123456789",
+    "origin": 0,
+    "timezone": "Europe/Amsterdam",
+    "extent": [
+     0,
+     1
+    ],
+    "axis": {
+     "locale": {
+      "name": "ja",
+      "months": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "months_long": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "months_standalone": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "months_standalone_long": [
+       "1月",
+       "2月",
+       "3月",
+       "4月",
+       "5月",
+       "6月",
+       "7月",
+       "8月",
+       "9月",
+       "10月",
+       "11月",
+       "12月"
+      ],
+      "weekdays": [
+       "日",
+       "月",
+       "火",
+       "水",
+       "木",
+       "金",
+       "土"
+      ],
+      "weekdays_long": [
+       "日曜日",
+       "月曜日",
+       "火曜日",
+       "水曜日",
+       "木曜日",
+       "金曜日",
+       "土曜日"
+      ],
+      "am_pm": [
+       "午前",
+       "午後"
+      ],
+      "month_day": "%-m月%-d日",
+      "day": "%Y年%-m月%-d日(%a)",
+      "month": "%Y年%-m月",
+      "second": "%Y年%-m月%-d日 %H:%M:%S"
+     },
+     "format": "%a %A %b %B %Ob %OB %-I %p"
+    }
+   },
+   "left": -11470000000000000,
+   "right": 19530000000000000,
+   "width": 900,
+   "minor": [
+    [
+     -10023187123456788,
+     "水 水曜日 7月 7月 7月 7月 12 午前"
+    ],
+    [
+     -7344787123456789,
+     "土 土曜日 8月 8月 8月 8月 12 午前"
+    ],
+    [
+     -4666387123456789,
+     "火 火曜日 9月 9月 9月 9月 12 午前"
+    ],
+    [
+     -2074387123456789,
+     "木 木曜日 10月 10月 10月 10月 12 午前"
+    ],
+    [
+     607612876543211,
+     "日 日曜日 11月 11月 11月 11月 12 午前"
+    ],
+    [
+     3199612876543211,
+     "火 火曜日 12月 12月 12月 12月 12 午前"
+    ],
+    [
+     5878012876543211,
+     "金 金曜日 1月 1月 1月 1月 12 午前"
+    ],
+    [
+     8556412876543211,
+     "月 月曜日 2月 2月 2月 2月 12 午前"
+    ],
+    [
+     10975612876543212,
+     "月 月曜日 3月 3月 3月 3月 12 午前"
+    ],
+    [
+     13650412876543212,
+     "木 木曜日 4月 4月 4月 4月 12 午前"
+    ],
+    [
+     16242412876543212,
+     "土 土曜日 5月 5月 5月 5月 12 午前"
+    ],
+    [
+     18920812876543212,
+     "火 火曜日 6月 6月 6月 6月 12 午前"
+    ]
+   ],
+   "context": [
+    [
+     5878012876543211,
+     "2027"
+    ]
+   ],
+   "pinned": "2026",
+   "grid": [
+    -10023187123456788,
+    -7344787123456789,
+    -4666387123456789,
+    -2074387123456789,
+    607612876543211,
+    3199612876543211,
+    5878012876543211,
+    8556412876543211,
+    10975612876543212,
+    13650412876543212,
+    16242412876543212,
+    18920812876543212
+   ],
+   "full": [
+    "2026-06-14 06:06:27.123 456 789 Europe/Amsterdam",
+    "2026-12-10 14:39:47.123 456 789 Europe/Amsterdam"
+   ],
+   "span": [
+    "360 d",
+    "51 d"
+   ]
+  },
+  {
+   "spec": {
     "kind": "duration",
     "unit": "ns",
     "origin_ns": "0",
