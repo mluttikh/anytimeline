@@ -4,6 +4,8 @@ The parts of a layer whose settings only matter together, and what a plot shows.
 
 ::: anytimeline.View
 
+::: anytimeline.Theme
+
 ::: anytimeline.PointerEvent
 
 ::: anytimeline.Route

@@ -24,7 +24,7 @@ blocked (VS Code).
 
 The PNG is the plot as it is on screen: the title, subtitle and caption, the lanes and marks in view, folded as
 you folded them, and the legend, at twice the screen's resolution and in the plot's light
-or dark theme. Zoom and fold first to show what matters.
+or dark colors (its [theme](themes.md)). Zoom and fold first to show what matters.
 
 The SVG is drawn by Python for the same view: the same size, time range, lanes in sight,
 folded lanes and theme. So it needs a running kernel; while a cell runs, it waits for it.
@@ -53,6 +53,9 @@ plot.save_image("checkout-trace.svg")                       # shapes and text, f
 plot.save_image("checkout-trace.png", width=1200, scale=2)  # needs anytimeline[png]
 plot.save_image("db.svg", view=View(start, end, lanes=["db"]), theme="dark")
 ```
+
+Pictures draw in the plot's [theme](themes.md), light when it follows the notebook;
+`theme="dark"` draws it dark, and `theme="print"` or a `Theme` draws in that one.
 
 - `.svg` writes shapes, lines and text (no clip paths, filters or images), which slides
   import as shapes you can edit. `.png` needs the optional `resvg-py`:

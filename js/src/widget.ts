@@ -256,6 +256,7 @@ function render({ model, el }: { model: AnyModel; el: HTMLElement }): () => void
   const onHover = () => view.setHover(Boolean(model.get("hover")));
   const onCard = () => view.setCard(model.get("card") !== false);
   const onCursor = () => view.setCursor(model.get("cursor") !== false);
+  const onTheme = () => view.setTheme(model.get("_theme"));
   const onAnimate = () => view.setAnimate(model.get("animate") !== false);
   const onListen = () => (view.listen = new Set((model.get("_listen") ?? []) as string[]));
   const onHidden = () => view.setHidden((model.get("hidden") ?? {}) as Record<string, string[]>);
@@ -299,6 +300,7 @@ function render({ model, el }: { model: AnyModel; el: HTMLElement }): () => void
     ["change:hover", onHover],
     ["change:card", onCard],
     ["change:cursor", onCursor],
+    ["change:_theme", onTheme],
     ["change:animate", onAnimate],
     ["change:hidden", onHidden],
     ["change:_listen", onListen],
@@ -324,6 +326,7 @@ function render({ model, el }: { model: AnyModel; el: HTMLElement }): () => void
   onHover();
   onCard();
   onCursor();
+  onTheme();
   onAnimate();
   onLegendCounts();
   onOverview();

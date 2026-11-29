@@ -63,6 +63,7 @@ from anytimeline.settings import (
     values_or_none,
     whole,
 )
+from anytimeline.themes import Theme, ThemeName, theme_of
 from anytimeline.timebase import TimeBase
 from anytimeline.types import (
     Align,
@@ -258,6 +259,9 @@ class Timeline:
         card: A click on a mark leaves its card: every column of its row, and its link
             (``href=``).
         cursor: A hairline follows the pointer down the lanes, with its time on the axis.
+        theme: The plot's colors and font: a built-in theme's name (``"auto"``,
+            ``"light"``, ``"dark"``, ``"minimal"``, ``"print"``, ``"high-contrast"``) or a
+            [`Theme`][anytimeline.Theme].
         animate: Jumps of the view (zoom to a range, Home, Back, a lane, find) glide for
             200 ms, and between Time and Order the marks move to their new places, so the
             eye keeps its place; ``False``: they cut. Readers who ask their
@@ -326,6 +330,12 @@ class Timeline:
     """A hairline follows the pointer down the lanes, with its time in a label on the axis,
     as precise as the view tells apart (the date only when the view spans more than a
     day). Not on touch screens, and not in pictures."""
+    theme: Theme = setting(Theme(), theme_of, sync=False)
+    """The plot's colors and font: a [`Theme`][anytimeline.Theme], or a built-in one's name:
+    ``"auto"`` (light or dark as the notebook or page is; the default), ``"light"``,
+    ``"dark"``, ``"minimal"`` (no grid lines, no lane bands), ``"print"`` (black on white)
+    or ``"high-contrast"``. It draws the plot, saved pages and pictures alike. A setting
+    is kept as a Theme: ``plot.theme = plot.theme.replace(grid=False)``."""
     animate: bool = setting(True, flag)
     """Jumps of the view glide for 200 ms and the marks move between Time and Order (unless
     the reader's system asks for less motion); ``False``: they cut."""
@@ -406,6 +416,8 @@ class Timeline:
     float64), so that they show over its bins; at most MARKED of them."""
     _notes: dict[str, Any] = setting({})
     """The notes as the browser draws them (ticks, places in the order, lane indices)."""
+    _theme: dict[str, Any] = setting({})
+    """The theme as the browser applies it: its scheme, both sets of colors and the font."""
     _description: str = setting("")
     """What screen readers read for the plot: ``alt``, else ``describe()``."""
     _summary: list[dict[str, Any]] = setting([])
@@ -447,6 +459,7 @@ class Timeline:
         hover: bool = True,
         card: bool = True,
         cursor: bool = True,
+        theme: ThemeName | Theme = "auto",
         animate: bool = True,
         legend: bool | LegendPlace = True,
         legend_counts: bool = False,
@@ -478,6 +491,7 @@ class Timeline:
             "hover": hover,
             "card": card,
             "cursor": cursor,
+            "theme": theme,
             "animate": animate,
             "legend": legend,
             "legend_counts": legend_counts,
@@ -527,6 +541,7 @@ class Timeline:
         """The callbacks: on_select, on_click, on_hover and on_view's."""
         for name, value in given.items():
             self._settings[name] = self._checked(name, value)
+        self._settings["_theme"] = self.theme.to_spec()
         self._update_spec()
 
     # ------------------------------------------------------------------ settings & widget
@@ -1952,7 +1967,7 @@ class Timeline:
         width: int = 960,
         height: int | None = None,
         view: View | None = None,
-        theme: Literal["light", "dark"] = "light",
+        theme: ThemeName | Theme | None = None,
         scale: float = 2,
     ) -> Path:
         """Save a picture of the plot, drawn in Python: no browser, notebook or widget is
@@ -1973,7 +1988,9 @@ class Timeline:
                 every lane).
             view: What to show (a [`View`][anytimeline.View]); None: the plot's
                 [`view`][anytimeline.Timeline.view], as shown or set last.
-            theme: ``"light"`` or ``"dark"``.
+            theme: None: the plot's [`theme`][anytimeline.Timeline.theme] (light when it
+                follows the notebook); ``"light"`` or ``"dark"``: the plot's theme in that
+                scheme; another theme's name or a [`Theme`][anytimeline.Theme]: that one.
             scale: For a PNG, pixels per pixel of the plot (2: sharp on a high-resolution
                 screen or a slide).
 
@@ -1990,7 +2007,7 @@ class Timeline:
         width: int = 960,
         height: int | None = None,
         view: View | None = None,
-        theme: Literal["light", "dark"] = "light",
+        theme: ThemeName | Theme | None = None,
     ) -> str:
         """The picture [`save_image`][anytimeline.Timeline.save_image] saves, as SVG text."""
         return image.svg(self, width=width, height=height, view=view, theme=theme)
@@ -2667,6 +2684,10 @@ class Timeline:
         else:
             self._findable = self._snappable = None
             self._description = self.alt or describe.describe(self)
+
+    @observes("theme")
+    def _theme_changed(self, change: dict[str, Any]) -> None:
+        self._theme = self.theme.to_spec()
 
     @observes("alt")
     def _alt_changed(self, change: dict[str, Any]) -> None:

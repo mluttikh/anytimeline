@@ -82,6 +82,8 @@ export interface Theme {
   over: string;
   /** A dark background: colors of the default palette take their dark step. */
   dark: boolean;
+  /** The font family of the plot's text (Timeline.theme's font). */
+  font: string;
 }
 
 // ---------------------------------------------------------------------- helpers

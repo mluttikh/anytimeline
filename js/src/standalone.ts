@@ -62,6 +62,8 @@ interface Payload {
   card?: boolean;
   /** Timeline.cursor. */
   cursor?: boolean;
+  /** Timeline.theme (themes.Theme.to_spec). */
+  theme?: unknown;
 }
 
 function decodeBase64(b64: string): ArrayBuffer {
@@ -108,6 +110,7 @@ async function show(host: HTMLElement, payload: Payload): Promise<TimelineView> 
   view.setHover(payload.hover !== false);
   view.setCard(payload.card !== false);
   view.setCursor(payload.cursor !== false);
+  view.setTheme(payload.theme);
   view.setAnimate(payload.animate !== false);
   view.setHidden(payload.hidden ?? {});
   view.setShown(payload.shown ?? {});

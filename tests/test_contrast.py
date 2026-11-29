@@ -11,7 +11,7 @@ import numpy as np
 import pytest
 from colorcheck import contrast
 
-from anytimeline import Timeline, image, styling
+from anytimeline import Timeline, image, styling, themes
 
 CSS = (Path(__file__).parent.parent / "js" / "src" / "widget.css").read_text(encoding="utf-8")
 
@@ -38,6 +38,27 @@ def test_the_browser_and_pictures_share_a_theme(name: str) -> None:
     css, twin = THEMES[name], image.THEMES[name]
     for key in ("bg", "text", "muted", "grid", "band", "select", "accent", "over", "border"):
         assert css[key] == getattr(twin, key), key
+
+
+def test_the_default_theme_is_the_stylesheets() -> None:
+    # themes.py's light and dark sets are widget.css's (and so the pictures')
+    assert THEMES["light"] == themes.LIGHT
+    assert THEMES["dark"] == themes.DARK
+
+
+@pytest.mark.parametrize("name", themes.BASES)
+@pytest.mark.parametrize("dark", [False, True])
+def test_every_built_in_theme_stands_out(name: str, dark: bool) -> None:
+    t = themes.Theme(name).colors(dark)  # ty: ignore[invalid-argument-type]
+    for under in {t["bg"], t["band"]}:
+        for key in TEXT:
+            assert contrast(t[key], under) >= 4.5, (name, key, under)
+        for key in MARKS:
+            assert contrast(t[key], under) >= 3, (name, key, under)
+    if name == "high-contrast":
+        assert contrast(t["text"], t["bg"]) >= 15
+        assert contrast(t["muted"], t["bg"]) >= 7
+        assert contrast(t["grid"], t["bg"]) >= 3
 
 
 @pytest.mark.parametrize("name", THEMES)
