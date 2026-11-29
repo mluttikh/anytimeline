@@ -3,6 +3,7 @@
 Every argument, setting and gesture.
 
 - [Mouse and keys](mouse-and-keys.md): what each gesture and key does in the plot.
+- [Cheat sheet](cheat-sheet.md): the gestures and keys used most, on one page.
 - [Timeline](timeline.md): the plot, its layers and settings.
 - [gantt](gantt.md): a Gantt chart in one call.
 - [story](story.md): a story timeline in one call.

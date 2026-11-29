@@ -104,6 +104,10 @@ All notable changes to anytimeline. The format follows
   14:30`, `last 2 h`, `Oct 12`, `2026-10`, `T+5min to T+10min`, `all`. In the plot's time
   zone and the axis' locale; durations and numbers on plots of them; in saved pages too.
 
+- **Docs**: a **gallery** of 17 plots, each a thumbnail in the site's light or dark theme
+  that links to the live plot and its code; a one-page **cheat sheet** of gestures and keys;
+  and every built-in theme side by side in "Colors and fonts: themes".
+
 ### Fixed
 
 - A layer drawn again over the same data with other symbols, sizes, patterns or colors (a
