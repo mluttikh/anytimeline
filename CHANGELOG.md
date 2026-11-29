@@ -76,6 +76,11 @@ All notable changes to anytimeline. The format follows
   gets the geometric symbols by itself. Colored and shaped by one column, the legend shows
   each color with its symbol in one block.
 
+- **Images in story boxes**: `story(..., image="photo")` and `events(..., stems=True,
+  image=...)` show each event's image as a square at its box's left, cropped to fill it.
+  Files and bytes (PNG, JPEG, GIF, WebP, SVG) are embedded, so saved pages show them
+  offline; links load in the browser. The plot, PNG snapshots and pictures show them alike.
+
 ### Fixed
 
 - A layer drawn again over the same data with other symbols, sizes, patterns or colors (a

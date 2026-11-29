@@ -121,6 +121,9 @@ export interface EventsLayerSpec {
   size: { values: BufferRef | null; value: number | null; legend: { title: string; items: { label: string; size: number }[] } | null };
   text: BufferRef | null;
   importance: BufferRef | null;
+  /** image= (stems): each event's index into `sources` (0xFFFFFFFF: none), and the images
+   * (links and data URLs). */
+  image?: { index: BufferRef; sources: BufferRef } | null;
   tooltip: string[];
   route: { segments: BufferRef; count: number; color: string | null; width: number } | null;
   /** A page's events: the table row of each (to copy a measure as Python). */

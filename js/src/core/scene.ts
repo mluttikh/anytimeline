@@ -72,6 +72,9 @@ export interface EventsData {
   symbol: Uint8Array;
   text: string[] | null;
   importance: Float32Array | null;
+  /** Each event's image (an index into imageSources; NO_IMAGE: none), or null. */
+  image: Uint32Array | null;
+  imageSources: string[];
   /** Pairs of event indices. */
   segments: Uint32Array | null;
   /** True when colors follow the theme (filled at draw time). */
@@ -120,6 +123,8 @@ export function decodeEvents(spec: EventsLayerSpec, source: DataSource, hide: Hi
     symbol,
     text: spec.text ? decodeStrings(spec.text, source) : null,
     importance: spec.importance ? (view(spec.importance, source) as Float32Array) : null,
+    image: spec.image ? (view(spec.image.index, source) as Uint32Array) : null,
+    imageSources: spec.image ? decodeStrings(spec.image.sources, source) : [],
     segments: spec.route ? (view(spec.route.segments, source) as Uint32Array) : null,
     themeColor,
     dark: false,

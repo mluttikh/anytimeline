@@ -19,6 +19,7 @@ SVG = "{http://www.w3.org/2000/svg}"
 
 # what PowerPoint, Keynote and Google Slides import as shapes and text: no clip paths, masks,
 # filters, patterns, CSS, images or foreign objects (title and desc are read, not drawn)
+# (the one exception: a story's images, image=, imported as pictures; tests/test_media.py)
 ELEMENTS = {
     "svg",
     "title",

@@ -4,7 +4,7 @@
 import { dimmedAt, hiddenAt } from "./hiding";
 import { type BarView, DIM_TEXT } from "./bars";
 import { FLAG_SELECTED } from "./renderers/renderer";
-import { clusterHidden, levelOffset, levelsFor, placeStems, type StemItem, type StemPlaced, type StemShape, wrapText } from "./stems";
+import { clusterHidden, IMAGE_LINES, levelOffset, levelsFor, NO_IMAGE, placeStems, type StemItem, type StemPlaced, type StemShape, wrapText } from "./stems";
 import type { ValueView } from "./values";
 import { lowerBound, parseHex, upperBound } from "./scene";
 import { fmtNumber, TimeAxis } from "./time";
@@ -406,6 +406,12 @@ export function drawStems(view: TimelineView, ctx: CanvasRenderingContext2D, plo
     const badgeFont = `600 ${Math.max(6, view.fs - 2)}px ${view.theme.font}`;
     // the widest a box gets: label_width, or 16 × the text size; 0: no limit
     const maxW = spec.label_width === 0 ? Infinity : spec.label_width ?? 16 * view.fs;
+    // images (image=): a square at a box's left, IMAGE_LINES lines high; a layer with any
+    // makes all its boxes that high
+    const pictures = l.data.image;
+    const thumb = IMAGE_LINES * lineH;
+    const hasImage = (i: number) => pictures !== null && pictures[i] !== NO_IMAGE;
+    const anyImage = pictures !== null && pictures.some((v) => v !== NO_IMAGE);
     const src = view.xsrc(l);
     // (and what the layer hides: a hidden event has no box)
     const key = [cam.scale, view.laneH, view.rowsVersion, view.fs, view.xscale, shape, maxW, view.laneAt.length, l0, l1, l.data.hide.version].join(":");
@@ -443,13 +449,14 @@ export function drawStems(view: TimelineView, ctx: CanvasRenderingContext2D, plo
           rows.set(i, lines);
           most = Math.max(most, lines.length);
           const w = Math.max(...lines.map((ln) => measure(ln.head ? timeFont : titleFont)(ln.text)));
-          items.push({ index: i, x: (src[i] - cam.left) * cam.scale, w: Math.ceil(w) + 2 * padX, importance: l.data.importance?.[i] ?? 0 });
+          const img = hasImage(i) ? thumb + padX : 0;
+          items.push({ index: i, x: (src[i] - cam.left) * cam.scale, w: Math.ceil(w) + 2 * padX + img, importance: l.data.importance?.[i] ?? 0 });
         }
         perRow.set(r, items);
       }
       // one height for all boxes of the layer, so levels are rows; as many levels as fit
       // in each lane's own height
-      const boxH = most * lineH + 2 * padY;
+      const boxH = Math.max(most * lineH, anyImage ? thumb : 0) + 2 * padY;
       const levelsOf = (r: number) => levelsFor(view.rowH(r), boxH, gap, start);
       let levels = 0;
       for (const r of perRow.keys()) levels = Math.max(levels, levelsOf(r));
@@ -604,10 +611,31 @@ export function drawStems(view: TimelineView, ctx: CanvasRenderingContext2D, plo
       ctx.strokeStyle = selected ? view.theme.select : hovered ? css(mix(c, ink, 0.3)) : css(mix(bg, c, 0.45));
       ctx.lineWidth = selected ? 2 : 1;
       ctx.stroke();
+      // the image, cropped to a square (until it loads, or when it fails: a tinted square)
+      let textX = x0 + padX;
+      if (hasImage(i)) {
+        const ix = Math.round(x0 + padX);
+        const iy = Math.round(top + padY);
+        const img = view.picture(l.data.imageSources[pictures![i]]);
+        ctx.save();
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(ix, iy, thumb, thumb, 4);
+        else ctx.rect(ix, iy, thumb, thumb);
+        ctx.clip();
+        if (img && img.naturalWidth && img.naturalHeight) {
+          const s = Math.min(img.naturalWidth, img.naturalHeight);
+          ctx.drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, ix, iy, thumb, thumb);
+        } else {
+          ctx.fillStyle = css(mix(bg, c, 0.2));
+          ctx.fill();
+        }
+        ctx.restore();
+        textX += thumb + padX;
+      }
       (cache.rows.get(i) ?? []).forEach((line, k) => {
         ctx.font = line.head ? timeFont : titleFont;
         ctx.fillStyle = line.head ? css(mix(c, ink, 0.35)) : view.theme.text;
-        ctx.fillText(line.text, x0 + padX, top + padY + lineH * (k + 0.5));
+        ctx.fillText(line.text, textX, top + padY + lineH * (k + 0.5));
       });
       view.stemHits.push({ layer: li, index: i, x0, y0: top, x1: x0 + p.w, y1: top + boxH });
     }

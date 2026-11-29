@@ -106,6 +106,7 @@ def story(
     color: str | None = None,
     palette: PaletteName | Mapping[Any, str] | Sequence[str] | None = None,
     symbol: str | None = None,
+    image: str | None = None,
     importance: str | None = None,
     stems: Stem | StemShape | bool = True,
     tooltip: str | Sequence[str] | None = None,
@@ -129,6 +130,8 @@ def story(
         color: A column to color the events by (a kind, a severity), or one color.
         palette: Colors for the categories of ``color``: a palette's name, a list, or a dict.
         symbol: A column to give the events' marks shapes by.
+        image: A column of images shown in the boxes, left of the text: links, files or
+            bytes (files and bytes are embedded).
         importance: A numeric column: when the boxes do not fit, the more important keep
             theirs.
         stems: The boxes' stems: ``True`` (straight: each box over its event), ``"curved"``
@@ -161,6 +164,7 @@ def story(
         color=color,
         palette=palette,
         symbol=symbol,
+        image=image,
         importance=importance,
         tooltip=tooltip,
         name="events",
