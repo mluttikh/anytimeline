@@ -91,6 +91,11 @@ All notable changes to anytimeline. The format follows
   Durations as measures take them, or numbers on a plot of numbers. On the Time scale, and
   in pictures too.
 
+- **Range buttons**: `Timeline(ranges=["15min", "1 h", "all"])` puts buttons for spans
+  of time at the left of the toolbar. A span ends where the view ends, within the data, so
+  from the whole timeline it shows the data's last 15 minutes; `"all"` is the whole
+  timeline. Labels with a dict: `ranges={"Shift": "8 h", "All": "all"}`.
+
 ### Fixed
 
 - A layer drawn again over the same data with other symbols, sizes, patterns or colors (a

@@ -70,6 +70,31 @@ plot.overview = False
 
 A plot without a set height grows by the strip; with `height=`, the lanes give it room.
 
+## Buttons for ranges
+
+`ranges=` puts buttons for spans of time at the left of the toolbar, as in dashboards:
+
+```python exec="on" source="above" session="zoom-ranges" html="true"
+from anytimeline import Timeline
+from anytimeline.synthetic import service_log
+
+plot = Timeline(title="Service log", ranges=["5min", "15min", "1 h", "all"], height=300)
+plot.events(service_log(), lane="service", color="level")
+print(plot._embed_html())
+```
+
+- A button shows its span **ending where the view ends**, kept within the data. From the
+  whole timeline, `"15min"` shows the data's last 15 minutes. Further in, it keeps the
+  time at the right of the view and changes how much shows before it. **Back**
+  (Backspace) goes to the view before it.
+- `"all"` is the whole timeline, as **Home** is. The button whose span the view shows is
+  pressed.
+- A span is a duration, as measures and `zoom_min=` take it (`"200ms"`, `"15min"`,
+  `"1.5 h"`, `"7d"`, a `timedelta`), or a number on a plot of numbers. The button reads
+  as written; give labels with a dict: `ranges={"Shift": "8 h", "Week": "7d", "All": "all"}`.
+- The buttons show with `toolbar=False` too, since you asked for them. On the Order scale
+  the spans are grayed: a span is of time.
+
 ## How far the view zooms
 
 `zoom_min=` and `zoom_max=` limit the time range the view shows. Zooming in stops at

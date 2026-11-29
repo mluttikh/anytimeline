@@ -415,6 +415,7 @@ export class TimelineView implements DetailView {
       xscale: (xs) => this.setXScale(xs, true),
       previous: () => this.previousView(),
       home: () => this.resetView(),
+      range: (span) => this.showSpan(span),
       clear: () => this.callbacks.onGesture?.({ kind: "clear" }),
       legend: () => this.toggleLegend(),
       fullscreen: () => this.toggleFullscreen(),
@@ -2204,7 +2205,25 @@ export class TimelineView implements DetailView {
       dodges: this.layers.some((l) => l.data.spec.overlap === "dodge" && !isStems(l)),
       measures: !this.measuresHidden,
       hasMeasures: !!this.notes.measures?.length || this.localMeasures.length > 0,
+      ranges: this.spec?.time.ranges ?? [],
+      span: this.camera.span,
     });
+  }
+
+  /** A range button (ranges=): `span` ending where the view ends, kept within the data (so
+   * from the whole timeline: its last `span`); null: the whole timeline. Back undoes it. */
+  showSpan(span: number | null): void {
+    if (span === null) return this.resetView();
+    if (this.xscale !== "time" || !(span > 0)) return;
+    const [lo, hi] = this.camera.limits;
+    let b = Math.min(this.camera.right, hi);
+    let a = b - span;
+    if (a < lo) {
+      a = lo;
+      b = lo + span;
+    }
+    this.pushHistory();
+    this.glide(() => this.camera.fit(a, b, 0));
   }
 
   /** Show the measures, or hide them all (and the bands they take). */
