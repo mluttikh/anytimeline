@@ -2491,3 +2491,59 @@ test("axis: a new axis from Python relabels the ticks and the cursor, and keeps 
   await page.waitForTimeout(300);
   expect((await labels()).every((l) => /^\d\d:\d\d(:\d\d)?$/.test(l))).toBe(true);
 });
+
+test("axis: below the lanes, or both: the layout, zooming by the axis, the cursor", async ({ page }) => {
+  await open(page, "service_time");
+  const box = await stageBox(page);
+  const setAxis = (axis: unknown) =>
+    page.evaluate((a) => {
+      const m = (window as any).__model;
+      const spec = m.state._spec;
+      m.state._spec = { ...spec, time: { ...spec.time, axis: a } };
+      m.emit("change:_spec");
+    }, axis);
+  const layout = () =>
+    view(page).evaluate((root: any) => {
+      const v = root.__view;
+      return { plot: v.plot(), bands: v.axisBands(), axisH: v.axisH, height: v.height, overviewH: v.overviewH };
+    });
+  const top = await layout();
+  expect(top.bands).toEqual([{ y: 0, h: top.axisH, below: false }]);
+  await setAxis({ position: "bottom" });
+  await page.waitForTimeout(300);
+  const bottom = await layout();
+  // the lanes move up into the room the axis left, and the axis is under them
+  expect(bottom.plot.y).toBe(top.plot.y - top.axisH);
+  expect(bottom.plot.h).toBe(top.plot.h);
+  expect(bottom.bands).toHaveLength(1);
+  expect(bottom.bands[0].below).toBe(true);
+  expect(bottom.bands[0].y).toBeGreaterThanOrEqual(bottom.plot.y + bottom.plot.h);
+  expect(bottom.bands[0].y + bottom.axisH).toBeLessThanOrEqual(bottom.height);
+  await page.locator("#plot").screenshot({ path: "test-results/shots/axis_bottom.png" });
+  // the time cursor's label is on the axis below
+  const midY = box.y + bottom.plot.y + bottom.plot.h / 2;
+  await page.mouse.move(box.x + box.width / 2, midY);
+  const label = (await page.locator(".atl-cursor-label").boundingBox())!;
+  expect(label.y - box.y).toBeGreaterThanOrEqual(bottom.bands[0].y);
+  // dragging along the axis below zooms to the dragged time, as above
+  const span = () => view(page).evaluate((root: any) => root.__view.camera.right - root.__view.camera.left);
+  const before = await span();
+  const y = box.y + bottom.bands[0].y + bottom.axisH / 2;
+  await page.mouse.move(box.x + bottom.plot.x + 100, y);
+  await page.mouse.down();
+  await page.mouse.move(box.x + bottom.plot.x + 200, y, { steps: 6 });
+  await page.mouse.up();
+  await page.waitForTimeout(600);
+  expect(await span()).toBeLessThan(before / 2);
+  // both: one above, one below; the lanes give up room for the second
+  await setAxis({ position: "both" });
+  await page.waitForTimeout(300);
+  const both = await layout();
+  expect(both.bands.map((b: any) => b.below)).toEqual([false, true]);
+  expect(both.plot.y).toBe(top.plot.y);
+  // (zoomed in, the overview strip shows: under the axis below)
+  expect(both.overviewH).toBeGreaterThan(0);
+  expect(both.plot.h).toBe(top.plot.h - top.axisH - both.overviewH);
+  expect(both.bands[1].y + both.axisH + both.overviewH).toBeLessThanOrEqual(both.height);
+  await page.locator("#plot").screenshot({ path: "test-results/shots/axis_both.png" });
+});

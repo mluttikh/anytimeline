@@ -28,17 +28,33 @@ export function drawLinkedCursor(view: TimelineView, ctx: CanvasRenderingContext
 }
 
 export function drawAxis(view: TimelineView, ctx: CanvasRenderingContext2D, plot: { x: number; y: number; w: number; h: number }, ticks: ReturnType<TimeAxis["ticks"]>): void {
+  for (const band of view.axisBands(plot)) drawAxisBand(view, ctx, plot, ticks, band);
+}
+
+/** Where an axis band's parts go (Axis.position): above the lanes its line is at its
+ * bottom, the tick labels over it and the context row at the top; below the lanes, the
+ * same mirrored. */
+export function axisRows(view: TimelineView, band: { y: number; h: number; below: boolean }): { line: number; tick0: number; tick1: number; label: number; context: number; mark: number } {
+  const { y, h } = band;
+  const fs = view.fs;
+  const markH = Math.round(fs * 1.17);
+  if (!band.below) return { line: y + h - 0.5, tick0: y + h - 5, tick1: y + h, label: y + h - Math.round(fs * 0.75), context: y + Math.round(fs * 1.25), mark: y + 4 };
+  return { line: y + 0.5, tick0: y, tick1: y + 5, label: y + 5 + Math.round(fs * 1.05), context: y + h - Math.round(fs * 0.45), mark: y + h - 4 - markH };
+}
+
+function drawAxisBand(view: TimelineView, ctx: CanvasRenderingContext2D, plot: { x: number; y: number; w: number; h: number }, ticks: ReturnType<TimeAxis["ticks"]>, band: { y: number; h: number; below: boolean }): void {
+  const rows = axisRows(view, band);
   ctx.save();
   ctx.fillStyle = view.theme.bg;
-  ctx.fillRect(0, 0, view.width, view.axisH);
+  ctx.fillRect(0, band.y, view.width, band.h);
   ctx.strokeStyle = view.theme.muted;
   ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.moveTo(plot.x, view.axisH - 0.5);
-  ctx.lineTo(plot.x + plot.w, view.axisH - 0.5);
+  ctx.moveTo(plot.x, rows.line);
+  ctx.lineTo(plot.x + plot.w, rows.line);
   ctx.stroke();
   ctx.beginPath();
-  ctx.rect(plot.x, 0, plot.w, view.axisH);
+  ctx.rect(plot.x, band.y, plot.w, band.h);
   ctx.clip();
   ctx.textBaseline = "alphabetic";
   ctx.textAlign = "center";
@@ -49,8 +65,8 @@ export function drawAxis(view: TimelineView, ctx: CanvasRenderingContext2D, plot
   const larger = new Set(ticks.context.map((c) => c.x));
   for (const t of ticks.minor) {
     const x = plot.x + view.camera.toPx(t.x);
-    ctx.moveTo(Math.round(x) + 0.5, view.axisH - 5);
-    ctx.lineTo(Math.round(x) + 0.5, view.axisH);
+    ctx.moveTo(Math.round(x) + 0.5, rows.tick0);
+    ctx.lineTo(Math.round(x) + 0.5, rows.tick1);
     const major = larger.has(t.x);
     ctx.font = major ? `500 ${Math.max(6, view.fs - 1)}px ${view.theme.font}` : view.font(-1);
     const w = tabularWidth(ctx, t.label);
@@ -60,7 +76,7 @@ export function drawAxis(view: TimelineView, ctx: CanvasRenderingContext2D, plot
     const cx = Math.min(plot.x + plot.w - w / 2, Math.max(plot.x + w / 2, x));
     if (cx - w / 2 > lastEnd + 6) {
       ctx.fillStyle = major ? view.theme.text : view.theme.muted;
-      fillTabular(ctx, t.label, cx, view.axisH - Math.round(view.fs * 0.75));
+      fillTabular(ctx, t.label, cx, rows.label);
       lastEnd = cx + w / 2;
     }
   }
@@ -70,14 +86,14 @@ export function drawAxis(view: TimelineView, ctx: CanvasRenderingContext2D, plot
   ctx.font = view.font(-1);
   ctx.fillStyle = view.theme.muted;
   ctx.textAlign = "left";
-  const y = Math.round(view.fs * 1.25);
+  const y = rows.context;
   let pinnedEnd = plot.x + 4 + tabularWidth(ctx, ticks.pinned);
   const firstBoundary = ticks.context.length ? plot.x + view.camera.toPx(ticks.context[0].x) : Infinity;
   if (ticks.pinned && firstBoundary > pinnedEnd + 8) fillTabular(ctx, ticks.pinned, plot.x + 4, y);
   else pinnedEnd = -Infinity;
   for (const c of ticks.context) {
     const x = plot.x + view.camera.toPx(c.x);
-    ctx.fillRect(Math.round(x), 4, 1, Math.round(view.fs * 1.17));
+    ctx.fillRect(Math.round(x), rows.mark, 1, Math.round(view.fs * 1.17));
     // whole or not at all: "Nove" at the right edge reads as a word of its own
     if (x + 4 + tabularWidth(ctx, c.label) <= plot.x + plot.w) fillTabular(ctx, c.label, x + 4, y);
   }
@@ -150,7 +166,9 @@ export function drawLanes(view: TimelineView, ctx: CanvasRenderingContext2D, plo
     ctx.font = view.font(-1);
     ctx.fillStyle = view.theme.muted;
     ctx.textAlign = "right";
-    ctx.fillText(ellipsize(ctx, view.spec!.lanes.title, plot.x - 12), plot.x - 8, view.axisH - Math.round(view.fs * 0.75));
+    const band = view.axisBands(plot)[0];
+    const y = band ? axisRows(view, band).label : view.axisH - Math.round(view.fs * 0.75);
+    ctx.fillText(ellipsize(ctx, view.spec!.lanes.title, plot.x - 12), plot.x - 8, y);
     ctx.restore();
   }
   // a scroll hint when lanes do not fit
@@ -239,27 +257,33 @@ export function visibleGaps(view: TimelineView, ctx: CanvasRenderingContext2D, p
 
 /** Break marks on the axis line, and the gaps' labels in the axis' top row. */
 export function drawGaps(view: TimelineView, ctx: CanvasRenderingContext2D, plot: { x: number; y: number; w: number; h: number }, gaps: { x: number; label: string | null }[]): void {
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(plot.x, 0, plot.w, view.axisH + 4);
-  ctx.clip();
-  ctx.strokeStyle = view.theme.muted;
-  ctx.lineWidth = 1.2;
-  ctx.beginPath();
-  const y = view.axisH - 1;
-  for (const { x } of gaps) {
-    ctx.moveTo(x - 4, y + 3);
-    ctx.lineTo(x - 1, y - 3);
-    ctx.moveTo(x + 1, y + 3);
-    ctx.lineTo(x + 4, y - 3);
+  const bands = view.axisBands(plot);
+  for (const band of bands) {
+    const rows = axisRows(view, band);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(plot.x, band.y - 4, plot.w, band.h + 8);
+    ctx.clip();
+    ctx.strokeStyle = view.theme.muted;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    const y = band.below ? band.y + 1 : band.y + band.h - 1;
+    for (const { x } of gaps) {
+      ctx.moveTo(x - 4, y + 3);
+      ctx.lineTo(x - 1, y - 3);
+      ctx.moveTo(x + 1, y + 3);
+      ctx.lineTo(x + 4, y - 3);
+    }
+    ctx.stroke();
+    // the gaps' labels in the context row of the first band
+    if (band === bands[0]) {
+      ctx.font = view.font(-1);
+      ctx.textAlign = "center";
+      ctx.fillStyle = view.theme.muted;
+      for (const g of gaps) if (g.label) ctx.fillText(g.label, g.x, rows.context);
+    }
+    ctx.restore();
   }
-  ctx.stroke();
-  ctx.font = view.font(-1);
-  ctx.textAlign = "center";
-  ctx.fillStyle = view.theme.muted;
-  const top = Math.round(view.fs * 1.25);
-  for (const g of gaps) if (g.label) ctx.fillText(g.label, g.x, top);
-  ctx.restore();
 }
 
 /** A zoom range (a band in the text color) or a selection (dashed, in the selection color). */

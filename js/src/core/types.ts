@@ -42,6 +42,8 @@ export interface AxisSpec {
   /** Axis.relative_to as absolute ns (int64 as a decimal string): ticks are "T+…" from it. */
   anchor_ns?: string | null;
   week_start?: "monday" | "sunday";
+  /** Where the axis is: above the lanes, below them, or both. */
+  position?: "top" | "bottom" | "both";
   /** Lines across the lanes at every tick, at the larger unit's starts, or none. */
   grid?: "ticks" | "major" | "none";
 }

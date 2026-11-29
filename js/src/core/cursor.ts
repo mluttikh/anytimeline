@@ -33,7 +33,10 @@ export function placeCursor(view: TimelineView): void {
   const p = view.pointer;
   const plot = view.plot();
   const axis = view.axis;
-  const on = view.cursorOn && !view.pointerTouch && p !== null && !!view.spec && !!axis && p.x >= plot.x && p.x <= plot.x + plot.w && p.y >= 0 && p.y <= plot.y + plot.h;
+  const bands = view.axisBands(plot);
+  const below = bands.find((b) => b.below);
+  const bottom = below ? below.y + below.h : plot.y + plot.h;
+  const on = view.cursorOn && !view.pointerTouch && p !== null && !!view.spec && !!axis && p.x >= plot.x && p.x <= plot.x + plot.w && p.y >= 0 && p.y <= bottom;
   if (!on || !p || !axis) {
     c.line.hidden = c.label.hidden = true;
     return;
@@ -50,9 +53,11 @@ export function placeCursor(view: TimelineView): void {
     c.w = c.label.offsetWidth;
     c.h = c.label.offsetHeight;
   }
-  // on the row of the tick labels, centered on the line, kept within the plot
+  // on the row of the tick labels of the first axis (Axis.position), centered on the line,
+  // kept within the plot
   const { w, h } = c;
   const left = Math.min(plot.x + plot.w - w, Math.max(plot.x, x - w / 2));
-  const top = Math.max(0, view.axisH - 6 - h);
+  const band = bands[0];
+  const top = band?.below ? band.y + 6 : Math.max(0, (band?.h ?? view.axisH) - 6 - h);
   c.label.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
 }
