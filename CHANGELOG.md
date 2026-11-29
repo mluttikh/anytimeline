@@ -96,6 +96,10 @@ All notable changes to anytimeline. The format follows
   from the whole timeline it shows the data's last 15 minutes; `"all"` is the whole
   timeline. Labels with a dict: `ranges={"Shift": "8 h", "All": "all"}`.
 
+- **Double-click on the time axis** zooms to the interval between its two ticks there
+  (08:10 to 08:20, a day between two midnights); again for the next level down. Back
+  steps out.
+
 ### Fixed
 
 - A layer drawn again over the same data with other symbols, sizes, patterns or colors (a
