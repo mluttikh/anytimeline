@@ -121,6 +121,8 @@ DISPLAYS = get_args(Display)
 ALIGNS = get_args(Align)
 FONT_SIZES = (8, 24)
 WINDOW_KEEP = 8
+TABLE_ROWS = 500
+"""The most rows the browser's table lists ("Show as table"; table.ts's twin)."""
 UNDO_STEPS = 50
 """How many changes of the selection ``undo_selection`` can take back."""
 MARKED = 100_000
@@ -2639,6 +2641,18 @@ class Timeline:
             "rows": [tooltips.row(name, value) for name, value in values.items()],
             "href": common.texts(self._tables[layer], href, np.array([row]))[0] if href else None,
         }
+
+    def _rows(self, layer: str, indices: list[int]) -> list[list[list[str]]]:
+        """Every column of some marks' rows, as the card has them: the table's (at most
+        ``TABLE_ROWS`` of them; the rest are not answered)."""
+        rec = self._layers[layer]
+        table = self._tables[layer]
+        out = []
+        for index in indices[:TABLE_ROWS]:
+            row = int(rec.rows[rec.perm[index]])
+            values = tables.row_values(table, row)
+            out.append([tooltips.row(name, value) for name, value in values.items()])
+        return out
 
     # ------------------------------------------------------------------ selection
 

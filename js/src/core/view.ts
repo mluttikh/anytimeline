@@ -12,6 +12,7 @@
 
 import { BarLayer, decodeBars, fit } from "./bars";
 import { TimeCamera } from "./camera";
+import { MarksTable } from "./table";
 import { announcer, marksStop, type Nav } from "./marknav";
 import { GLIDE_MS, glidePath, type GlideState, MORPH_MARKS, MORPH_MS } from "./motion";
 import { buildHelp } from "./help";
@@ -82,6 +83,8 @@ export interface ViewCallbacks {
   onTooltip?: (layer: string, index: number) => Promise<string[][]>;
   /** Every column of a mark's row and its link, for its card. */
   onCard?: (layer: string, index: number) => Promise<CardAnswer>;
+  /** The columns of some marks' rows (a layer's, by index), for the table (table.ts). */
+  onRows?: (layer: string, indices: number[]) => Promise<string[][][]>;
   /** What a bin of a layer sent as levels holds (rows of category and count). */
   onBinTooltip?: (layer: string, scale: XScale, lane: number, range: [number, number]) => Promise<string[][]>;
   /** A window of a layer sent as levels (Python serves them; without, the levels are all). */
@@ -425,6 +428,7 @@ export class TimelineView implements DetailView {
       range: (span) => this.showSpan(span),
       clear: () => this.callbacks.onGesture?.({ kind: "clear" }),
       legend: () => this.toggleLegend(),
+      table: () => this.toggleTable(),
       fullscreen: () => this.toggleFullscreen(),
       exportEntries: () =>
         exportEntries({
@@ -470,7 +474,8 @@ export class TimelineView implements DetailView {
     this.stage.append(this.back, this.front, this.cursor.line, this.cursor.label, this.tooltip, this.notice, this.finder.el);
     this.marksEl = marksStop(this);
     this.announceEl = announcer();
-    this.root.append(this.marksEl, this.header, this.stage, this.captionEl, this.descriptionEl, this.announceEl);
+    this.marksTable = new MarksTable(this);
+    this.root.append(this.marksEl, this.header, this.stage, this.marksTable.el, this.captionEl, this.descriptionEl, this.announceEl);
     this.tips = new Tips(this.root, this.header);
     // the hint for the active tool, for the first seconds the plot has the focus
     this.root.addEventListener("focus", () => {
@@ -984,6 +989,8 @@ export class TimelineView implements DetailView {
   navAt: Nav | null = null;
   /** The Tab stop of the marks, first in the plot. */
   readonly marksEl: HTMLDivElement;
+  /** The marks as a table under the plot ("Show as table"). */
+  readonly marksTable: MarksTable;
   /** Where the marks' keyboard is, said for screen readers (a live region). */
   readonly announceEl: HTMLDivElement;
   /** The tooltip shown with these rows (the keyboard's mark says them), or null. */
@@ -1027,6 +1034,7 @@ export class TimelineView implements DetailView {
     for (const b of this.bars) b.applyMarks(this.marks[b.data.spec.name]);
     this.requestRender();
     this.updateToolbar();
+    this.marksTable?.refresh();
   }
 
   // ------------------------------------------------------------------ data
@@ -1232,6 +1240,7 @@ export class TimelineView implements DetailView {
    * entries (changed in place, so the focus stays) and the counts (`now`: and the frame). */
   private applyHidden(now = true): void {
     for (const l of this.spec?.layers ?? []) setHide(this.hideFor(l.name), l.color.legend, this.hidden, this.shown);
+    this.marksTable?.refresh();
     syncLegend(this.legendEl, this.shown);
     this.applyFocus();
     for (const l of this.layers) l.dodged = null;
@@ -2232,6 +2241,7 @@ export class TimelineView implements DetailView {
       hasMeasures: !!this.notes.measures?.length || this.localMeasures.length > 0,
       ranges: this.spec?.time.ranges ?? [],
       span: this.camera.span,
+      table: this.marksTable?.isOpen ?? false,
     });
   }
 
@@ -2331,6 +2341,14 @@ export class TimelineView implements DetailView {
   setToolbar(show: ToolbarShow): void {
     this.toolbar.configure(show);
     this.layout(); // the header's height may change
+  }
+
+  /** Show the marks as a table under the plot, or close it (`on`: which). */
+  toggleTable(on = !this.marksTable.isOpen): void {
+    this.marksTable.open(on);
+    this.updateToolbar();
+    if (on) this.marksTable.el.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
+    else this.root.focus({ preventScroll: true });
   }
 
   toggleLegend(): void {
@@ -2537,6 +2555,7 @@ export class TimelineView implements DetailView {
   }
 
   afterMove(): void {
+    this.marksTable?.refresh();
     this.shareRange();
     this.requestRender();
     this.reportView();
@@ -2704,6 +2723,7 @@ export class TimelineView implements DetailView {
   };
 
   destroy(): void {
+    this.marksTable.destroy();
     this.setLink(null);
     this.resizeObserver.disconnect();
     this.themeWatch.disconnect();

@@ -40,6 +40,8 @@ export interface ToolbarActions {
   measures(on: boolean): void;
   /** A range button (ranges=): show this span (ticks), or the whole timeline (null). */
   range(span: number | null): void;
+  /** Show the marks as a table under the plot, or close it. */
+  table(): void;
 }
 
 export interface ToolbarState {
@@ -70,6 +72,8 @@ export interface ToolbarState {
   /** ranges=: the range buttons, and the span the view shows (ticks). */
   ranges: { label: string; span: number | null }[];
   span: number;
+  /** Whether the marks show as a table. */
+  table: boolean;
 }
 
 /** How long the hint stays after the tool changes (ms) before it fades. */
@@ -331,12 +335,13 @@ export class Toolbar {
     const exporting = menuItem("Export image…", "Export image", "e", () => this.toggleExport(true));
     exporting.setAttribute("aria-haspopup", "menu");
     const help = menuItem("Mouse and keys", "Mouse and keys", "?", pick(actions.help));
+    this.tableItem = menuItem("Show as table", "Show as table", "", pick(actions.table), "menuitemcheckbox");
     this.moreMenu = document.createElement("div");
     this.moreMenu.className = "atl-popover atl-toolbar-menu";
     this.moreMenu.hidden = true;
     this.moreMenu.setAttribute("role", "menu");
     this.moreMenu.setAttribute("aria-label", "More");
-    this.moreMenu.append(this.back, this.legend, display, exporting, help);
+    this.moreMenu.append(this.back, this.legend, display, this.tableItem, exporting, help);
     this.moreMenu.addEventListener("pointerdown", (e) => e.stopPropagation());
     arrowKeys(this.moreMenu);
 
@@ -413,6 +418,7 @@ export class Toolbar {
   }
 
   private refreshStop: () => void;
+  private tableItem: HTMLButtonElement;
 
   /** The toolbar's own buttons, left to right (not those of its menus). */
   private buttons(): HTMLElement[] {
@@ -490,6 +496,7 @@ export class Toolbar {
     this.clear.dataset.tip = `Clear the selection (${s.selected} selected) · Esc`;
     this.legend.hidden = !s.hasLegend;
     this.legend.setAttribute("aria-checked", String(s.legend));
+    this.tableItem.setAttribute("aria-checked", String(s.table));
     this.full.hidden = !s.fullscreenAvailable || !this.has("fullscreen");
     this.full.innerHTML = s.fullscreen ? ICONS.collapse : ICONS.expand;
     this.full.setAttribute("aria-label", s.fullscreen ? "Leave full screen" : "Full screen");

@@ -14,6 +14,10 @@ All notable changes to anytimeline. The format follows
   shows its tooltip; Enter selects it, Space folds a group, Esc goes back to the plot. A
   screen reader hears each place: "auth, 400 events, 2 of 5"; a mark as its tooltip shows
   it, with its place in the lane ("time 08:00:10, level info, 1 of 793").
+- **Show as table** in the ⋯ menu: the selected marks, else those in the time range shown,
+  as a table under the plot with the tooltip's columns (in a notebook, every column of each
+  row), sorted by a click on a column's name. A click on a row shows its mark; **Copy**
+  copies the rows tab-separated. At most 500 rows, with a count; in saved pages too.
 
 ### Changed
 
