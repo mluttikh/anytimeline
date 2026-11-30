@@ -193,6 +193,7 @@ function render({ model, el }: { model: AnyModel; el: HTMLElement }): () => void
       return p;
     },
     onCard: (layer, index) => ask(model, s, { type: "card", layer, index }).then((msg) => ({ rows: (msg.rows ?? []) as string[][], href: msg.href as string | null })),
+    onRows: (layer, indices) => ask(model, s, { type: "rows", layer, indices }).then((msg) => (msg.rows ?? []) as string[][][]),
     onBinTooltip: (layer, scale, lane, range) => ask(model, s, { type: "tooltip", layer, bin: { scale, lane, range } }).then((msg) => msg.rows as string[][]),
     onUndo: (redo) => send(model, { type: redo ? "redo" : "undo" }),
     onAnnotate: (note) => send(model, { type: "annotate", ...note }),

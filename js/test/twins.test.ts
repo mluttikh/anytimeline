@@ -20,6 +20,7 @@ import { BIN_FILL, BIN_PX, barsLevel, eventsLevel, MERGE_PX, valuesLevel } from 
 import { SYMBOLS } from "../src/core/scene";
 import { type BarLabel, inkFor, MIN_CUT, neighbors, placeBarText, progressTint, type TextBar } from "../src/core/bars";
 import { bands } from "../src/core/common";
+import { TABLE_ROWS } from "../src/core/table";
 import { clusterHidden, IMAGE_LINES, levelOffset, levelsFor, NO_IMAGE, placeStems, type StemItem, wrapText } from "../src/core/stems";
 import { fmtNumber, formatDuration, niceStep, TimeAxis } from "../src/core/time";
 import { linesOf } from "../src/core/drawing";
@@ -410,7 +411,7 @@ function answers() {
     bands: [8, 11, 12, 13, 16, 24].flatMap((fs) =>
       [["T", "", ""], ["", "S", ""], ["", "", "C"], ["T", "S", "C"]].map(([t, s, c]) => [[fs, t, s, c], bands(fs, t, s, c)]),
     ),
-    constants: { PAD_RIGHT, PAD_BOTTOM, MIN_LANE, AUTO_LANE, LABEL_BUDGET, ROUTE_BUDGET, GAP_PX, BIN_PX, BIN_FILL, MERGE_PX, MAX_ROWS, MIN_STEP, LEGEND_ITEMS: MAX_ITEMS, SYMBOLS, ICON_FROM, ICON_POLYGONS, ICON_PARTS, PERSON, IMAGE_LINES, NO_IMAGE, PATTERNS, PATTERN_STEP, PATTERN_WIDTH, PATTERN_DOT, PATTERN_INK },
+    constants: { PAD_RIGHT, PAD_BOTTOM, MIN_LANE, AUTO_LANE, LABEL_BUDGET, ROUTE_BUDGET, GAP_PX, BIN_PX, BIN_FILL, MERGE_PX, MAX_ROWS, MIN_STEP, LEGEND_ITEMS: MAX_ITEMS, SYMBOLS, ICON_FROM, ICON_POLYGONS, ICON_PARTS, PERSON, IMAGE_LINES, NO_IMAGE, TABLE_ROWS, PATTERNS, PATTERN_STEP, PATTERN_WIDTH, PATTERN_DOT, PATTERN_INK },
     axis: axisAnswers(),
     numbers: numberAnswers(),
     durations: durationAnswers(),
