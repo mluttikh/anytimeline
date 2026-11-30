@@ -235,6 +235,10 @@ function render({ model, el }: { model: AnyModel; el: HTMLElement }): () => void
       model.set("hidden", hidden);
       model.save_changes();
     },
+    onHiddenLanes: (names: string[]) => {
+      model.set("hidden_lanes", names);
+      model.save_changes();
+    },
     renderer: (model.get("renderer") ?? "auto") as RendererPreference,
   });
   s.views.add(view);
@@ -261,6 +265,7 @@ function render({ model, el }: { model: AnyModel; el: HTMLElement }): () => void
   const onAnimate = () => view.setAnimate(model.get("animate") !== false);
   const onListen = () => (view.listen = new Set((model.get("_listen") ?? []) as string[]));
   const onHidden = () => view.setHidden((model.get("hidden") ?? {}) as Record<string, string[]>);
+  const onHiddenLanes = () => view.setHiddenLanes((model.get("hidden_lanes") ?? []) as string[]);
   const onShown = () => view.setShown((model.get("shown") ?? {}) as Record<string, [number, number]>);
   const onLegend = () => view.setLegend(legendSetting(model.get("legend")));
   const onLegendCounts = () => view.setLegendCounts(Boolean(model.get("legend_counts")));
@@ -304,6 +309,7 @@ function render({ model, el }: { model: AnyModel; el: HTMLElement }): () => void
     ["change:_theme", onTheme],
     ["change:animate", onAnimate],
     ["change:hidden", onHidden],
+    ["change:hidden_lanes", onHiddenLanes],
     ["change:_listen", onListen],
     ["change:shown", onShown],
     ["change:legend", onLegend],
@@ -332,6 +338,7 @@ function render({ model, el }: { model: AnyModel; el: HTMLElement }): () => void
   onLegendCounts();
   onOverview();
   onHidden();
+  onHiddenLanes();
   onShown();
   onListen();
   onLegend();

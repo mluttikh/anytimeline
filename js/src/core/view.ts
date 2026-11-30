@@ -104,6 +104,8 @@ export interface ViewCallbacks {
   onDodge?: (on: boolean) => void;
   /** The categories hidden changed (a click in the legend): a color column → its labels. */
   onHidden?: (hidden: Record<string, string[]>) => void;
+  /** The lanes hidden changed (a lane's menu): their names. */
+  onHiddenLanes?: (names: string[]) => void;
   /** The ranges shown changed (a drag across a color bar): a color column → [low, high]. */
   onShown?: (shown: Record<string, [number, number]>) => void;
   /** Search every mark (Python; without, the search box searches the marks held). */
@@ -420,6 +422,15 @@ export class TimelineView implements DetailView {
     this.titleEl.className = "atl-title";
     this.info = document.createElement("span");
     this.info.className = "atl-info";
+    // the lanes hidden (a lane's menu): a click shows them again
+    this.hiddenLanesEl = document.createElement("button");
+    this.hiddenLanesEl.type = "button";
+    this.hiddenLanesEl.className = "atl-hidden-lanes";
+    this.hiddenLanesEl.hidden = true;
+    this.hiddenLanesEl.addEventListener("click", (e) => {
+      e.stopPropagation();
+      this.showHiddenLanes();
+    });
     this.toolbar = new Toolbar({
       tool: (t) => this.setTool(t, true),
       xscale: (xs) => this.setXScale(xs, true),
@@ -464,7 +475,9 @@ export class TimelineView implements DetailView {
     this.root.setAttribute("role", "figure");
     this.root.setAttribute("aria-roledescription", "timeline");
     this.root.setAttribute("aria-label", "Timeline");
-    this.header.append(this.titleEl, this.info, this.toolbar.hint, this.toolbar.element, this.subtitleEl);
+    const counts = div("atl-counts");
+    counts.append(this.info, this.hiddenLanesEl);
+    this.header.append(this.titleEl, counts, this.toolbar.hint, this.toolbar.element, this.subtitleEl);
     this.stage = div("atl-stage");
     this.back = canvas("atl-back");
     this.front = canvas("atl-front");
@@ -965,6 +978,7 @@ export class TimelineView implements DetailView {
   /** Show mark `m` (null: none): its ring, its lane in sight and, with `move`, its place
    * (`fit`: the view fits it). */
   setFocus(m: Match | null, move = false, fit = false): void {
+    if (m && move) this.unhideLane(m.lane);
     this.focus = m;
     if (m && move) {
       this.pushHistory();
@@ -974,6 +988,7 @@ export class TimelineView implements DetailView {
 
   /** Scroll lane `lane` into sight (a lane found by its name). */
   focusLane(lane: number): void {
+    this.unhideLane(lane);
     this.focus = null;
     this.pushHistory();
     this.glide(() => revealLane(this, lane));
@@ -1130,6 +1145,7 @@ export class TimelineView implements DetailView {
     this.applyHidden(false);
     this.rebuildLegend();
     this.infoText = this.countText();
+    this.showHiddenCount();
     this.updateToolbar();
     const sameExtent = oldExtent && oldExtent[0] === spec.time.extent[0] && oldExtent[1] === spec.time.extent[1];
     this.layout();
@@ -1227,6 +1243,70 @@ export class TimelineView implements DetailView {
       this.shownTimer = undefined;
       this.callbacks.onShown?.(this.shown);
     }, HIDDEN_SEND_MS);
+  }
+
+  /** The names of the lanes hidden (Timeline.hidden_lanes): their rows are not drawn. */
+  hiddenLanes: string[] = [];
+  /** The button in the header that shows the lanes hidden again. */
+  private hiddenLanesEl: HTMLButtonElement;
+
+  /** Python's (or a page's) lanes hidden; `send`: the user hid or showed them (Python hears). */
+  setHiddenLanes(names: readonly string[], send = false): void {
+    const list = [...new Set(names.map(String))];
+    if (JSON.stringify(list) === JSON.stringify(this.hiddenLanes)) return;
+    this.hiddenLanes = list;
+    if (this.spec) {
+      const rowOf = (n: Nav | null) => (n && n.lane >= 0 ? this.slot[n.lane] : -1);
+      const was = { nav: rowOf(this.nav), navAt: rowOf(this.navAt) };
+      folding.computeRows(this);
+      // where the keyboard was among the marks, on a lane hidden now: the lane in its row now
+      for (const k of ["nav", "navAt"] as const) {
+        const n = this[k];
+        if (!n || n.lane < 0 || this.slot[n.lane] >= 0) continue;
+        const lane = this.laneAt[Math.min(was[k], this.laneAt.length - 1)];
+        this[k] = lane === undefined || was[k] < 0 ? { level: "plot", lane: -1 } : { level: "lane", lane };
+      }
+      if (this.focus && this.slot[this.focus.lane] < 0) this.focus = null;
+      this.hovered = null;
+      folding.clampScroll(this);
+      this.layout();
+      this.reportView();
+      this.marksTable?.refresh();
+    }
+    this.showHiddenCount();
+    if (send) this.callbacks.onHiddenLanes?.(this.hiddenLanes);
+  }
+
+  /** Hide lane `lane` (every lane of its name: names repeat over groups). */
+  hideLane(lane: number): void {
+    const name = this.spec?.lanes.names[lane];
+    if (name === undefined) return;
+    this.setHiddenLanes([...this.hiddenLanes, String(name)], true);
+    this.flashNotice(`${String(name)} hidden`);
+  }
+
+  /** Show every lane hidden. */
+  showHiddenLanes(): void {
+    if (!this.hiddenLanes.length) return;
+    this.setHiddenLanes([], true);
+    this.flashNotice("Every lane shows");
+  }
+
+  /** Show lane `lane` again if it is hidden (a lane or a mark found in it). */
+  unhideLane(lane: number): void {
+    const name = this.spec?.lanes.names[lane];
+    if (name !== undefined && this.hiddenLanes.includes(String(name))) this.setHiddenLanes(this.hiddenLanes.filter((n) => n !== String(name)), true);
+  }
+
+  /** The header's count of lanes hidden (those of this plot's), and its button. */
+  private showHiddenCount(): void {
+    const names = new Set((this.spec?.lanes.names ?? []).map(String));
+    const n = this.hiddenLanes.filter((h) => names.has(h)).length;
+    this.hiddenLanesEl.hidden = n === 0;
+    this.hiddenLanesEl.textContent = `${fmtNumber(n)} hidden`;
+    const label = n === 1 ? `1 lane hidden (${this.hiddenLanes.find((h) => names.has(h))}): show it` : `${fmtNumber(n)} lanes hidden: show them`;
+    this.hiddenLanesEl.setAttribute("aria-label", label);
+    this.hiddenLanesEl.dataset.tip = label;
   }
 
   /** Python's (or a page's) categories hidden. */

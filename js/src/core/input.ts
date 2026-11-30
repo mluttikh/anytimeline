@@ -10,6 +10,7 @@ import { closeCard, openCard } from "./card";
 import { placeCursor } from "./cursor";
 import { axisTicks } from "./rendering";
 import { openGoto } from "./goto";
+import { openLaneMenu } from "./lanemenu";
 import { askText, markOf, type MeasureLabel, type MeasurePlace, type NoteMeasure } from "./notes";
 import type { MenuItem, TimelineView } from "./view";
 
@@ -78,14 +79,23 @@ export function bindInput(view: TimelineView): void {
     return { d: Math.hypot(a.x - b.x, a.y - b.y), mid: (a.x + b.x) / 2 };
   };
 
-  // a right-click on a measure's label opens its menu, as a click does
+  // a right-click on a measure's label opens its menu, as a click does; on a lane (its name
+  // or its row), the lane's menu
   stage.addEventListener("contextmenu", (e) => {
     const p = local(e);
     const m = measure.labelAt(view, p);
-    if (!m) return;
+    if (m) {
+      e.preventDefault();
+      cancelDrag(view);
+      openMeasure(view, m, p);
+      return;
+    }
+    const plot = view.plot();
+    const lane = p.y >= plot.y && p.y < plot.y + plot.h && p.x < plot.x + plot.w ? folding.laneAtY(view, p.y) : -1;
+    if (lane < 0) return;
     e.preventDefault();
     cancelDrag(view);
-    openMeasure(view, m, p);
+    openLaneMenu(view, lane, p);
   });
   stage.addEventListener("pointerdown", (e) => {
     if (e.button !== 0) return;

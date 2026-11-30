@@ -39,6 +39,15 @@ notebook is running.
 | Drag a selected measure's end | to another mark's start or end |
 | Drag a selected measure's line | as its time: to another level, place, lane or band |
 
+## Lanes
+
+| Gesture | Effect |
+| --- | --- |
+| Right-click a lane (its name or its row; a long press on a touch screen) | its menu: hide it, or show the lanes hidden again |
+| Click "2 hidden" in the header | show the lanes hidden again |
+
+See [hide lanes](../how-to/lanes.md#hide-lanes).
+
 ## Lanes in a tree
 
 For spans ([`spans`](../how-to/traces.md)) and tasks with sub-tasks (`parent=`):
@@ -98,6 +107,7 @@ under the pointer.
 | <kbd>Home</kbd> <kbd>End</kbd> | the first, the last of them |
 | <kbd>Enter</kbd> | on a mark: select it (<kbd>Shift</kbd> <kbd>Enter</kbd>: add it or take it out); elsewhere as <kbd>↓</kbd> |
 | <kbd>Space</kbd> | fold or unfold the group or lane in focus |
+| <kbd>Shift</kbd> <kbd>F10</kbd> (or the context-menu key) | the menu of the lane in focus (of the mark's lane): hide it |
 | <kbd>Esc</kbd> | back to the plot, where the arrows pan |
 
 A screen reader says each place as the keyboard comes to it: the plot's title and counts
