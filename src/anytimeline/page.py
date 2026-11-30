@@ -177,6 +177,7 @@ def data(plot: Timeline) -> str:
         "theme": plot._theme,
         "animate": plot.animate,
         "hidden": plot.hidden,
+        "hidden_lanes": plot.hidden_lanes,
         "shown": plot.shown,
         "font_size": plot.font_size,
         "mark_scale": plot.mark_scale,

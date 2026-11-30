@@ -71,12 +71,18 @@ export function initRows(view: TimelineView, spec: SceneSpec): void {
 
 export function computeRows(view: TimelineView, n = view.spec?.lanes.names.length ?? 0): void {
   const tree = view.spec?.lanes.tree;
+  const names = view.spec?.lanes.names ?? [];
+  const hidden = view.hiddenLanes.length ? new Set(view.hiddenLanes) : null;
   const slot = new Int32Array(n).fill(-1);
   const at: number[] = [];
   for (let l = 0; l < n; ) {
-    slot[l] = at.length;
-    at.push(l);
-    l += tree && l < tree.size.length && !view.open[l] ? tree.size[l] : 1;
+    // a lane hidden (Timeline.hidden_lanes): no row, nor the lanes under it
+    const off = hidden?.has(String(names[l])) ?? false;
+    if (!off) {
+      slot[l] = at.length;
+      at.push(l);
+    }
+    l += tree && l < tree.size.length && (off || !view.open[l]) ? tree.size[l] : 1;
   }
   view.laneAt = Int32Array.from(at);
   view.slot = slot;

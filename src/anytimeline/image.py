@@ -1013,6 +1013,7 @@ class _Picture:
                 if k + tree["size"][k] > lane:
                     is_open[k] = True
         self.is_open = is_open
+        self.hidden_lanes = set(plot.hidden_lanes)
         lane_at, slot = self._rows(len(names))
         # sizes, as the browser's layout
         axis_h = ax.js_round(44 * fs / 12)
@@ -1124,9 +1125,12 @@ class _Picture:
         at: list[int] = []
         lane = 0
         while lane < n:
-            slot[lane] = len(at)
-            at.append(lane)
-            folds = tree and lane < len(tree["size"]) and not self.is_open[lane]
+            # a lane hidden (plot.hidden_lanes): no row, nor the lanes under it
+            off = self.names[lane] in self.hidden_lanes
+            if not off:
+                slot[lane] = len(at)
+                at.append(lane)
+            folds = tree and lane < len(tree["size"]) and (off or not self.is_open[lane])
             lane += tree["size"][lane] if folds else 1
         return at, slot
 

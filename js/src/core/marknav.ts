@@ -12,6 +12,7 @@ import type { Hit } from "./common";
 import { placeCursor } from "./cursor";
 import { type Match, revealLane, type StepFrom, stepHeld } from "./find";
 import * as folding from "./folding";
+import { openLaneMenu } from "./lanemenu";
 import * as picking from "./picking";
 import { fmtNumber } from "./time";
 import type { TimelineView } from "./view";
@@ -77,6 +78,11 @@ export function marksStop(view: TimelineView): HTMLDivElement {
         break;
       case "Escape":
         view.root.focus({ preventScroll: true });
+        break;
+      case "ContextMenu":
+      case "F10":
+        if (e.key === "F10" && !e.shiftKey) handled = false;
+        else laneMenu(view, el);
         break;
       default:
         handled = false; // the plot's other keys (t, f, ., …) still work here
@@ -194,6 +200,18 @@ function end(view: TimelineView, last: boolean): void {
   } else if (nav.level === "mark" && view.focus) {
     void stepTo(view, view.focus.lane, { x: last ? FAR : -FAR, layer: null, index: -1 }, !last, () => {});
   }
+}
+
+/** The context-menu key (Shift+F10): the menu of the lane in focus (of the mark's lane), at
+ * its name. */
+function laneMenu(view: TimelineView, el: HTMLElement): void {
+  const nav = view.nav!;
+  const lane = nav.level === "mark" ? (view.focus?.lane ?? nav.lane) : nav.lane;
+  const row = lane >= 0 ? view.slot[lane] : -1;
+  if (row < 0) return tell(view, "Choose a lane first: ↓");
+  hideTip(view);
+  const y = view.plot().y - view.scrollY + view.rowTop(row) + view.rowH(row);
+  openLaneMenu(view, lane, { x: 8, y }, el);
 }
 
 /** Space: fold or unfold the group or lane in focus (one with lanes under it). */
