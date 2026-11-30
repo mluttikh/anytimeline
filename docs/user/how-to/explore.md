@@ -165,6 +165,9 @@ and time. <kbd>Esc</kbd> closes the box.
 In a notebook Python answers, from every mark, also of layers sent as levels; a page
 (`save_html`, `display="html"`) searches the marks it holds.
 
+Start with `lane:` to [filter the lanes](lanes.md#filter-lanes-by-name) instead: only those
+whose names hold the rest show while the box is open.
+
 ## Step through a lane
 
 <kbd>.</kbd> goes to the next mark of a lane, <kbd>,</kbd> to the previous one: of the lane

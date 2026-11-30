@@ -81,15 +81,20 @@ export function computeRows(view: TimelineView, n = view.spec?.lanes.names.lengt
   const at: number[] = [];
   // per lane: hidden (Timeline.hidden_lanes), itself or a lane it is under
   const off = new Uint8Array(n);
+  const size = (l: number) => (tree && l < tree.size.length ? tree.size[l] : 1);
   if (hidden) {
     let end = -1;
     for (let l = 0; l < n; l++) {
       if (l < end || hidden.has(String(names[l]))) {
         off[l] = 1;
-        if (l >= end) end = l + (tree && l < tree.size.length ? tree.size[l] : 1);
+        if (l >= end) end = l + size(l);
       }
     }
   }
+  // the find box's lane filter ("lane:"): the lanes whose names hold it, the lanes they are
+  // under (open, to show them) and the lanes under them
+  const opened = laneFilter(view, n);
+  if (opened) for (let l = 0; l < n; l++) if (opened.keep[l] === 0) off[l] = 1;
   // the lanes pinned (Timeline.pinned) first, in the order they were pinned (lanes of one
   // name in theirs), whether or not the lanes they are under are folded
   const top: number[] = [];
@@ -106,7 +111,7 @@ export function computeRows(view: TimelineView, n = view.spec?.lanes.names.lengt
       slot[l] = at.length;
       at.push(l);
     }
-    l += tree && l < tree.size.length && (off[l] || !view.open[l]) ? tree.size[l] : 1;
+    l += tree && l < tree.size.length && (off[l] || !(view.open[l] || opened?.open[l])) ? tree.size[l] : 1;
   }
   view.laneAt = Int32Array.from(at);
   view.slot = slot;
@@ -117,6 +122,35 @@ export function computeRows(view: TimelineView, n = view.spec?.lanes.names.lengt
     l.dodged = null;
   }
   for (const b of view.bars) b.setSlots(slot);
+}
+
+/** The lanes the find box's filter keeps (`keep`: a match, a lane under one, or a lane one
+ * is under) and opens (`open`: a lane with a match under it); null: no filter. */
+export function laneFilter(view: TimelineView, n: number): { keep: Uint8Array; open: Uint8Array; matches: number } | null {
+  const q = view.laneFilter?.trim().toLowerCase();
+  if (!q) return null;
+  const names = view.spec?.lanes.names ?? [];
+  const tree = view.spec?.lanes.tree;
+  const size = (l: number) => (tree && l < tree.size.length ? tree.size[l] : 1);
+  const hit = new Uint8Array(n);
+  const before = new Int32Array(n + 1); // matches before each lane
+  let matches = 0;
+  for (let l = 0; l < n; l++) {
+    hit[l] = String(names[l]).toLowerCase().includes(q) ? 1 : 0;
+    matches += hit[l];
+    before[l + 1] = before[l] + hit[l];
+  }
+  const keep = new Uint8Array(n);
+  const open = new Uint8Array(n);
+  let end = -1; // under a match up to here
+  for (let l = 0; l < n; l++) {
+    const s = Math.min(size(l), n - l);
+    const below = before[l + s] - before[l + 1];
+    if (hit[l] || l < end || below > 0) keep[l] = 1;
+    if (below > 0) open[l] = 1;
+    if (hit[l]) end = Math.max(end, l + s);
+  }
+  return { keep, open, matches };
 }
 
 /** Fold or unfold a lane of the tree (`deep`: everything under it too). */
