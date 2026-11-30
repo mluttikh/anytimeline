@@ -1,6 +1,7 @@
 # 0074: Pin and hide lanes
 
-- Status: **accepted** (part 1; part 2: [0075](0075-pin-lanes.md)), 30 November 2026. R11 of the experience report (stage 4):
+- Status: **accepted** (part 1; part 2: [0075](0075-pin-lanes.md); part 3:
+  [0076](0076-filter-lanes.md)), 30 November 2026. R11 of the experience report (stage 4):
   "A pin on the lane name keeps it at the top; a context menu hides a lane; typing in the
   find box with a prefix filters lanes by name. `plot.pinned` and `plot.hidden_lanes` as
   settings."

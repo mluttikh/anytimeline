@@ -77,7 +77,7 @@ For spans ([`spans`](../how-to/traces.md)) and tasks with sub-tasks (`parent=`):
 | <kbd>l</kbd> | show or hide the legend |
 | <kbd>f</kbd> | full screen |
 | <kbd>g</kbd> | go to a range you type: `14:00 to 14:30`, `last 2 h`, `Oct 12`, `all` (also a click on the axis' date) |
-| <kbd>/</kbd> or <kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>F</kbd> | find text and lanes; <kbd>Enter</kbd>, <kbd>Shift</kbd> <kbd>Enter</kbd>: the next, the previous match |
+| <kbd>/</kbd> or <kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>F</kbd> | find text and lanes; <kbd>Enter</kbd>, <kbd>Shift</kbd> <kbd>Enter</kbd>: the next, the previous match. `lane:` and a part of names: only those lanes show; <kbd>Enter</kbd> hides the others |
 | <kbd>.</kbd> <kbd>,</kbd> | the next, the previous mark of the lane |
 | <kbd>F</kbd> | fit the view to that mark |
 | <kbd>a</kbd> | annotate: then drag over a time range, or click a time, and type its text |

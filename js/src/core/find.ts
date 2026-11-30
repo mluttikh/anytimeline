@@ -77,6 +77,15 @@ function before(a: [number, number, number], b: [number, number, number]): boole
   return a[0] < b[0] || (a[0] === b[0] && (a[1] < b[1] || (a[1] === b[1] && a[2] < b[2])));
 }
 
+/** The prefix that makes the find box filter the lanes (any case). */
+export const LANE_PREFIX = "lane:";
+
+/** The lane filter of a query: what follows "lane:" (null: the query is not one). */
+export function laneQuery(q: string): string | null {
+  const t = q.trimStart();
+  return t.toLowerCase().startsWith(LANE_PREFIX) ? t.slice(LANE_PREFIX.length) : null;
+}
+
 /** Search what the browser holds (a page without Python). */
 export function findHeld(view: TimelineView, query: string, scale: string): Found {
   const q = query.trim().toLowerCase();
@@ -127,8 +136,8 @@ export class Finder {
     for (const type of ["pointerdown", "wheel", "dblclick"]) this.el.addEventListener(type, (e) => e.stopPropagation());
     this.input = document.createElement("input");
     this.input.type = "search";
-    this.input.placeholder = "Find text or lanes";
-    this.input.setAttribute("aria-label", "Find text or lanes");
+    this.input.placeholder = "Find text or lanes · lane: filters";
+    this.input.setAttribute("aria-label", "Find text or lanes; lane: and a name shows only the lanes it is in");
     this.status = document.createElement("span");
     this.status.className = "atl-finder-status";
     this.status.setAttribute("aria-live", "polite");
@@ -155,7 +164,18 @@ export class Finder {
     this.input.addEventListener("keydown", (e) => {
       // the plot's keys and the notebook's shortcuts stay out of the box
       e.stopPropagation();
-      if (e.key === "Enter") {
+      if (e.key === "Enter" && laneQuery(this.input.value) !== null) {
+        // the lane filter: keep it (hide the other lanes)
+        e.preventDefault();
+        window.clearTimeout(this.timer);
+        view.setLaneFilter(laneQuery(this.input.value));
+        const hidden = view.keepLaneFilter();
+        this.input.value = this.query = "";
+        this.status.textContent = "";
+        this.close();
+        view.root.focus({ preventScroll: true });
+        if (hidden) view.flashNotice(`${hidden.toLocaleString("en-US")} lane name${hidden === 1 ? "" : "s"} hidden · the header shows them again`);
+      } else if (e.key === "Enter") {
         e.preventDefault();
         window.clearTimeout(this.timer);
         if (this.input.value !== this.query) void this.search().then(() => this.next(!e.shiftKey));
@@ -176,11 +196,14 @@ export class Finder {
     this.el.hidden = false;
     this.input.focus();
     this.input.select();
+    const lanes = laneQuery(this.input.value);
+    if (lanes !== null) this.view.setLaneFilter(lanes); // as it was left
   }
 
   close(): void {
     this.el.hidden = true;
     this.view.setFocus(null);
+    this.view.setLaneFilter(null); // the lane filter lasts while the box is open
   }
 
   /** Search again (the plot changed, or the scale). */
@@ -191,6 +214,22 @@ export class Finder {
   private async search(): Promise<void> {
     const q = this.input.value;
     this.query = q;
+    const lanes = laneQuery(q);
+    this.view.setLaneFilter(lanes);
+    if (lanes !== null) {
+      // "lane:": a filter of the lanes, not a search of the marks
+      ++this.asked;
+      this.found = { lanes: [], matches: [], total: 0 };
+      this.at = -1;
+      const n = this.view.spec?.lanes.names.length ?? 0;
+      const f = folding.laneFilter(this.view, n);
+      this.status.textContent = !f
+        ? "a part of lane names"
+        : f.matches
+          ? `${f.matches.toLocaleString("en-US")} of ${n.toLocaleString("en-US")} lanes · Enter keeps them`
+          : "no lane";
+      return;
+    }
     const n = ++this.asked;
     const scale = this.view.xscale;
     let found: Found;

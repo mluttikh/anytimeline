@@ -21,6 +21,9 @@ All notable changes to anytimeline. The format follows
 - **Pin lanes to the top**: "Pin to the top" in a lane's menu puts the lane first, where it
   stays while the others scroll under it; a click on its pin unpins it. `plot.pinned` names
   them in order, the plot sets it, and pictures, saved pages and `code()` keep them on top.
+- **Filter lanes by name**: `lane:` and a part of names in the find box shows only the lanes
+  whose names hold it (in groups, with their group, opened) while the box is open; Enter
+  keeps it by hiding the other lanes.
 - **Hide lanes**: a right-click on a lane (Shift+F10 among the marks) opens its menu, which
   hides it; the header's "2 hidden" shows them again. `plot.hidden_lanes` names them (a
   group's lane hides its lanes), the plot sets it, and pictures, saved pages and `code()`
