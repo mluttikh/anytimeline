@@ -63,6 +63,20 @@ Keys work once the plot has focus (click into it). Every gesture is in
 
 <div markdown>
 
+### Marks by keyboard
+
+| | |
+| --- | --- |
+| ++tab++ from the plot | its marks: a tree of groups, lanes and marks |
+| ++arrow-down++ ++arrow-up++ | in, out (lanes, a lane's marks) |
+| ++arrow-left++ ++arrow-right++ | the previous, the next lane or mark |
+| ++enter++ | select the mark in focus |
+| ++escape++ | back to the plot |
+
+</div>
+
+<div markdown>
+
 ### Measure, annotate, share
 
 | | |

@@ -1,6 +1,7 @@
 // Building a frame: the events in view culled and dodged, routes as segments, and what
 // the renderer draws; then the front canvas.
 
+import { drawNav } from "./marknav";
 import { drawStrip } from "./overview";
 import { placeCard } from "./card";
 import { placeCursor } from "./cursor";
@@ -181,6 +182,7 @@ export function renderFrame(view: TimelineView): void {
   drawing.drawValueScales(view, frontCtx, plot, l0, l1);
   drawing.drawLinkedCursor(view, frontCtx, plot);
   if (gaps.length) drawing.drawGaps(view, frontCtx, plot, gaps);
+  drawNav(view, frontCtx, plot, laneTop);
   drawing.drawFocus(view, frontCtx, plot, laneTop);
   drawing.drawHover(view, frontCtx, plot, laneTop);
   if (view.box) drawing.drawBox(view, frontCtx, plot, view.box);
