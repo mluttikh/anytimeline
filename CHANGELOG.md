@@ -6,6 +6,13 @@ All notable changes to anytimeline. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **The toolbar is one stop of Tab**, its buttons reached with the arrow keys (Home and End
+  too; the down arrow on ⋯ opens its menu), as the ARIA toolbar pattern has it; so is each
+  group of the legend's entries. Tab passes a plot in a few presses instead of one per
+  button and category, and comes back to the button or entry last in focus.
+
 ## [0.9.0] - 2026-11-30
 
 Making the plot yours: themes from Python (built in, or your own colors, fonts, palettes and
