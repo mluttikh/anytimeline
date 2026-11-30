@@ -78,6 +78,7 @@ For spans ([`spans`](../how-to/traces.md)) and tasks with sub-tasks (`parent=`):
 | <kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>Z</kbd> | undo a change of the selection (with <kbd>Shift</kbd>: redo) |
 | <kbd>e</kbd> | the Export menu: copy, download or save an image (<kbd>↑</kbd> <kbd>↓</kbd> move through it, <kbd>Esc</kbd> closes it) |
 | <kbd>?</kbd> | this list |
+| <kbd>Tab</kbd> | from the plot to the toolbar, then to the legend's entries: one stop each (see below) |
 | <kbd>Esc</kbd> | cancel a box being drawn or a measure being made, unselect a measure, close the search box, drop the mark found, else clear the selection; in full screen, leave it |
 
 See [Summarize, find, measure and annotate](../how-to/explore.md).
@@ -101,6 +102,14 @@ Python.
 
 Each button's tip (its name, key and gestures) shows when the pointer rests on it for a
 moment, or when it gets the keyboard's focus. A grayed button's tip says why it is grayed.
+
+From the keyboard the toolbar is one stop of <kbd>Tab</kbd>: the arrows <kbd>←</kbd>
+<kbd>→</kbd> move between its buttons, <kbd>Home</kbd> and <kbd>End</kbd> go to the first
+and the last, and <kbd>Enter</kbd> or <kbd>Space</kbd> presses one. <kbd>↓</kbd> on ⋯ opens
+its menu. The next <kbd>Tab</kbd> goes to the legend, whose entries are one stop too: the
+arrows move between them, <kbd>Space</kbd> hides or shows one, <kbd>Alt</kbd>
+<kbd>Enter</kbd> shows only it. Tab comes back to the button or entry last in focus. The
+plot's keys work from the toolbar and the legend as well.
 
 `Timeline(toolbar=...)` chooses the toolbar: `True` (the default), `"hover"` (shown while the
 pointer is over the plot or it has the focus), `False` (none), or a list of the buttons to
