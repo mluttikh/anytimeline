@@ -11,7 +11,9 @@ All notable changes to anytimeline. The format follows
 - **The marks by keyboard**: a stop of Tab right after the plot, where the arrows move
   through the plot, its groups, their lanes and each lane's marks as a tree (↓ in, ↑ out,
   ← → beside, Home and End). A ring shows where the keyboard is and the mark in focus
-  shows its tooltip; Enter selects it, Space folds a group, Esc goes back to the plot.
+  shows its tooltip; Enter selects it, Space folds a group, Esc goes back to the plot. A
+  screen reader hears each place: "auth, 400 events, 2 of 5"; a mark as its tooltip shows
+  it, with its place in the lane ("time 08:00:10, level info, 1 of 793").
 
 ### Changed
 

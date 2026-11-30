@@ -1122,9 +1122,10 @@ body.vscode-high-contrast:not(.vscode-high-contrast-light) .atl-root,
   color: var(--atl-text);
 }
 
-/* the Tab stop of the marks (marknav.ts): read by screen readers, not seen; the rings on
-   the plot show where the keyboard is */
-.atl-marks {
+/* the Tab stop of the marks (marknav.ts) and the live region saying where its keyboard is:
+   read by screen readers, not seen; the rings on the plot show where the keyboard is */
+.atl-marks,
+.atl-announce {
   position: absolute;
   width: 1px;
   height: 1px;
