@@ -1,7 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
 // The toolbar and each group of the legend's entries are one Tab stop each, the arrows
-// moving inside (the ARIA toolbar pattern): Tab passes a plot in a few presses.
+// moving inside (the ARIA toolbar pattern): Tab passes a plot in a few presses. The marks
+// (marks.spec.ts) are a stop of their own, before the toolbar.
 
 async function open(page: Page): Promise<void> {
   await page.goto("/test/visual/harness.html?scene=service_time&renderer=canvas2d");
@@ -14,6 +15,7 @@ const focused = (page: Page) =>
     const el = document.activeElement as HTMLElement | null;
     if (!el || !el.closest(".atl-root")) return "outside";
     if (el.classList.contains("atl-root")) return "plot";
+    if (el.classList.contains("atl-marks")) return "marks";
     return el.getAttribute("aria-label") ?? `${el.getAttribute("role")}:${el.textContent}`;
   });
 
@@ -33,13 +35,13 @@ async function stops(page: Page): Promise<string[]> {
 test("Tab passes the toolbar and the legend's entries in one press each", async ({ page }) => {
   await open(page);
   const tabs = await stops(page);
-  // the plot, the toolbar, the legend's level entries
-  expect(tabs).toEqual(["plot", "Pan", "checkbox:info"]);
+  // the plot, its marks (marknav), the toolbar, the legend's level entries
+  expect(tabs).toEqual(["plot", "marks", "Pan", "checkbox:info"]);
 });
 
 test("the arrows move along the toolbar; Home and End; the down arrow opens ⋯", async ({ page }) => {
   await open(page);
-  await page.locator(".atl-root").focus();
+  await page.locator(".atl-marks").focus();
   await page.keyboard.press("Tab");
   expect(await focused(page)).toBe("Pan");
   await page.keyboard.press("ArrowRight");
@@ -60,8 +62,8 @@ test("the arrows move along the toolbar; Home and End; the down arrow opens ⋯"
   await expect(page.locator(".atl-toolbar-menu[aria-label='More']")).toBeVisible();
   expect(await focused(page)).not.toBe("More");
   await page.keyboard.press("Escape");
-  // the toolbar's stop is the button last in focus: Tab from the plot comes back to it
-  await page.locator(".atl-root").focus();
+  // the toolbar's stop is the button last in focus: Tab comes back to it
+  await page.locator(".atl-marks").focus();
   await page.keyboard.press("Tab");
   expect(await focused(page)).toBe("More");
   // a key of the plot's still works from a button
@@ -71,7 +73,7 @@ test("the arrows move along the toolbar; Home and End; the down arrow opens ⋯"
 
 test("in the legend the arrows move between entries and Space hides one", async ({ page }) => {
   await open(page);
-  await page.locator(".atl-root").focus();
+  await page.locator(".atl-marks").focus();
   await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
   expect(await focused(page)).toBe("checkbox:info");
@@ -95,5 +97,5 @@ test("with toolbar=False the range buttons are the toolbar's one stop", async ({
   });
   await expect(page.locator(".atl-range").first()).toBeVisible();
   const tabs = await stops(page);
-  expect(tabs).toEqual(["plot", "Show 5min", "checkbox:info"]);
+  expect(tabs).toEqual(["plot", "marks", "Show 5min", "checkbox:info"]);
 });

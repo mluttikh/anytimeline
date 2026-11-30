@@ -78,10 +78,32 @@ For spans ([`spans`](../how-to/traces.md)) and tasks with sub-tasks (`parent=`):
 | <kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>Z</kbd> | undo a change of the selection (with <kbd>Shift</kbd>: redo) |
 | <kbd>e</kbd> | the Export menu: copy, download or save an image (<kbd>↑</kbd> <kbd>↓</kbd> move through it, <kbd>Esc</kbd> closes it) |
 | <kbd>?</kbd> | this list |
-| <kbd>Tab</kbd> | from the plot to the toolbar, then to the legend's entries: one stop each (see below) |
+| <kbd>Tab</kbd> | from the plot to its marks (see [Marks by keyboard](#marks-by-keyboard)), the toolbar, then the legend's entries: one stop each |
 | <kbd>Esc</kbd> | cancel a box being drawn or a measure being made, unselect a measure, close the search box, drop the mark found, else clear the selection; in full screen, leave it |
 
 See [Summarize, find, measure and annotate](../how-to/explore.md).
+
+## Marks by keyboard
+
+The plot's marks are a stop of <kbd>Tab</kbd> of their own, right after the plot, where
+the arrows move through them as a tree: the plot, its groups (with `group=`), their lanes,
+and each lane's marks. A ring shows where the keyboard is, and a mark shows its tooltip as
+under the pointer.
+
+| Key | Effect |
+| --- | --- |
+| <kbd>↓</kbd> | in: from the plot to the groups and lanes (the first in sight), from a group to its lanes (unfolding it), from a lane to its marks (the first from the view's left edge) |
+| <kbd>↑</kbd> | out: from a mark to its lane, from a lane to its group, then to the plot |
+| <kbd>←</kbd> <kbd>→</kbd> | the previous, the next group, lane or mark in the lane |
+| <kbd>Home</kbd> <kbd>End</kbd> | the first, the last of them |
+| <kbd>Enter</kbd> | on a mark: select it (<kbd>Shift</kbd> <kbd>Enter</kbd>: add it or take it out); elsewhere as <kbd>↓</kbd> |
+| <kbd>Space</kbd> | fold or unfold the group or lane in focus |
+| <kbd>Esc</kbd> | back to the plot, where the arrows pan |
+
+The lanes of a tree of spans are read as they show, top to bottom; fold and unfold them
+with <kbd>Space</kbd>. The plot's other keys work here too: <kbd>t</kbd>, <kbd>f</kbd>,
+<kbd>m</kbd> on the mark in focus, and so on. <kbd>Tab</kbd> comes back to where the
+keyboard was.
 
 ## Touch
 
