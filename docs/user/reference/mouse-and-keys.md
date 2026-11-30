@@ -124,7 +124,8 @@ the selection (while there is one) · Full screen (f) · ⋯. When the plot is n
 before the toolbar wraps to a second row.
 
 The ⋯ menu holds the rest, each with its key: Previous view (Backspace) · Legend (l) ·
-Display (text size, mark size, spreading, measures shown) · Export image (e: copy, download
+Display (text size, mark size, spreading, measures shown) · Show as table (the marks
+listed under the plot; see [the marks as a table](../how-to/explore.md#the-marks-as-a-table)) · Export image (e: copy, download
 or save an image; see [Make images for slides](../how-to/images.md)) · Mouse and keys (?). Arrow keys move through it, Esc closes it. The Mouse and keys panel
 also names what draws the plot (WebGPU, WebGL2 or Canvas 2D); `plot.dev.perf` has it in
 Python.
