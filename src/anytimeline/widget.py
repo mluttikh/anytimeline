@@ -18,7 +18,9 @@ it (``Timeline._set(..., shown=True)``).
 * ``{"type": "tooltip", "request", "layer", "index"}`` asks for the tooltip columns of one
   event; Python answers ``{"type": "answer", "request", "rows"}``. ``{"type": "card", ...}``
   asks for every column of its row and its link: ``{"type": "answer", "request", "rows",
-  "href"}``.
+  "href"}``. ``{"type": "rows", "request", "layer", "indices"}`` asks for every column of
+  some marks' rows (the table, at most ``plot.TABLE_ROWS``): ``{"type": "answer",
+  "request", "rows"}``, a list of rows per index.
 * ``{"type": "window", "request", "layer", "scale", "range", "k"}`` asks for a window of a
   layer sent as levels: its marks in a range (``k`` null), or its bins of level ``k`` there;
   Python answers ``{"type": "answer", "request", "spec", "range", ...}``, whose buffers the
@@ -159,6 +161,14 @@ class TimelineWidget(anywidget.AnyWidget):
             try:
                 answer.update(plot._card(str(content.get("layer")), int(content["index"])))
             except Exception as err:  # the card shows what the browser has
+                answer["error"] = str(err)
+            self.send(answer)
+        elif kind == "rows":
+            answer = {"type": "answer", "request": content.get("request")}
+            try:
+                indices = [int(i) for i in content.get("indices", [])]
+                answer["rows"] = plot._rows(str(content.get("layer")), indices)
+            except Exception as err:  # the table shows what the browser has
                 answer["error"] = str(err)
             self.send(answer)
         elif kind == "tooltip":

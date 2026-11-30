@@ -93,6 +93,8 @@ async function show(host: HTMLElement, payload: Payload): Promise<TimelineView> 
     onTooltip: (layer, index) => Promise.resolve(tipRows(layer, index)),
     // a page has no Python: the card has the tooltip's columns, and the link saved with them
     onCard: (layer, index) => Promise.resolve({ rows: tipRows(layer, index), href: tips[layer]?.href?.[index] ?? null }),
+    // and the table, the same columns
+    onRows: (layer, indices) => Promise.resolve(indices.map((i) => tipRows(layer, i))),
   });
   view.setTitle(payload.title ?? "");
   view.setSubtitle(payload.subtitle ?? "");

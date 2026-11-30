@@ -1136,3 +1136,76 @@ body.vscode-high-contrast:not(.vscode-high-contrast-light) .atl-root,
 .atl-marks:focus {
   outline: none;
 }
+
+/* the marks as a table, under the plot (table.ts) */
+.atl-table {
+  margin-top: 6px;
+  border-top: 1px solid var(--atl-border);
+  color: var(--atl-text);
+}
+.atl-table[hidden] {
+  display: none;
+}
+.atl-table-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+}
+.atl-table-count {
+  flex: 1;
+  color: var(--atl-muted);
+}
+.atl-table-scroll {
+  max-height: 280px;
+  overflow: auto;
+  border: 1px solid var(--atl-border);
+  border-radius: 4px;
+}
+.atl-table table {
+  border-collapse: collapse;
+  width: 100%;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.atl-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--atl-panel);
+  border-bottom: 1px solid var(--atl-border);
+  text-align: left;
+  padding: 0;
+  white-space: nowrap;
+}
+.atl-table th.atl-num,
+.atl-table td.atl-num {
+  text-align: right;
+}
+.atl-table-sort {
+  all: unset;
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  padding: 4px 8px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.atl-table-sort:focus-visible {
+  outline: 2px solid var(--atl-accent);
+  outline-offset: -2px;
+}
+.atl-table td {
+  padding: 3px 8px;
+  border-bottom: 1px solid var(--atl-grid);
+  white-space: nowrap;
+  max-width: 28em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.atl-table tbody tr {
+  cursor: pointer;
+}
+.atl-table tbody tr:hover {
+  background: var(--atl-band);
+}

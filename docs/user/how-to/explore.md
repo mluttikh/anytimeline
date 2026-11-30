@@ -93,6 +93,25 @@ plot.summary(rows="all")       # every row drawn, not only the selected
 | `first`, `last` | events: the earliest and the latest time, in the plot's time zone |
 | `mean`, `min`, `max` | values |
 
+## The marks as a table
+
+**Show as table** in the toolbar's ⋯ menu lists the marks as a table under the plot: the
+selected ones when there is a selection, else those in the time range shown (on the Order
+scale, those in view), without the categories hidden in the legend. It follows the view
+and the selection as they change.
+
+- Its columns are those of a tooltip, and in a notebook every column of each mark's row,
+  as the card has them. In a saved page they are the tooltip's columns saved with it.
+- A click on a column's name sorts by it (again: the other way); times, lengths and
+  numbers sort as such.
+- A click on a row shows its mark, with a ring around it.
+- **Copy** copies the rows as tab-separated text, for a spreadsheet.
+- At most 500 rows are listed; the count above says how many there are. A layer drawn as
+  bins (many events) is listed once zoomed in far enough to draw its events.
+
+For screen readers, the table is the plot's data to read; `plot.selected()` is the same
+rows in Python.
+
 ## Undo a selection
 
 <kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>Z</kbd> in the plot takes back the last change of the
