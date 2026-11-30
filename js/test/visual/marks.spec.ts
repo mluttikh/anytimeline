@@ -21,6 +21,9 @@ const where = (page: Page) =>
     };
   });
 
+/** What the live region says now, once the keys are quiet. */
+const said = (page: Page) => page.locator(".atl-announce");
+
 const press = async (page: Page, ...keys: string[]) => {
   for (const k of keys) {
     await page.keyboard.press(k);
@@ -32,12 +35,16 @@ test("↓ enters the lanes and a lane's marks; ← → move; ↑ leaves; Esc goe
   await open(page, "service_time");
   await page.locator(".atl-marks").focus();
   expect(await where(page)).toMatchObject({ level: "plot" });
+  await expect(said(page)).toHaveText(/^Requests through services, 2[\s\u202f]256 events, 5 lanes, down arrow goes into them$/);
+  await expect(said(page)).toHaveAttribute("role", "status");
   await press(page, "ArrowDown");
   expect(await where(page)).toMatchObject({ level: "lane", lane: "gateway" });
+  await expect(said(page)).toHaveText(/^gateway, \d+ events, 1 of 5$/);
   await press(page, "ArrowRight");
   expect(await where(page)).toMatchObject({ level: "lane", lane: "auth" });
   await press(page, "ArrowLeft", "ArrowLeft"); // the first: stays
   expect(await where(page)).toMatchObject({ level: "lane", lane: "gateway" });
+  await expect(said(page)).toHaveText("The first");
   await press(page, "End");
   expect(await where(page)).toMatchObject({ level: "lane", lane: "db" });
   // into the marks: the first from the view's left edge, with its tooltip
@@ -46,6 +53,14 @@ test("↓ enters the lanes and a lane's marks; ← → move; ↑ leaves; Esc goe
   const first = (await where(page)).mark!;
   expect(first.lane).toBe("db");
   await expect(page.locator(".atl-tooltip.atl-show")).toBeVisible();
+  // the mark as its tooltip shows it (not its lane), and its place in the lane
+  const inLane = await page.evaluate(() => {
+    const v = (document.querySelector(".atl-root") as any).__view;
+    const s = v.layers[0].data.laneStarts;
+    return s[v.focus.lane + 1] - s[v.focus.lane];
+  });
+  await expect(said(page)).toHaveText(new RegExp(`^time .*, level \\w+, .*\\d+ of ${inLane}$`));
+  await expect(said(page)).not.toContainText("db");
   await press(page, "ArrowRight");
   await expect.poll(async () => (await where(page)).mark?.index).not.toBe(first.index);
   const second = (await where(page)).mark!;
@@ -93,6 +108,7 @@ test("with groups: ↓ enters a group, then its lanes; ↑ goes back to the grou
   expect(await where(page)).toMatchObject({ level: "lane", lane: "web-1" });
   await press(page, "ArrowRight");
   expect(await where(page)).toMatchObject({ level: "lane", lane: "web-2" });
+  await expect(said(page)).toHaveText(/^web-2, group, 5 lanes, [\d\s\u202f,]+ events, open, 2 of 2$/);
   await press(page, "ArrowDown");
   const inside = await where(page);
   expect(inside.level).toBe("lane");
