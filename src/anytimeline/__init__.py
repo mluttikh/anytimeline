@@ -31,7 +31,7 @@ from anytimeline.styling import PATTERNS, SYMBOLS
 from anytimeline.themes import Theme
 from anytimeline.view import PointerEvent, View
 
-__version__ = "0.8.0"
+__version__ = "0.9.0"
 
 __all__ = [
     "PATTERNS",
