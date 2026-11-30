@@ -6,6 +6,7 @@ import type { Focus, Hidden, Shown } from "./hiding";
 import type { LayerSpec } from "./types";
 import { PATTERN_DOT, PATTERN_INK, PATTERN_WIDTH, type Pattern, PATTERNS, patternMarks } from "./renderers/patterns";
 import { ICON_FROM, tracePath } from "./renderers/symbols";
+import { LIST, roving } from "./roving";
 
 /** Timeline.legend as the view takes it: true (where it fits), false, or a place. */
 export function legendSetting(value: unknown): boolean | "right" | "top" | "bottom" {
@@ -338,6 +339,13 @@ export function buildLegend(layers: LayerSpec[], tint: Tint, opts: LegendOptions
         if (act && color.hideable) hideable(r, color.title, item.label, off.has(item.label), act, hover);
         return r;
       };
+      // entries to hide and show: a group, one Tab stop, the arrows moving inside it
+      let refresh = () => {};
+      if (act && color.hideable) {
+        block.setAttribute("role", "group");
+        block.setAttribute("aria-label", color.title || layer.name);
+        refresh = roving(block, () => [...block.querySelectorAll<HTMLElement>('[role="checkbox"]')], LIST);
+      }
       // the first MAX_ITEMS entries matching the search (all: none typed), then how many more
       let shown: HTMLElement[] = [];
       const list = (query: string) => {
@@ -348,6 +356,7 @@ export function buildLegend(layers: LayerSpec[], tint: Tint, opts: LegendOptions
         if (found.length > MAX_ITEMS) shown.push(el("div", "atl-legend-more", `+${found.length - MAX_ITEMS} more`));
         else if (!found.length) shown.push(el("div", "atl-legend-more", "No match"));
         block.append(...shown);
+        refresh();
       };
       // many categories: a search box finds the others
       if (color.items.length > MAX_ITEMS)
