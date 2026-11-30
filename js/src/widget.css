@@ -1121,3 +1121,17 @@ body.vscode-high-contrast:not(.vscode-high-contrast-light) .atl-root,
 .atl-legend-brushed .atl-legend-ends {
   color: var(--atl-text);
 }
+
+/* the Tab stop of the marks (marknav.ts): read by screen readers, not seen; the rings on
+   the plot show where the keyboard is */
+.atl-marks {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.atl-marks:focus {
+  outline: none;
+}
