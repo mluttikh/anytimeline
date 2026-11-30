@@ -43,10 +43,12 @@ notebook is running.
 
 | Gesture | Effect |
 | --- | --- |
-| Right-click a lane (its name or its row; a long press on a touch screen) | its menu: hide it, or show the lanes hidden again |
+| Right-click a lane (its name or its row; a long press on a touch screen) | its menu: pin it to the top (or unpin it), hide it, or show the lanes hidden again |
+| Click a pinned lane's pin | unpin it |
 | Click "2 hidden" in the header | show the lanes hidden again |
 
-See [hide lanes](../how-to/lanes.md#hide-lanes).
+See [pin lanes](../how-to/lanes.md#pin-lanes-to-the-top) and
+[hide lanes](../how-to/lanes.md#hide-lanes).
 
 ## Lanes in a tree
 
@@ -107,7 +109,7 @@ under the pointer.
 | <kbd>Home</kbd> <kbd>End</kbd> | the first, the last of them |
 | <kbd>Enter</kbd> | on a mark: select it (<kbd>Shift</kbd> <kbd>Enter</kbd>: add it or take it out); elsewhere as <kbd>↓</kbd> |
 | <kbd>Space</kbd> | fold or unfold the group or lane in focus |
-| <kbd>Shift</kbd> <kbd>F10</kbd> (or the context-menu key) | the menu of the lane in focus (of the mark's lane): hide it |
+| <kbd>Shift</kbd> <kbd>F10</kbd> (or the context-menu key) | the menu of the lane in focus (of the mark's lane): pin it, hide it |
 | <kbd>Esc</kbd> | back to the plot, where the arrows pan |
 
 A screen reader says each place as the keyboard comes to it: the plot's title and counts

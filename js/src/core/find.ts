@@ -242,10 +242,12 @@ export function revealLane(view: TimelineView, lane: number): void {
   if (opened) folding.computeRows(view);
   const row = view.slot[lane];
   if (row < 0) return;
+  if (row < view.pinnedRows) return void (opened && view.layout()); // pinned: in sight
   const plot = view.plot();
-  const y = view.rowTop(row);
+  const y = view.rowPlace(row);
   const h = view.rowH(row);
-  if (y < view.scrollY || y + h > view.scrollY + plot.h) view.scrollY = y - Math.max(0, (plot.h - h) / 2);
+  const top = view.pinnedH(); // under the pinned rows
+  if (y < view.scrollY + top || y + h > view.scrollY + plot.h) view.scrollY = y - top - Math.max(0, (plot.h - top - h) / 2);
   folding.clampScroll(view);
   if (opened) view.layout();
 }

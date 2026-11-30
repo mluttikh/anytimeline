@@ -178,6 +178,7 @@ def data(plot: Timeline) -> str:
         "animate": plot.animate,
         "hidden": plot.hidden,
         "hidden_lanes": plot.hidden_lanes,
+        "pinned": plot.pinned,
         "shown": plot.shown,
         "font_size": plot.font_size,
         "mark_scale": plot.mark_scale,

@@ -38,10 +38,28 @@ keys ↑ ↓, or drag up and down.
 To give each lane more room, make the plot taller (`Timeline(height=800)`) or show it
 [full screen](size.md).
 
+## Pin lanes to the top
+
+With many lanes, comparing two far apart means scrolling back and forth. Pin them instead:
+**Pin to the top** in a lane's menu (a right-click on it) moves the lane to the top, and it
+stays there while the other lanes scroll under it. Pin the second one too, and they sit
+together. A pin shows by each pinned lane's name; a click on it unpins the lane, as does
+**Unpin** in its menu.
+
+```python
+plot.pinned = ["db", "cache"]
+```
+
+- Pinned lanes are in the order they were pinned (the order of the list).
+- A name pins every lane of that name; a lane in a folded group shows at the top all the
+  same.
+- The plot sets `pinned` when a lane is pinned or unpinned in it; pictures, saved pages and
+  `code()` keep them at the top too.
+
 ## Hide lanes
 
 A right-click on a lane (its name or its row; a long press on a touch screen) opens its
-menu: **Hide** takes the lane out of the plot, and the others close up. The header then
+menu (with [Pin to the top](#pin-lanes-to-the-top)): **Hide** takes the lane out of the plot, and the others close up. The header then
 says how many are hidden ("2 hidden"); a click there shows them again, as does the menu of
 any lane. Among [the marks by keyboard](explore.md), <kbd>Shift</kbd> <kbd>F10</kbd> opens
 the menu of the lane in focus.

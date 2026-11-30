@@ -1878,7 +1878,7 @@ test("legend: a range shown leaves out the bins of a layer sent as levels withou
             try {
               const v = root.__view;
               const l = v.layers.find((x: any) => x.detail);
-              const what = l.detail.frame(v, l.data, 0, v.laneAt.length - 1);
+              const what = l.detail.frame(v, l.data, v.rowsIn(0, v.laneAt.length - 1));
               done(what && what !== "raw" ? what.inView : -1);
             } catch {
               done(-2);

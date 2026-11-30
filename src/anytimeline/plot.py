@@ -516,6 +516,11 @@ class Timeline:
     ``["cache"]``; a group's lane hides the lanes in it. A lane's menu (a right-click on it)
     hides it; the plot sets this then, and the header's "2 hidden" shows them again. Finding
     a lane or a mark in one shows it."""
+    pinned: list[str] = setting([], _lane_names)
+    """Lanes pinned to the top, by name, in that order (every lane of a name), e.g.
+    ``["db"]``: their rows come first and stay at the top while the others scroll under
+    them, whether or not the lanes they are under are folded. A lane's menu (a right-click on
+    it) pins and unpins it, as does a click on its pin; the plot sets this then."""
     shown: dict[str, tuple[float, float]] = setting({}, _shown)
     """Ranges shown of colors by numbers: a color column's name → (low, high), e.g.
     ``{"latency": (100, 500)}``; marks outside the range (and without a number) are not
@@ -1905,7 +1910,9 @@ class Timeline:
             rng = [t0, t1]
         self._view = value
         self._view_shown = None
-        lanes = value.lanes[0] if value.lanes else None
+        # the lane at the top: the first not pinned (pinned lanes stay above it)
+        seen = [n for n in value.lanes or () if n not in self.pinned]
+        lanes = seen[0] if seen else None
         self._zoom = {"n": int(self._zoom.get("n", 0)) + 1, "range": rng, "lanes": lanes}
 
     def zoom_to(self, start: Any, end: Any) -> Self:

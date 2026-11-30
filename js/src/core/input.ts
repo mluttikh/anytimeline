@@ -244,7 +244,7 @@ export function bindInput(view: TimelineView): void {
     if (view.hoverEnabled) picking.setHovered(view, picking.pick(view, p.x, p.y));
     const plotNow = view.plot();
     view.shareCursor(p.x >= plotNow.x && p.x <= plotNow.x + plotNow.w ? p.x : null);
-    view.stage.classList.toggle("atl-foldable", folding.foldableAt(view, p) || !!drawing.badgeAt(view, p));
+    view.stage.classList.toggle("atl-foldable", folding.foldableAt(view, p) || !!drawing.badgeAt(view, p) || drawing.pinUnder(view, p) >= 0);
     // a states tooltip shows the lanes at the pointer's time: it changes with the pointer
     if (view.hovered?.bar && view.bars[view.hovered.layer]?.data.states && !view.tipTimer) picking.showTooltip(view);
     else if (view.hovered) picking.placeTooltip(view);
@@ -479,6 +479,11 @@ export function click(view: TimelineView, p: { x: number; y: number }, e: MouseE
   if (mode !== "axis" && p.x < plot.x && p.y >= plot.y && p.y <= plot.y + plot.h) {
     // a lane's name: a click folds or unfolds it, a double-click shows all of it
     const lane = folding.laneAtY(view, p.y);
+    const pinned = drawing.pinUnder(view, p);
+    if (pinned >= 0) {
+      view.pinLane(pinned, false); // a click on a pin unpins its lane
+      return;
+    }
     const now = performance.now();
     if (now - view.lastNameTap.at < DOUBLE_CLICK_MS && lane === view.lastNameTap.lane) {
       view.lastNameTap = { at: 0, lane: -1 };
@@ -813,9 +818,10 @@ export function selectBox(view: TimelineView, b: Box, mode: SelectMode): void {
   ra = Math.max(0, Math.min(rows - 1, ra));
   rb = Math.max(0, Math.min(rows - 1, rb));
   const lanes: [number, number] = [view.laneAt[ra] ?? 0, view.laneAt[rb] ?? 0];
-  // with folded lanes, the rows in the box are not one range of lanes: list them
-  const folded = view.laneAt.length < (view.spec?.lanes.names.length ?? 0);
-  const shown = folded ? Array.from(view.laneAt.subarray(ra, rb + 1)) : undefined;
+  // with folded, hidden or pinned lanes, the rows in the box are not one range of lanes:
+  // list them (those seen: not rows scrolled under the pinned ones)
+  const folded = view.laneAt.length < (view.spec?.lanes.names.length ?? 0) || view.pinnedRows > 0;
+  const shown = folded ? view.rowsIn(ra, rb).map((r) => view.laneAt[r]) : undefined;
   view.callbacks.onGesture?.({ kind: "box", x: [xa, xb], lanes, shown, xscale: view.xscale, mode });
 }
 

@@ -239,6 +239,10 @@ function render({ model, el }: { model: AnyModel; el: HTMLElement }): () => void
       model.set("hidden_lanes", names);
       model.save_changes();
     },
+    onPinned: (names: string[]) => {
+      model.set("pinned", names);
+      model.save_changes();
+    },
     renderer: (model.get("renderer") ?? "auto") as RendererPreference,
   });
   s.views.add(view);
@@ -265,6 +269,7 @@ function render({ model, el }: { model: AnyModel; el: HTMLElement }): () => void
   const onAnimate = () => view.setAnimate(model.get("animate") !== false);
   const onListen = () => (view.listen = new Set((model.get("_listen") ?? []) as string[]));
   const onHidden = () => view.setHidden((model.get("hidden") ?? {}) as Record<string, string[]>);
+  const onPinned = () => view.setPinned((model.get("pinned") ?? []) as string[]);
   const onHiddenLanes = () => view.setHiddenLanes((model.get("hidden_lanes") ?? []) as string[]);
   const onShown = () => view.setShown((model.get("shown") ?? {}) as Record<string, [number, number]>);
   const onLegend = () => view.setLegend(legendSetting(model.get("legend")));
@@ -310,6 +315,7 @@ function render({ model, el }: { model: AnyModel; el: HTMLElement }): () => void
     ["change:animate", onAnimate],
     ["change:hidden", onHidden],
     ["change:hidden_lanes", onHiddenLanes],
+    ["change:pinned", onPinned],
     ["change:_listen", onListen],
     ["change:shown", onShown],
     ["change:legend", onLegend],
@@ -339,6 +345,7 @@ function render({ model, el }: { model: AnyModel; el: HTMLElement }): () => void
   onOverview();
   onHidden();
   onHiddenLanes();
+  onPinned();
   onShown();
   onListen();
   onLegend();
