@@ -12,7 +12,7 @@
 
 import { BarLayer, decodeBars, fit } from "./bars";
 import { TimeCamera } from "./camera";
-import { marksStop, type Nav } from "./marknav";
+import { announcer, marksStop, type Nav } from "./marknav";
 import { GLIDE_MS, glidePath, type GlideState, MORPH_MARKS, MORPH_MS } from "./motion";
 import { buildHelp } from "./help";
 import { type Focus, type Hidden, type Hide, noHide, setDim, setHide, setMarks, type Shown } from "./hiding";
@@ -46,6 +46,7 @@ import * as overviewStrip from "./overview";
 import { closeCard, type CardAnswer, type CardState } from "./card";
 import { type Cursor, makeCursor, placeCursor } from "./cursor";
 import * as picking from "./picking";
+import type { TipRow } from "./picking";
 import * as input from "./input";
 
 export type { Gesture, SelectMode } from "./common";
@@ -468,7 +469,8 @@ export class TimelineView implements DetailView {
     this.finder = new Finder(this);
     this.stage.append(this.back, this.front, this.cursor.line, this.cursor.label, this.tooltip, this.notice, this.finder.el);
     this.marksEl = marksStop(this);
-    this.root.append(this.marksEl, this.header, this.stage, this.captionEl, this.descriptionEl);
+    this.announceEl = announcer();
+    this.root.append(this.marksEl, this.header, this.stage, this.captionEl, this.descriptionEl, this.announceEl);
     this.tips = new Tips(this.root, this.header);
     // the hint for the active tool, for the first seconds the plot has the focus
     this.root.addEventListener("focus", () => {
@@ -982,6 +984,15 @@ export class TimelineView implements DetailView {
   navAt: Nav | null = null;
   /** The Tab stop of the marks, first in the plot. */
   readonly marksEl: HTMLDivElement;
+  /** Where the marks' keyboard is, said for screen readers (a live region). */
+  readonly announceEl: HTMLDivElement;
+  /** The tooltip shown with these rows (the keyboard's mark says them), or null. */
+  tipShown: ((rows: TipRow[]) => void) | null = null;
+
+  /** The title as shown (for what is said). */
+  titleText(): string {
+    return this.titleEl.textContent?.trim() ?? "";
+  }
 
   /** `.` (forward) or `,`: the next or previous mark of the focused mark's lane, else of the
    * lane at the top of the view, from the view's left or right edge. */

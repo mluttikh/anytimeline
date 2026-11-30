@@ -310,8 +310,10 @@ export function showTooltip(view: TimelineView): void {
   const render = (extra: string[][]) => {
     if (view.tooltipKey !== key) return;
     view.tooltipExtra = extra;
-    view.tooltip.replaceChildren(...withExtra(rows, extra).map(tipRow));
+    const shown = withExtra(rows, extra);
+    view.tooltip.replaceChildren(...shown.map(tipRow));
     placeTooltip(view);
+    view.tipShown?.(shown); // the keyboard's mark: said as shown
   };
   render(view.tooltipExtra);
   view.tooltip.classList.add("atl-show");
