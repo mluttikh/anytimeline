@@ -6,12 +6,20 @@ All notable changes to anytimeline. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **The marks by keyboard**: a stop of Tab right after the plot, where the arrows move
+  through the plot, its groups, their lanes and each lane's marks as a tree (↓ in, ↑ out,
+  ← → beside, Home and End). A ring shows where the keyboard is and the mark in focus
+  shows its tooltip; Enter selects it, Space folds a group, Esc goes back to the plot.
+
 ### Changed
 
 - **The toolbar is one stop of Tab**, its buttons reached with the arrow keys (Home and End
   too; the down arrow on ⋯ opens its menu), as the ARIA toolbar pattern has it; so is each
   group of the legend's entries. Tab passes a plot in a few presses instead of one per
-  button and category, and comes back to the button or entry last in focus.
+  button and category, and comes back to the button or entry last in focus. The plot's
+  marks are a stop of their own, between the plot and the toolbar.
 
 ## [0.9.0] - 2026-11-30
 

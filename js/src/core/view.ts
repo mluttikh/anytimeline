@@ -12,6 +12,7 @@
 
 import { BarLayer, decodeBars, fit } from "./bars";
 import { TimeCamera } from "./camera";
+import { marksStop, type Nav } from "./marknav";
 import { GLIDE_MS, glidePath, type GlideState, MORPH_MARKS, MORPH_MS } from "./motion";
 import { buildHelp } from "./help";
 import { type Focus, type Hidden, type Hide, noHide, setDim, setHide, setMarks, type Shown } from "./hiding";
@@ -466,7 +467,8 @@ export class TimelineView implements DetailView {
     this.notice = div("atl-notice");
     this.finder = new Finder(this);
     this.stage.append(this.back, this.front, this.cursor.line, this.cursor.label, this.tooltip, this.notice, this.finder.el);
-    this.root.append(this.header, this.stage, this.captionEl, this.descriptionEl);
+    this.marksEl = marksStop(this);
+    this.root.append(this.marksEl, this.header, this.stage, this.captionEl, this.descriptionEl);
     this.tips = new Tips(this.root, this.header);
     // the hint for the active tool, for the first seconds the plot has the focus
     this.root.addEventListener("focus", () => {
@@ -684,7 +686,7 @@ export class TimelineView implements DetailView {
     return this.morphing !== null;
   }
 
-  /** Whether a glide is under way (tests). */
+  /** Whether a glide is under way (tests; the keyboard's tooltip waits for its end). */
   get isGliding(): boolean {
     return this.gliding !== null;
   }
@@ -973,6 +975,13 @@ export class TimelineView implements DetailView {
 
   /** The lane stepped in last (`.` and `,` without a mark found). */
   focusedLane = -1;
+
+  /** Where the keyboard is among the marks (marknav.ts) while their stop has the focus;
+   * `navAt`: where it was when it left, to come back to. */
+  nav: Nav | null = null;
+  navAt: Nav | null = null;
+  /** The Tab stop of the marks, first in the plot. */
+  readonly marksEl: HTMLDivElement;
 
   /** `.` (forward) or `,`: the next or previous mark of the focused mark's lane, else of the
    * lane at the top of the view, from the view's left or right edge. */
