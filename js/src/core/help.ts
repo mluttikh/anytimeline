@@ -106,6 +106,7 @@ export function helpSections(tools: Tool[], fullscreen: boolean, tree = false): 
       ["> · <", "move a measure's second end to the next · previous edge"],
       ["e", "export an image: copy, download or save"],
       ["l · f · ?", "legend · full screen · this help"],
+      ["Tab", "the toolbar, then the legend: one stop each, the arrows move inside (Home · End)"],
     ],
   ]);
   return sections;

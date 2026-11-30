@@ -6,6 +6,7 @@
 
 import type { ExportEntry, ExportHow } from "./export";
 import { ICONS } from "./icons";
+import { ROW, roving } from "./roving";
 import type { XScale } from "./types";
 
 export type Tool = "pan" | "zoom" | "select" | "measure";
@@ -400,6 +401,22 @@ export class Toolbar {
     document.addEventListener("pointerdown", this.closePopover, true);
 
     this.element.append(this.toolGroup, scale, this.home, this.clear, this.full, more);
+    // one Tab stop: the arrows move between the buttons (the ARIA toolbar pattern); on ⋯,
+    // the down arrow opens its menu (the menu button's)
+    this.refreshStop = roving(this.element, () => this.buttons(), ROW);
+    this.moreButton.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+      e.preventDefault();
+      e.stopPropagation();
+      this.toggleMore(true);
+    });
+  }
+
+  private refreshStop: () => void;
+
+  /** The toolbar's own buttons, left to right (not those of its menus). */
+  private buttons(): HTMLElement[] {
+    return [...this.rangeButtons.map((r) => r.b), ...TOOLS.map((t) => this.toolButtons[t]), this.scaleButtons.time, this.scaleButtons.order, this.home, this.clear, this.full, this.moreButton];
   }
 
   /** Which toolbar to show (`Timeline(toolbar=)`): all of it, on hover, none, or some
@@ -486,5 +503,6 @@ export class Toolbar {
     this.dodgeRow.hidden = !s.dodges;
     this.measuresBox.checked = s.measures;
     this.measuresRow.hidden = !s.hasMeasures;
+    this.refreshStop();
   }
 }
