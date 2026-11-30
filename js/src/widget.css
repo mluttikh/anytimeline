@@ -129,13 +129,21 @@ body.vscode-high-contrast:not(.vscode-high-contrast-light) .atl-root,
 .atl-caption[hidden] {
   display: none;
 }
+/* the counts, and the lanes hidden after them */
+.atl-counts {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 0;
+  min-width: 0;
+}
 .atl-info {
   color: var(--atl-muted);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  flex: 1 1 0;
+  flex: 0 1 auto;
   min-width: 0;
 }
 /* the hint for the active tool: under the toolbar, for a few seconds (flashHint), then it
@@ -1208,4 +1216,26 @@ body.vscode-high-contrast:not(.vscode-high-contrast-light) .atl-root,
 }
 .atl-table tbody tr:hover {
   background: var(--atl-band);
+}
+
+/* the lanes hidden (a lane's menu): a click shows them again */
+.atl-hidden-lanes {
+  font: inherit;
+  font-size: 11px;
+  flex: none;
+  padding: 1px 6px;
+  border: 1px solid var(--atl-border);
+  border-radius: 10px;
+  background: none;
+  color: var(--atl-muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.atl-hidden-lanes:hover,
+.atl-hidden-lanes:focus-visible {
+  color: var(--atl-text);
+  border-color: var(--atl-muted);
+}
+.atl-hidden-lanes[hidden] {
+  display: none;
 }

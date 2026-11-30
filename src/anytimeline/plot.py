@@ -274,6 +274,14 @@ def _hidden(value: Any, name: str) -> dict[str, list[str]]:
     return out
 
 
+def _lane_names(value: Any, name: str) -> list[str]:
+    """Lanes by name: a list of them (each once, as text); unknown names are kept (the
+    layers that have them may come later) and hide nothing."""
+    if isinstance(value, str | bytes) or not isinstance(value, Iterable):
+        raise TypeError(f"{name} must be a list of lane names, got {value!r}")
+    return list(dict.fromkeys(str(v) for v in value))
+
+
 def _shown(value: Any, name: str) -> dict[str, tuple[float, float]]:
     """Ranges shown: a continuous color column's name → (low, high), the numbers drawn."""
     out: dict[str, tuple[float, float]] = {}
@@ -503,6 +511,11 @@ class Timeline:
     layer colored by that column hides them; the axis and the lanes stay as they are. A click
     on a legend entry hides it, a double-click (or Alt-click) shows only it; the plot sets
     this then, and the legend shows hidden entries struck through."""
+    hidden_lanes: list[str] = setting([], _lane_names)
+    """Lanes not drawn, by name (every lane of a name: names repeat over groups), e.g.
+    ``["cache"]``; a group's lane hides the lanes in it. A lane's menu (a right-click on it)
+    hides it; the plot sets this then, and the header's "2 hidden" shows them again. Finding
+    a lane or a mark in one shows it."""
     shown: dict[str, tuple[float, float]] = setting({}, _shown)
     """Ranges shown of colors by numbers: a color column's name → (low, high), e.g.
     ``{"latency": (100, 500)}``; marks outside the range (and without a number) are not

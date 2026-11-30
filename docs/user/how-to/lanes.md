@@ -38,6 +38,29 @@ keys ↑ ↓, or drag up and down.
 To give each lane more room, make the plot taller (`Timeline(height=800)`) or show it
 [full screen](size.md).
 
+## Hide lanes
+
+A right-click on a lane (its name or its row; a long press on a touch screen) opens its
+menu: **Hide** takes the lane out of the plot, and the others close up. The header then
+says how many are hidden ("2 hidden"); a click there shows them again, as does the menu of
+any lane. Among [the marks by keyboard](explore.md), <kbd>Shift</kbd> <kbd>F10</kbd> opens
+the menu of the lane in focus.
+
+From Python, `hidden_lanes` names them:
+
+```python
+plot.hidden_lanes = ["cache", "db"]
+```
+
+- A name hides every lane of that name (names repeat over [groups](groups.md)); a group's
+  lane hides the lanes in it.
+- The plot sets `hidden_lanes` when a lane is hidden or shown in it; pictures
+  ([`to_svg`](images.md#save-an-image-from-python)), saved pages and
+  [`code()`](share.md#as-code) leave them out too.
+- Finding a lane or a mark in a hidden lane (<kbd>/</kbd>) shows that lane again.
+- Hidden lanes are not selected by a box drawn across where they were;
+  [`selected()`](explore.md) still has marks of a hidden lane selected before.
+
 ## Lane height, the names' column, long names
 
 `lanes=` takes a [`Lanes`][anytimeline.Lanes]: every lane's height, the width of the
