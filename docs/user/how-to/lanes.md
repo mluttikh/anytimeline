@@ -56,6 +56,18 @@ plot.pinned = ["db", "cache"]
 - The plot sets `pinned` when a lane is pinned or unpinned in it; pictures, saved pages and
   `code()` keep them at the top too.
 
+## Filter lanes by name
+
+In the find box (<kbd>/</kbd>), `lane:` and a part of names shows only the lanes whose
+names hold it (ignoring case), as you type: `lane:db` leaves the lanes with "db" in their
+names. The box says how many match ("3 of 40 lanes").
+
+- In [groups](groups.md), a match shows with its group, opened, and a group's name shows
+  the lanes in it.
+- <kbd>Esc</kbd> (or closing the box) shows every lane again, folded as before.
+- <kbd>Enter</kbd> keeps it: the other lanes are [hidden](#hide-lanes) (`hidden_lanes`), and
+  the header's "hidden" shows them again.
+
 ## Hide lanes
 
 A right-click on a lane (its name or its row; a long press on a touch screen) opens its

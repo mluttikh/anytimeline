@@ -1310,6 +1310,34 @@ export class TimelineView implements DetailView {
   /** The names of the lanes pinned (Timeline.pinned), in the order pinned: their rows are
    * first, and stay at the top while the others scroll. */
   pinned: string[] = [];
+  /** The find box's lane filter ("lane:" and a part of names): only the lanes it keeps
+   * show, until the box closes; null: none. */
+  laneFilter: string | null = null;
+
+  /** Filter the lanes by a part of their names (null, "": every lane shows). */
+  setLaneFilter(text: string | null): void {
+    const t = text?.trim() ? text : null;
+    if (t === this.laneFilter) return;
+    this.laneFilter = t;
+    if (this.spec) this.rowsChanged();
+  }
+
+  /** Keep the lane filter: hide the other lanes (the names no lane kept has) and open the
+   * lanes it opened; then no filter. Returns how many names were hidden. */
+  keepLaneFilter(): number {
+    const n = this.spec?.lanes.names.length ?? 0;
+    const f = folding.laneFilter(this, n);
+    if (!f || !this.spec) return 0;
+    const names = this.spec.lanes.names.map(String);
+    const kept = new Set(names.filter((_, l) => f.keep[l]));
+    const others = [...new Set(names.filter((name) => !kept.has(name)))];
+    for (let l = 0; l < Math.min(n, this.open.length); l++) if (f.open[l]) this.open[l] = 1;
+    this.laneFilter = null;
+    const before = this.hiddenLanes.length;
+    this.setHiddenLanes([...this.hiddenLanes, ...others], true);
+    if (this.hiddenLanes.length === before) this.rowsChanged(); // only the filter went
+    return others.length;
+  }
 
   /** Python's (or a page's) lanes pinned; `send`: the user pinned or unpinned one. */
   setPinned(names: readonly string[], send = false): void {

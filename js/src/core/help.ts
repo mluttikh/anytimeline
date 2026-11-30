@@ -104,6 +104,7 @@ export function helpSections(tools: Tool[], fullscreen: boolean, tree = false): 
       ["Esc", fullscreen ? "leave full screen (the browser's)" : "cancel a box, then clear the selection"],
       ["d", "spread overlapping events, or not"],
       ["/ · Ctrl/⌘ F", "find text or lanes (Enter · Shift+Enter: next · previous)"],
+      ["lane: in the box", "only the lanes whose names hold the rest (Enter: hide the others)"],
       [". · ,", "the next · previous mark in the lane"],
       ["F", "fit the view to that mark"],
       ["a", "annotate: drag over a time range, or click a time"],
