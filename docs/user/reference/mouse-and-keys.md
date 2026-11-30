@@ -100,6 +100,13 @@ under the pointer.
 | <kbd>Space</kbd> | fold or unfold the group or lane in focus |
 | <kbd>Esc</kbd> | back to the plot, where the arrows pan |
 
+A screen reader says each place as the keyboard comes to it: the plot's title and counts
+("Requests through services, 2 256 events, 5 lanes"), a group or a lane with its marks and
+its place among the others ("auth, 400 events, 2 of 5"; "web-1, group, 5 lanes, 5 602
+events, open, 1 of 2"), and a mark as its tooltip shows it, with its place in the lane
+("time 08:00:10, level info, event received, 1 of 793"). Messages such as "No later mark in
+this lane" are said too.
+
 The lanes of a tree of spans are read as they show, top to bottom; fold and unfold them
 with <kbd>Space</kbd>. The plot's other keys work here too: <kbd>t</kbd>, <kbd>f</kbd>,
 <kbd>m</kbd> on the mark in focus, and so on. <kbd>Tab</kbd> comes back to where the
