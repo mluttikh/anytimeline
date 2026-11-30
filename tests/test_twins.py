@@ -41,6 +41,7 @@ def test_the_constants_are_the_browsers() -> None:
     assert c["IMAGE_LINES"] == stems.IMAGE_LINES
     assert c["NO_IMAGE"] == stems.NO_IMAGE == media.NONE
     assert c["TABLE_ROWS"] == plot.TABLE_ROWS
+    assert c["PIN_ROOM"] == image.PIN_ROOM
 
 
 def test_the_themes_are_the_stylesheets() -> None:

@@ -18,6 +18,9 @@ All notable changes to anytimeline. The format follows
   as a table under the plot with the tooltip's columns (in a notebook, every column of each
   row), sorted by a click on a column's name. A click on a row shows its mark; **Copy**
   copies the rows tab-separated. At most 500 rows, with a count; in saved pages too.
+- **Pin lanes to the top**: "Pin to the top" in a lane's menu puts the lane first, where it
+  stays while the others scroll under it; a click on its pin unpins it. `plot.pinned` names
+  them in order, the plot sets it, and pictures, saved pages and `code()` keep them on top.
 - **Hide lanes**: a right-click on a lane (Shift+F10 among the marks) opens its menu, which
   hides it; the header's "2 hidden" shows them again. `plot.hidden_lanes` names them (a
   group's lane hides its lanes), the plot sets it, and pictures, saved pages and `code()`

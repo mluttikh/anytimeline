@@ -106,6 +106,8 @@ export interface ViewCallbacks {
   onHidden?: (hidden: Record<string, string[]>) => void;
   /** The lanes hidden changed (a lane's menu): their names. */
   onHiddenLanes?: (names: string[]) => void;
+  /** The lanes pinned changed (a lane's menu, a click on a pin): their names. */
+  onPinned?: (names: string[]) => void;
   /** The ranges shown changed (a drag across a color bar): a color column → [low, high]. */
   onShown?: (shown: Record<string, [number, number]>) => void;
   /** Search every mark (Python; without, the search box searches the marks held). */
@@ -138,6 +140,9 @@ export type MenuItem = [string, () => void, boolean?] | { label: string; choices
 
 /** Ids of the subtitle and caption, for aria-describedby. */
 let describedIds = 0;
+
+/** How far above the plot a row scrolled under the pinned rows is (px): out of sight. */
+const COVERED = 1e6;
 
 /** How long Python waits to hear of hidden categories after a click (a double-click is three). */
 const HIDDEN_SEND_MS = 300;
@@ -273,8 +278,8 @@ export class TimelineView implements DetailView {
     return Number.isFinite(least) ? least : 1;
   }
 
-  /** Row r's top. */
-  rowTop(r: number): number {
+  /** Row r's top where it is laid out, before scrolling and pinning (the rows' content). */
+  rowPlace(r: number): number {
     const t = this.unitTop;
     if (!t) return r * this.laneH;
     const n = t.length - 1;
@@ -288,13 +293,9 @@ export class TimelineView implements DetailView {
     return (t[r + 1] - t[r]) * this.laneH;
   }
 
-  /** Row r's middle. */
-  rowMid(r: number): number {
-    return this.rowTop(r) + this.rowH(r) / 2;
-  }
-
-  /** The row at y (may be below 0 or past the last row: callers clamp). */
-  rowAt(y: number): number {
+  /** The row laid out at y (before scrolling and pinning; may be below 0 or past the last
+   * row: callers clamp). */
+  rowPlaceAt(y: number): number {
     const t = this.unitTop;
     const u = y / this.laneH;
     if (!t) return Math.floor(u);
@@ -312,11 +313,69 @@ export class TimelineView implements DetailView {
     return lo;
   }
 
-  /** The row boundary nearest y: the first row whose top is there or below. */
+  // Pinned lanes (Timeline.pinned) are the first rows, and stay at the top while the rest
+  // scroll under them: rowTop, rowMid and rowAt are where rows are seen (y from the lanes'
+  // top before scrolling, as laneTop + rowTop(r) on screen). A row scrolled under the pinned
+  // ones (any of it) is not seen: its top is far above the plot.
+
+  /** How many rows are pinned (the first ones). */
+  pinnedRows = 0;
+
+  /** The pinned rows' height. */
+  pinnedH(): number {
+    return this.pinnedRows ? this.rowPlace(this.pinnedRows) : 0;
+  }
+
+  /** Whether row r is scrolled under the pinned rows (not seen). */
+  rowCovered(r: number): boolean {
+    return this.pinnedRows > 0 && r >= this.pinnedRows && this.rowPlace(r) < this.scrollY + this.pinnedH();
+  }
+
+  /** Row r's top. */
+  rowTop(r: number): number {
+    const top = this.rowPlace(r);
+    const k = this.pinnedRows;
+    if (!k || r < 0) return top;
+    if (r < k) return top + this.scrollY;
+    return top < this.scrollY + this.pinnedH() ? this.scrollY - COVERED : top;
+  }
+
+  /** Row r's middle. */
+  rowMid(r: number): number {
+    return this.rowTop(r) + this.rowH(r) / 2;
+  }
+
+  /** The row at y (may be below 0 or past the last row: callers clamp). */
+  rowAt(y: number): number {
+    const into = y - this.scrollY;
+    if (this.pinnedRows && into >= 0 && into < this.pinnedH()) return this.rowPlaceAt(into);
+    return this.rowPlaceAt(y);
+  }
+
+  /** The rows from r0 to r1 that are seen: the pinned ones, then those not under them. */
+  rowsIn(r0: number, r1: number): number[] {
+    const out: number[] = [];
+    const n = this.laneAt.length;
+    const k = this.pinnedRows;
+    let r = Math.max(0, r0);
+    const last = Math.min(n - 1, r1);
+    for (; r <= last && r < k; r++) out.push(r);
+    if (k && r <= last) r = Math.max(r, this.rowPlaceAt(this.scrollY + this.pinnedH()));
+    for (; r <= last; r++) if (!this.rowCovered(r)) out.push(r);
+    return out;
+  }
+
+  /** Scroll so that row r shows at the top (under the pinned rows; a pinned row shows). */
+  scrollToRow(r: number): void {
+    if (r < 0 || r < this.pinnedRows) return;
+    this.scrollY = this.rowPlace(r) - this.pinnedH();
+  }
+
+  /** The row boundary nearest y (laid out): the first row whose top is there or below. */
   rowEdge(y: number): number {
     if (!this.unitTop) return Math.round(y / this.laneH);
-    const r = this.rowAt(y);
-    return y - this.rowTop(r) < this.rowTop(r + 1) - y ? r : r + 1;
+    const r = this.rowPlaceAt(y);
+    return y - this.rowPlace(r) < this.rowPlace(r + 1) - y ? r : r + 1;
   }
 
   /** All the rows' height. */
@@ -329,7 +388,8 @@ export class TimelineView implements DetailView {
   /** Every row's top and height (px), for the renderers (FrameDraw.rows). */
   rowTable(): { data: Float32Array; version: number } {
     const n = this.laneAt.length;
-    const key = `${this.rowsVersion}:${this.laneH}:${n}`;
+    // pinned rows: where rows are seen changes with the scroll
+    const key = `${this.rowsVersion}:${this.laneH}:${n}:${this.pinnedRows ? this.scrollY : 0}`;
     const t = this.table;
     if (t.key === key) return t;
     const data = t.data.length === 2 * Math.max(1, n) ? t.data : new Float32Array(2 * Math.max(1, n));
@@ -1247,6 +1307,53 @@ export class TimelineView implements DetailView {
 
   /** The names of the lanes hidden (Timeline.hidden_lanes): their rows are not drawn. */
   hiddenLanes: string[] = [];
+  /** The names of the lanes pinned (Timeline.pinned), in the order pinned: their rows are
+   * first, and stay at the top while the others scroll. */
+  pinned: string[] = [];
+
+  /** Python's (or a page's) lanes pinned; `send`: the user pinned or unpinned one. */
+  setPinned(names: readonly string[], send = false): void {
+    const list = [...new Set(names.map(String))];
+    if (JSON.stringify(list) === JSON.stringify(this.pinned)) return;
+    this.pinned = list;
+    if (this.spec) this.rowsChanged();
+    if (send) this.callbacks.onPinned?.(this.pinned);
+  }
+
+  /** Pin lane `lane` to the top (every lane of its name), or unpin it. */
+  pinLane(lane: number, on: boolean): void {
+    const name = this.spec?.lanes.names[lane];
+    if (name === undefined) return;
+    const n = String(name);
+    this.setPinned(on ? [...this.pinned, n] : this.pinned.filter((p) => p !== n), true);
+    this.flashNotice(on ? `${n} pinned to the top` : `${n} unpinned`);
+  }
+
+  /** Whether lane `lane` is pinned. */
+  isPinned(lane: number): boolean {
+    const name = this.spec?.lanes.names[lane];
+    return name !== undefined && this.pinned.includes(String(name));
+  }
+
+  /** The rows changed (lanes hidden, pinned): lay them out again, the keyboard among the
+   * marks on the lane now in its row when its own is gone. */
+  private rowsChanged(): void {
+    const rowOf = (n: Nav | null) => (n && n.lane >= 0 ? this.slot[n.lane] : -1);
+    const was = { nav: rowOf(this.nav), navAt: rowOf(this.navAt) };
+    folding.computeRows(this);
+    for (const k of ["nav", "navAt"] as const) {
+      const n = this[k];
+      if (!n || n.lane < 0 || this.slot[n.lane] >= 0) continue;
+      const lane = this.laneAt[Math.min(was[k], this.laneAt.length - 1)];
+      this[k] = lane === undefined || was[k] < 0 ? { level: "plot", lane: -1 } : { level: "lane", lane };
+    }
+    if (this.focus && this.slot[this.focus.lane] < 0) this.focus = null;
+    this.hovered = null;
+    folding.clampScroll(this);
+    this.layout();
+    this.reportView();
+    this.marksTable?.refresh();
+  }
   /** The button in the header that shows the lanes hidden again. */
   private hiddenLanesEl: HTMLButtonElement;
 
@@ -1255,24 +1362,7 @@ export class TimelineView implements DetailView {
     const list = [...new Set(names.map(String))];
     if (JSON.stringify(list) === JSON.stringify(this.hiddenLanes)) return;
     this.hiddenLanes = list;
-    if (this.spec) {
-      const rowOf = (n: Nav | null) => (n && n.lane >= 0 ? this.slot[n.lane] : -1);
-      const was = { nav: rowOf(this.nav), navAt: rowOf(this.navAt) };
-      folding.computeRows(this);
-      // where the keyboard was among the marks, on a lane hidden now: the lane in its row now
-      for (const k of ["nav", "navAt"] as const) {
-        const n = this[k];
-        if (!n || n.lane < 0 || this.slot[n.lane] >= 0) continue;
-        const lane = this.laneAt[Math.min(was[k], this.laneAt.length - 1)];
-        this[k] = lane === undefined || was[k] < 0 ? { level: "plot", lane: -1 } : { level: "lane", lane };
-      }
-      if (this.focus && this.slot[this.focus.lane] < 0) this.focus = null;
-      this.hovered = null;
-      folding.clampScroll(this);
-      this.layout();
-      this.reportView();
-      this.marksTable?.refresh();
-    }
+    if (this.spec) this.rowsChanged();
     this.showHiddenCount();
     if (send) this.callbacks.onHiddenLanes?.(this.hiddenLanes);
   }
@@ -1890,8 +1980,8 @@ export class TimelineView implements DetailView {
     // lanes fill the height (dodging then has room to spread ties); when they do not fit at
     // MIN_LANE they keep that height and scroll, with the top lane kept in view
     // the row at the top, and how far into it: kept when the rows change height
-    const topRow = this.rowAt(this.scrollY);
-    const into = this.rowH(topRow) > 0 ? (this.scrollY - this.rowTop(topRow)) / this.rowH(topRow) : 0;
+    const topRow = this.rowPlaceAt(this.scrollY);
+    const into = this.rowH(topRow) > 0 ? (this.scrollY - this.rowPlace(topRow)) / this.rowH(topRow) : 0;
     // (a unit, with lanes of their own heights: the smallest of them has room for its name)
     const least = this.minLane() / Math.min(1, this.minRowUnits());
     this.laneH = Math.max(least, plot.h / Math.max(1, this.rowUnits()));
@@ -1899,7 +1989,7 @@ export class TimelineView implements DetailView {
     if (this.spec?.lanes.tree?.compact) this.laneH = Math.max(least, Math.min(this.laneH, Math.round(this.fs * 2.4)));
     // Lanes.height: that, whatever the room
     if (setLane) this.laneH = Math.max(6, setLane);
-    this.scrollY = this.rowTop(topRow) + into * this.rowH(topRow);
+    this.scrollY = this.rowPlace(topRow) + into * this.rowH(topRow);
     folding.clampScroll(this);
     this.camera.setWidth(plot.w);
     this.setLimits();
@@ -2630,7 +2720,7 @@ export class TimelineView implements DetailView {
     this.pushHistory();
     this.glide(() => {
       this.camera.fit(a, b, 0.04);
-      if (this.slot[lane] >= 0) this.scrollY = this.rowTop(this.slot[lane]);
+      this.scrollToRow(this.slot[lane]);
     });
   }
 

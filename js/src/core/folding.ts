@@ -9,9 +9,12 @@ import type { TimelineView } from "./view";
 export function lanesInSight(view: TimelineView): string[] {
   const names = view.spec?.lanes.names ?? [];
   const h = view.plot().h;
-  const r0 = Math.max(0, view.rowEdge(view.scrollY));
-  const r1 = Math.min(view.laneAt.length, view.rowEdge(view.scrollY + h));
   const out: string[] = [];
+  // the pinned lanes, then those in sight under them
+  const k = Math.min(view.pinnedRows, view.laneAt.length);
+  for (let r = 0; r < k; r++) out.push(String(names[view.laneAt[r]] ?? ""));
+  const r0 = Math.max(k, view.rowEdge(view.scrollY + view.pinnedH()));
+  const r1 = Math.min(view.laneAt.length, view.rowEdge(view.scrollY + h));
   for (let r = r0; r < r1; r++) out.push(String(names[view.laneAt[r]] ?? ""));
   return out;
 }
@@ -33,7 +36,7 @@ export function scrollToLane(view: TimelineView, name: string | null): void {
       }
     }
     if (opened) computeRows(view);
-    view.scrollY = view.rowTop(Math.max(0, view.slot[lane]));
+    view.scrollToRow(Math.max(0, view.slot[lane]));
   } else view.scrollY = 0;
   clampScroll(view);
   view.layout();
@@ -73,16 +76,37 @@ export function computeRows(view: TimelineView, n = view.spec?.lanes.names.lengt
   const tree = view.spec?.lanes.tree;
   const names = view.spec?.lanes.names ?? [];
   const hidden = view.hiddenLanes.length ? new Set(view.hiddenLanes) : null;
+  const pinned = view.pinned.length ? new Map(view.pinned.map((p, k) => [p, k])) : null;
   const slot = new Int32Array(n).fill(-1);
   const at: number[] = [];
+  // per lane: hidden (Timeline.hidden_lanes), itself or a lane it is under
+  const off = new Uint8Array(n);
+  if (hidden) {
+    let end = -1;
+    for (let l = 0; l < n; l++) {
+      if (l < end || hidden.has(String(names[l]))) {
+        off[l] = 1;
+        if (l >= end) end = l + (tree && l < tree.size.length ? tree.size[l] : 1);
+      }
+    }
+  }
+  // the lanes pinned (Timeline.pinned) first, in the order they were pinned (lanes of one
+  // name in theirs), whether or not the lanes they are under are folded
+  const top: number[] = [];
+  if (pinned) for (let l = 0; l < n; l++) if (!off[l] && pinned.has(String(names[l]))) top.push(l);
+  top.sort((a, b) => pinned!.get(String(names[a]))! - pinned!.get(String(names[b]))! || a - b);
+  for (const l of top) {
+    slot[l] = at.length;
+    at.push(l);
+  }
+  view.pinnedRows = top.length;
+  // then the others, a folded lane hiding those under it
   for (let l = 0; l < n; ) {
-    // a lane hidden (Timeline.hidden_lanes): no row, nor the lanes under it
-    const off = hidden?.has(String(names[l])) ?? false;
-    if (!off) {
+    if (!off[l] && slot[l] < 0) {
       slot[l] = at.length;
       at.push(l);
     }
-    l += tree && l < tree.size.length && (off || !view.open[l]) ? tree.size[l] : 1;
+    l += tree && l < tree.size.length && (off[l] || !view.open[l]) ? tree.size[l] : 1;
   }
   view.laneAt = Int32Array.from(at);
   view.slot = slot;

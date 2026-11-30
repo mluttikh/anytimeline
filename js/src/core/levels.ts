@@ -257,16 +257,16 @@ export class BinsLayer {
     this.marks.sf.version++;
   }
 
-  /** The bins of the lanes on rows r0..r1 that reach into [a, b]; counts their events. */
-  cull(laneAt: Int32Array, r0: number, r1: number, a: number, b: number): void {
+  /** The bins of the lanes on these rows that reach into [a, b]; counts their events. */
+  cull(laneAt: Int32Array, rows: readonly number[], a: number, b: number): void {
     const d = this.data;
     const starts = d.laneStarts;
     let nb = 0;
     let nm = 0;
     let events = 0;
-    for (let r = r0; r <= r1 && r < laneAt.length; r++) {
+    for (const r of rows) {
       const lane = laneAt[r];
-      if (lane + 1 >= starts.length) continue;
+      if (lane === undefined || lane + 1 >= starts.length) continue;
       // bins do not overlap: the first that ends at or after a, to the last that starts by b
       const i0 = lowerBound(d.hi, a, starts[lane], starts[lane + 1]);
       const i1 = upperBound(d.lo, b, i0, starts[lane + 1]);
@@ -415,11 +415,11 @@ export class Detail {
   }
 
   /**
-   * What to draw in this frame: the bins of a level (culled to rows r0..r1), "raw" when the
+   * What to draw in this frame: the bins of a level (culled to the rows seen), "raw" when the
    * layer's events cover the view (a window of few enough), or null when nothing is loaded
    * yet. Starts loading the level the view wants, and asks for windows.
    */
-  frame(view: DetailView, events: EventsData, r0: number, r1: number): BinsLayer | "raw" | null {
+  frame(view: DetailView, events: EventsData, rows: readonly number[]): BinsLayer | "raw" | null {
     const scale = view.xscale;
     const cam = view.camera;
     const a = cam.left;
@@ -427,7 +427,7 @@ export class Detail {
     const lv = this.levels;
     this.waiting = false;
     if (this.raw && this.raw.scale === scale && this.raw.range[0] <= a && this.raw.range[1] >= b) {
-      if (countInView(events, scale, view.laneAt, r0, r1, a, b) <= lv.raw * 1.5) {
+      if (countInView(events, scale, view.laneAt, rows, a, b) <= lv.raw * 1.5) {
         this.show(null);
         return "raw";
       }
@@ -436,7 +436,7 @@ export class Detail {
     const bins = this.choose(view, scale, want, a, b);
     this.show(bins);
     if (!bins) return null;
-    bins.cull(view.laneAt, r0, r1, a, b);
+    bins.cull(view.laneAt, rows, a, b);
     if (lv.windows && bins.inView <= lv.raw) this.askFor(view, scale, null, a, b);
     this.waiting ||= this.asking;
     return bins;
@@ -561,14 +561,14 @@ export function barsLevel(top: number, scale: number): number {
   return bins > 1 ? Math.ceil(Math.log(bins) / Math.log(4)) : 0;
 }
 
-/** How many of a window's events are in view (lanes on rows r0..r1, from a to b). */
-function countInView(d: EventsData, scale: XScale, laneAt: Int32Array, r0: number, r1: number, a: number, b: number): number {
+/** How many of a window's events are in view (lanes on these rows, from a to b). */
+function countInView(d: EventsData, scale: XScale, laneAt: Int32Array, rows: readonly number[], a: number, b: number): number {
   const src = scale === "order" ? d.rank : d.time;
   const starts = d.laneStarts;
   let n = 0;
-  for (let r = r0; r <= r1 && r < laneAt.length; r++) {
+  for (const r of rows) {
     const lane = laneAt[r];
-    if (lane + 1 >= starts.length) continue;
+    if (lane === undefined || lane + 1 >= starts.length) continue;
     const i0 = lowerBound(src, a, starts[lane], starts[lane + 1]);
     n += upperBound(src, b, i0, starts[lane + 1]) - i0;
   }

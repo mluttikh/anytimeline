@@ -47,6 +47,7 @@ def write(name: str, plot: Timeline, **traits: object) -> None:
         "overview": plot.overview,
         "hidden": plot.hidden,
         "hidden_lanes": plot.hidden_lanes,
+        "pinned": plot.pinned,
         "shown": plot.shown,
         "legend": plot.legend,
         "toolbar": plot.toolbar,
