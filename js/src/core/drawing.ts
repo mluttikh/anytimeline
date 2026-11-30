@@ -154,14 +154,16 @@ export function drawLanes(view: TimelineView, ctx: CanvasRenderingContext2D, plo
   // Lanes.wrap: long names on as many lines as the lane has room for
   const wrap = view.spec!.lanes.layout?.wrap === true;
   const lineH = nameLineHeight(view.fs);
-  for (let r = l0; r <= l1; r++) {
+  for (const r of view.rowsIn(l0, l1)) {
     const l = view.laneAt[r];
     const y = laneTop + view.rowMid(r);
     if (!tree || l >= tree.depth.length) {
       ctx.font = view.font(0);
       ctx.textAlign = "right";
-      if (wrap || names[l].includes("\n")) fillLines(ctx, laneLines(view, ctx, names[l], plot.x - 12, r), plot.x - 8, y, lineH);
-      else ctx.fillText(ellipsize(ctx, names[l], plot.x - 12), plot.x - 8, y);
+      // a pinned lane's name leaves room for its pin
+      const room = plot.x - 12 - (r < view.pinnedRows ? PIN_ROOM : 0);
+      if (wrap || names[l].includes("\n")) fillLines(ctx, laneLines(view, ctx, names[l], room, r), plot.x - 8, y, lineH);
+      else ctx.fillText(ellipsize(ctx, names[l], room), plot.x - 8, y);
       continue;
     }
     // a tree: names indented by depth, a triangle to fold the lanes under them
@@ -901,5 +903,59 @@ export function drawFocus(view: TimelineView, ctx: CanvasRenderingContext2D, plo
   ctx.textBaseline = "middle";
   ctx.textAlign = "left";
   ctx.fillText(label, lx + 5, ly + h / 2);
+  ctx.restore();
+}
+
+/** How much less room a pinned lane's name has: its pin's (image.py's twin). */
+export const PIN_ROOM = 6;
+
+/** Where a pinned lane's pin is (CSS px in the stage): left in its name's column. */
+export function pinAt(view: TimelineView, row: number): { x: number; y: number } {
+  return { x: 4, y: view.plot().y + view.rowMid(row) - view.scrollY };
+}
+
+/** The lane whose pin is under a point (a click unpins it), or -1. */
+export function pinUnder(view: TimelineView, p: { x: number; y: number }): number {
+  const k = Math.min(view.pinnedRows, view.laneAt.length);
+  for (let r = 0; r < k; r++) {
+    const at = pinAt(view, r);
+    if (Math.abs(p.x - at.x) <= 6 && Math.abs(p.y - at.y) <= 7) return view.laneAt[r];
+  }
+  return -1;
+}
+
+/** Pinned lanes (Timeline.pinned): a pin by each name, and a line under them (with a shadow
+ * once lanes scroll under them). */
+export function drawPinned(view: TimelineView, ctx: CanvasRenderingContext2D, plot: { x: number; y: number; w: number; h: number }): void {
+  const k = Math.min(view.pinnedRows, view.laneAt.length);
+  if (!k) return;
+  ctx.save();
+  ctx.fillStyle = ctx.strokeStyle = view.theme.muted;
+  ctx.lineWidth = 1.5;
+  for (let r = 0; r < k; r++) {
+    const { x, y } = pinAt(view, r);
+    // a push pin: a round head, its needle under it
+    ctx.beginPath();
+    ctx.arc(x, y - 2.5, 2.5, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x, y + 4.5);
+    ctx.stroke();
+  }
+  const y = Math.round(plot.y + view.pinnedH()) + 0.5;
+  if (view.scrollY > 0) {
+    const shade = ctx.createLinearGradient(0, y, 0, y + 6);
+    shade.addColorStop(0, "rgba(0, 0, 0, 0.14)");
+    shade.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = shade;
+    ctx.fillRect(0, y, plot.x + plot.w, 6);
+  }
+  ctx.strokeStyle = view.theme.muted;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(0, y);
+  ctx.lineTo(plot.x + plot.w, y);
+  ctx.stroke();
   ctx.restore();
 }

@@ -37,6 +37,8 @@ export function renderFrame(view: TimelineView): void {
   // rows in view (with folded lanes, a row is not the lane of the same number)
   const l0 = Math.max(0, view.rowAt(plot.y - laneTop));
   const l1 = Math.min(view.laneAt.length - 1, view.rowAt(plot.y + plot.h - laneTop));
+  // the rows seen: not those scrolled under pinned lanes (Timeline.pinned)
+  const seen = view.rowsIn(l0, l1);
 
   // lane bands and grid lines
   backCtx.save();
@@ -44,7 +46,7 @@ export function renderFrame(view: TimelineView): void {
   backCtx.rect(0, plot.y, view.width, plot.h);
   backCtx.clip();
   const headers = folding.headerSet(view);
-  for (let l = l0; l <= l1; l++) {
+  for (const l of seen) {
     if (headers?.has(view.laneAt[l])) {
       // a group's header: a tinted band with a line above it
       backCtx.fillStyle = view.theme.grid;
@@ -84,7 +86,7 @@ export function renderFrame(view: TimelineView): void {
     // a story's line through the middle of each lane
     backCtx.fillStyle = view.theme.muted;
     backCtx.globalAlpha = 0.5;
-    for (let r = l0; r <= l1; r++) backCtx.fillRect(plot.x, Math.round(laneTop + view.rowMid(r)) - 1, plot.w, 2);
+    for (const r of seen) backCtx.fillRect(plot.x, Math.round(laneTop + view.rowMid(r)) - 1, plot.w, 2);
     backCtx.globalAlpha = 1;
   }
   let valuesInView = 0;
@@ -121,7 +123,7 @@ export function renderFrame(view: TimelineView): void {
     if (got && got !== b) view.showBars(k, got);
   });
   for (const b of view.bars) {
-    b.cull(view.laneAt, l0, l1, view.camera.left - 2 / view.camera.scale, view.camera.right + 2 / view.camera.scale, seqScale);
+    b.cull(view.laneAt, seen, view.camera.left - 2 / view.camera.scale, view.camera.right + 2 / view.camera.scale, seqScale);
     inView += b.draw.visibleCount;
     const d = b.draw;
     d.offset = view.camera.left - view.base;
@@ -135,7 +137,7 @@ export function renderFrame(view: TimelineView): void {
     // a layer sent as levels: its bins, unless its events in view are there (a window)
     const detail = l.detail;
     if (detail) {
-      const what = detail.frame(view, l.data, l0, l1);
+      const what = detail.frame(view, l.data, seen);
       if (what !== "raw") {
         l.draw.visibleCount = 0;
         if (what) {
@@ -154,7 +156,7 @@ export function renderFrame(view: TimelineView): void {
         continue;
       }
     }
-    cull(view, l, l0, l1, plot.w);
+    cull(view, l, seen, plot.w);
     inView += l.draw.visibleCount;
     if (l.data.spec.overlap === "dodge" && view.dodgeOn && !isStems(l)) dodgeLayer(view, l, l0, l1);
     const d = l.draw;
@@ -174,6 +176,7 @@ export function renderFrame(view: TimelineView): void {
   // front: axis, lane names, labels, gaps, hover, box
   drawing.drawAxis(view, frontCtx, plot, ticks);
   drawing.drawLanes(view, frontCtx, plot, laneTop, l0, l1);
+  drawing.drawPinned(view, frontCtx, plot);
   drawing.drawBarText(view, frontCtx, bv, l0, l1, inView <= LABEL_BUDGET);
   drawing.drawStems(view, frontCtx, plot, laneTop, l0, l1);
   drawing.drawMarked(view, frontCtx, plot, laneTop, l0, l1);
@@ -209,8 +212,8 @@ export function axisTicks(view: TimelineView, width: number) {
   return view.axis.ticks(view.camera.left, view.camera.right, (width * 11) / (view.fs - 1));
 }
 
-/** Collect the events in view (lanes l0..l1, x within the view plus a margin). */
-export function cull(view: TimelineView, l: Layer, l0: number, l1: number, width: number): void {
+/** Collect the events in view (the lanes on these rows, x within the view plus a margin). */
+export function cull(view: TimelineView, l: Layer, rows: readonly number[], width: number): void {
   const src = view.xsrc(l);
   const starts = l.data.laneStarts;
   const margin = 12 / view.camera.scale;
@@ -224,9 +227,9 @@ export function cull(view: TimelineView, l: Layer, l0: number, l1: number, width
     l.draw.sf.version++;
   }
   let n = 0;
-  for (let r = l0; r <= l1 && r < view.laneAt.length; r++) {
+  for (const r of rows) {
     const lane = view.laneAt[r];
-    if (lane + 1 >= starts.length) continue;
+    if (lane === undefined || lane + 1 >= starts.length) continue;
     const i0 = lowerBound(src, a, starts[lane], starts[lane + 1]);
     const i1 = upperBound(src, b, i0, starts[lane + 1]);
     for (let i = i0; i < i1; i++) {
@@ -257,7 +260,7 @@ export function dodgeLayer(view: TimelineView, l: Layer, l0: number, l1: number)
   // per lane dodged: its first and last event, and its row's height
   const order: number[] = [];
   // dodge every lane in a wider range than the view, so panning needs no new pass
-  for (let r = Math.max(0, l0 - 2); r <= l1 + 2 && r < view.laneAt.length; r++) {
+  for (const r of view.rowsIn(l0 - 2, l1 + 2)) {
     const lane = view.laneAt[r];
     if (lane + 1 >= starts.length) continue;
     const i0 = lowerBound(src, a, starts[lane], starts[lane + 1]);

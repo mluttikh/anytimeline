@@ -114,6 +114,7 @@ class TimelineWidget(anywidget.AnyWidget):
     selection = traitlets.Dict().tag(sync=True)
     hidden = traitlets.Dict().tag(sync=True)
     hidden_lanes = traitlets.List().tag(sync=True)
+    pinned = traitlets.List().tag(sync=True)
     shown = traitlets.Dict().tag(sync=True)
     _pick = traitlets.Dict().tag(sync=True)
     _marks = traitlets.Dict().tag(sync=True)

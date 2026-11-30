@@ -675,6 +675,10 @@ def spacing(lane_h: float, size: float, pairs: float) -> float:
     return max(lo, min(hi, room))
 
 
+PIN_ROOM = 6
+"""How much less room a pinned lane's name has: its pin's (drawing.ts's twin)."""
+
+
 def rows_for(lane_h: float, size: float, step: float) -> int:
     pairs = math.floor((lane_h / 2 - size / 2 - 1) / step)
     return max(1, min(MAX_ROWS, 1 + 2 * max(0, pairs)))
@@ -804,6 +808,11 @@ class _Frame:
     # per row its top in units, and one more for the bottom (Lanes.heights); None: every
     # row one unit
     unit_top: np.ndarray | None = None
+    # pinned lanes (plot.pinned): how many rows, the first ones
+    pinned_rows: int = 0
+    # with pinned lanes and scrolled: the scroll and the rows' height, for the scroll bar
+    # (the rows scrolled under the pinned ones are left out, and `scroll` is 0)
+    scroll_bar: tuple[float, float] | None = None
 
     def __post_init__(self) -> None:
         w = max(10, self.width - self.gutter - self.pad_right)
@@ -1006,7 +1015,9 @@ class _Picture:
             is_open = [bool(o) for o in folds]
         if view is None:
             view = plot.view
-        top_lane = view.lanes[0] if view.lanes else None
+        # the lane at the top: the first of the view's not pinned (pinned ones are above it)
+        lanes_seen = [n for n in view.lanes or () if n not in plot.pinned]
+        top_lane = lanes_seen[0] if lanes_seen else None
         if top_lane is not None and tree and top_lane in names:
             lane = names.index(top_lane)
             for k in range(min(lane, len(tree["size"]))):
@@ -1014,6 +1025,8 @@ class _Picture:
                     is_open[k] = True
         self.is_open = is_open
         self.hidden_lanes = set(plot.hidden_lanes)
+        self.pinned = list(plot.pinned)
+        self.pinned_rows = 0
         lane_at, slot = self._rows(len(names))
         # sizes, as the browser's layout
         axis_h = ax.js_round(44 * fs / 12)
@@ -1080,18 +1093,39 @@ class _Picture:
                 lane_h = max(least, min(lane_h, ax.js_round(fs * 2.4)))
             if set_lane:  # Lanes.height: that, whatever the room
                 lane_h = max(6.0, float(set_lane))
+
+            def place(r: int) -> float:
+                return (float(unit_top[r]) if unit_top is not None else r) * lane_h
+
+            k = self.pinned_rows
+            pinned_h = place(k) if k else 0.0
             scroll = 0.0
             if top_lane is not None and top_lane in names:
-                r = max(0, int(slot[names.index(top_lane)]))
-                scroll = (float(unit_top[r]) if unit_top is not None else r) * lane_h
+                r = int(slot[names.index(top_lane)])
+                if r >= k:  # under the pinned rows (view.scrollToRow)
+                    scroll = place(r) - pinned_h
             scroll = max(0.0, min(max(0.0, units * lane_h - plot_h), scroll))
+            rows, slots, tops, bar = lane_at, slot, unit_top, None
+            if k and scroll > 0:
+                # pinned lanes stay at the top: the rows scrolled under them are left out
+                # (the browser's are drawn out of sight), and the rest follow them
+                keep = list(range(k)) + [
+                    r for r in range(k, len(lane_at)) if place(r) >= scroll + pinned_h
+                ]
+                rows = [lane_at[r] for r in keep]
+                slots = np.full(len(slot), -1, dtype=np.int64)
+                slots[rows] = np.arange(len(rows))
+                tops = _unit_tops(rows, weights)
+                bar = (scroll, units * lane_h)
+                scroll = 0.0
             return _Frame(
                 width=width, height=stage_h, fs=fs, axis_h=axis_h, gutter=gutter,
                 pad_right=pad_right, lane_h=lane_h, scroll=scroll, left=left, right=right,
-                lane_at=lane_at, slot=slot, order=self.order, theme=theme,
+                lane_at=rows, slot=slots, order=self.order, theme=theme,
                 mark_scale=plot.mark_scale, dodge=plot.dodge,
                 fade=any(len(m) for m in marks.values()), marks=marks, head_h=head_h,
-                foot_h=foot_h, position=position, unit_top=unit_top,
+                foot_h=foot_h, position=position, unit_top=tops, pinned_rows=k,
+                scroll_bar=bar,
             )  # fmt: skip
 
         self.f = frame(0, 0)
@@ -1123,15 +1157,32 @@ class _Picture:
         tree = self.tree
         slot = np.full(n, -1, dtype=np.int64)
         at: list[int] = []
+        size = tree["size"] if tree else []
+        # per lane: hidden (plot.hidden_lanes), itself or a lane it is under
+        off = [False] * n
+        end = -1
+        for lane in range(n):
+            if lane < end or self.names[lane] in self.hidden_lanes:
+                off[lane] = True
+                if lane >= end:
+                    end = lane + (size[lane] if lane < len(size) else 1)
+        # the lanes pinned (plot.pinned) first, in the order pinned, whether or not the lanes
+        # they are under are folded (folding.computeRows)
+        order = {name: k for k, name in enumerate(self.pinned)}
+        top = [lane for lane in range(n) if not off[lane] and self.names[lane] in order]
+        top.sort(key=lambda lane: (order[self.names[lane]], lane))
+        for lane in top:
+            slot[lane] = len(at)
+            at.append(lane)
+        self.pinned_rows = len(top)
+        # then the others, a folded lane hiding those under it
         lane = 0
         while lane < n:
-            # a lane hidden (plot.hidden_lanes): no row, nor the lanes under it
-            off = self.names[lane] in self.hidden_lanes
-            if not off:
+            if not off[lane] and slot[lane] < 0:
                 slot[lane] = len(at)
                 at.append(lane)
-            folds = tree and lane < len(tree["size"]) and (off or not self.is_open[lane])
-            lane += tree["size"][lane] if folds else 1
+            folds = lane < len(size) and (off[lane] or not self.is_open[lane])
+            lane += size[lane] if folds else 1
         return at, slot
 
     def _indent(self, fs: int, depth: int) -> float:
@@ -1374,11 +1425,13 @@ class _Picture:
                 name = self.labels[lane]
                 lined = wrap or "\n" in name
                 if not tree or lane >= len(tree["depth"]):
+                    # a pinned lane's name leaves room for its pin
+                    room = px - 12 - (PIN_ROOM if r < f.pinned_rows else 0)
                     if lined:
-                        self._name_lines(self._lane_lines(name, px - 12, r), px - 8, y, "end")
+                        self._name_lines(self._lane_lines(name, room, r), px - 8, y, "end")
                         continue
                     s.text(
-                        _ellipsize(name, px - 12, f.fs),
+                        _ellipsize(name, room, f.fs),
                         px - 8,
                         y,
                         f.fs,
@@ -1428,10 +1481,17 @@ class _Picture:
             bands = f.axis_bands()
             y = f.axis_rows(bands[0])["label"] if bands else f.axis_h - ax.js_round(f.fs * 0.75)
             s.text(title, px - 8, y, size, t.muted, anchor="end")
-        total = f.rows_h()
+        if f.pinned_rows:  # pinned lanes: a pin by each name, a line under them
+            for r in range(min(f.pinned_rows, len(f.lane_at))):
+                y = f.lane_top + f.row_mid(r)
+                s.add(f'<circle cx="4" cy="{_f(y - 2.5)}" r="2.5" fill="{t.muted}"/>')
+                s.line(4, y, 4, y + 4.5, t.muted, 1.5)
+            y = round(py + f.row_top(f.pinned_rows)) + 0.5
+            s.line(0, y, px + f.plot[2], y, t.muted)
+        scroll, total = f.scroll_bar or (f.scroll, f.rows_h())
         if total > ph + 1:  # a scroll bar: there are more lanes than the picture shows
             s.rect(f.width - 5, py, 3, ph, t.grid)
-            s.rect(f.width - 5, py + f.scroll / total * ph, 3, max(12, ph / total * ph), t.muted)
+            s.rect(f.width - 5, py + scroll / total * ph, 3, max(12, ph / total * ph), t.muted)
 
     # -- events
 
