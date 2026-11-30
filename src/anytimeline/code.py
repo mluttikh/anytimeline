@@ -24,7 +24,7 @@ if TYPE_CHECKING:
 WIDTH = 100
 """A call longer than this many characters gets a line per argument."""
 
-LATER = ("hidden", "shown", "selection", "notes")
+LATER = ("hidden", "hidden_lanes", "shown", "selection", "notes")
 """Settings set after the layers (they name the layers' categories, rows and marks)."""
 
 
@@ -294,7 +294,7 @@ def code(plot: Timeline, data: str | Mapping[str, str] | None = None, name: str 
     view = _view(plot, w, name)
     if view is not None:
         lines.append(view)
-    for key in ("hidden", "shown", "selection"):
+    for key in ("hidden", "hidden_lanes", "shown", "selection"):
         value = getattr(plot, key)
         if value:
             lines.append(f"{name}.{key} = {arg(key, value, key).split('=', 1)[1]}")

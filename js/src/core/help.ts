@@ -73,6 +73,7 @@ export function helpSections(tools: Tool[], fullscreen: boolean, tree = false): 
       ["Hover a measure's time", "both times, and the time between exactly"],
     ],
   ]);
+  sections.push(["Lanes", [["Right-click a lane", "hide it · the header's “hidden” shows them again"]]]);
   if (tree) {
     sections.push([
       "Lanes in a tree",
@@ -107,7 +108,7 @@ export function helpSections(tools: Tool[], fullscreen: boolean, tree = false): 
       ["e", "export an image: copy, download or save"],
       ["l · f · ?", "legend · full screen · this help"],
       ["Tab", "the marks, the toolbar, then the legend: one stop each, the arrows move inside (Home · End)"],
-      ["In the marks", "↓ enters: lanes, a lane's marks · ↑ leaves · ← → move · Enter selects · Space folds · Esc"],
+      ["In the marks", "↓ enters: lanes, a lane's marks · ↑ leaves · ← → move · Enter selects · Space folds · Shift+F10: the lane's menu · Esc"],
     ],
   ]);
   return sections;
