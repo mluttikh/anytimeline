@@ -1,6 +1,6 @@
 // A lane's menu: a right-click (or a long press) on a lane, or the context-menu key (or
-// Shift+F10) on a lane among the marks (marknav.ts). Hide the lane (Timeline.hidden_lanes),
-// or show the lanes hidden again.
+// Shift+F10) on a lane among the marks (marknav.ts). Pin the lane to the top or unpin it
+// (Timeline.pinned), hide it (Timeline.hidden_lanes), or show the lanes hidden again.
 
 import { LIST, roving } from "./roving";
 import type { TimelineView } from "./view";
@@ -42,6 +42,8 @@ export function openLaneMenu(view: TimelineView, lane: number, at: { x: number; 
     items.push(b);
     el.append(b);
   };
+  const pinned = view.isPinned(lane);
+  item(pinned ? "Unpin" : "Pin to the top", () => view.pinLane(lane, !pinned));
   item(`Hide ${name || "this lane"}`, () => view.hideLane(lane));
   const hidden = view.hiddenLanes.length;
   if (hidden) item(`Show ${hidden === 1 ? "the hidden lane" : `the ${hidden} hidden lanes`}`, () => view.showHiddenLanes());

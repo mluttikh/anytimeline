@@ -32,7 +32,7 @@ test("a right-click on a lane hides it; the header's button shows it again", asy
   await page.mouse.click(at.x, at.y, { button: "right" });
   const menu = page.locator(".atl-lane-menu");
   await expect(menu).toBeVisible();
-  await expect(menu.getByRole("menuitem")).toHaveText(["Hide cache"]);
+  await expect(menu.getByRole("menuitem")).toHaveText(["Pin to the top", "Hide cache"]);
   await expect(menu.getByRole("menuitem").first()).toBeFocused();
   await menu.getByRole("menuitem", { name: "Hide cache" }).click();
   await expect(menu).toHaveCount(0);
@@ -44,7 +44,7 @@ test("a right-click on a lane hides it; the header's button shows it again", asy
   // a right-click on a row (not its name) too; the menu offers to show the hidden lane
   const db = await laneName(page, "db");
   await page.mouse.click(db.x + 300, db.y, { button: "right" });
-  await expect(menu.getByRole("menuitem")).toHaveText(["Hide db", "Show the hidden lane"]);
+  await expect(menu.getByRole("menuitem")).toHaveText(["Pin to the top", "Hide db", "Show the hidden lane"]);
   await page.keyboard.press("Escape");
   await expect(menu).toHaveCount(0);
   await expect(page.locator(".atl-root")).toBeFocused();
@@ -86,6 +86,7 @@ test("by keyboard: the context-menu key on a lane among the marks", async ({ pag
   await page.keyboard.press("Shift+F10");
   const menu = page.locator(".atl-lane-menu");
   await expect(menu.getByRole("menuitem").first()).toBeFocused();
+  await page.keyboard.press("ArrowDown"); // Hide auth
   await page.keyboard.press("Enter");
   await expect(menu).toHaveCount(0);
   await expect(page.locator(".atl-marks")).toBeFocused();

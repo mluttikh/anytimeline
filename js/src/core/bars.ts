@@ -295,9 +295,9 @@ export class BarLayer {
     this.draw.color.version++;
   }
 
-  /** The bars of the lanes on rows r0..r1 (`laneAt`: the lane of each row) that reach into
+  /** The bars of the lanes on these rows (`laneAt`: the lane of each row) that reach into
    * [a, b] (on the current scale). */
-  cull(laneAt: Int32Array, r0: number, r1: number, a: number, b: number, sequence: boolean): void {
+  cull(laneAt: Int32Array, rows: readonly number[], a: number, b: number, sequence: boolean): void {
     const hide = this.data.hide;
     if (this.hideSeen !== hide.stamp) {
       this.hideSeen = hide.stamp;
@@ -310,9 +310,9 @@ export class BarLayer {
     const starts = this.data.laneStarts;
     const vis = this.draw.visible;
     let n = 0;
-    for (let r = r0; r <= r1 && r < laneAt.length; r++) {
+    for (const r of rows) {
       const lane = laneAt[r];
-      if (lane + 1 >= starts.length) continue;
+      if (lane === undefined || lane + 1 >= starts.length) continue;
       const i0 = lowerBound(lo, a - maxDur[lane], starts[lane], starts[lane + 1]);
       const i1 = upperBound(lo, b, i0, starts[lane + 1]);
       const { codes, hide } = this.data;

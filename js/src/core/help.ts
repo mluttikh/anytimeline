@@ -73,7 +73,13 @@ export function helpSections(tools: Tool[], fullscreen: boolean, tree = false): 
       ["Hover a measure's time", "both times, and the time between exactly"],
     ],
   ]);
-  sections.push(["Lanes", [["Right-click a lane", "hide it · the header's “hidden” shows them again"]]]);
+  sections.push([
+    "Lanes",
+    [
+      ["Right-click a lane", "pin it to the top · hide it (the header's “hidden” shows them again)"],
+      ["Click a lane's pin", "unpin it"],
+    ],
+  ]);
   if (tree) {
     sections.push([
       "Lanes in a tree",
