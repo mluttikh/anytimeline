@@ -6,6 +6,16 @@ All notable changes to anytimeline. The format follows
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-11-30
+
+Making the plot yours: themes from Python (built in, or your own colors, fonts, palettes and
+bars), the time axis and the lanes as parts you set (position, format, language, heights,
+names from other columns), patterns, status colors, icons and story images, the plot as
+code, and new ways to get to a range: zoom limits, range buttons, a double-click on the
+axis, or a range you type. The docs gain a gallery, a cheat sheet and every theme side by
+side. Nothing is removed or renamed; pictures (`to_svg`, `save_image`) now draw in the
+plot's theme, and bars have rounded corners in every backend.
+
 ### Added
 
 - **Themes from Python**: `Timeline(theme=...)` sets the plot's background, text, grid, lane
@@ -114,7 +124,6 @@ All notable changes to anytimeline. The format follows
   spec changed in the browser) kept its old buffers in WebGL2 and WebGPU.
 - A states layer's `end=` now reaches the time axis: the axis ran only to the last change,
   so the lanes' last states ended at the plot's edge.
-
 - A saved page (`save_html`) no longer scrolls by a few pixels: the plot fills the window
   inside the page's padding.
 
@@ -716,6 +725,7 @@ drawn with WebGPU, WebGL2 or Canvas 2D.
   that follow the notebook.
 - Synthetic example data (`anytimeline.synthetic`) and documentation with live examples.
 
+[0.9.0]: https://github.com/mluttikh/anytimeline/releases/tag/v0.9.0
 [0.8.0]: https://github.com/mluttikh/anytimeline/releases/tag/v0.8.0
 [0.7.0]: https://github.com/mluttikh/anytimeline/releases/tag/v0.7.0
 [0.6.0]: https://github.com/mluttikh/anytimeline/releases/tag/v0.6.0
