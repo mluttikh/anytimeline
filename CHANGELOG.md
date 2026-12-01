@@ -6,6 +6,11 @@ All notable changes to anytimeline. The format follows
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-01
+
+A fix for WebGPU and WebGL2: the marks of hidden lanes and of lanes under a folded one are
+no longer drawn over the first lane.
+
 ### Fixed
 
 - **Hidden and folded lanes' marks drawn over the first lane**: with WebGPU or WebGL2, the
@@ -771,6 +776,7 @@ drawn with WebGPU, WebGL2 or Canvas 2D.
   that follow the notebook.
 - Synthetic example data (`anytimeline.synthetic`) and documentation with live examples.
 
+[0.10.1]: https://github.com/mluttikh/anytimeline/releases/tag/v0.10.1
 [0.10.0]: https://github.com/mluttikh/anytimeline/releases/tag/v0.10.0
 [0.9.0]: https://github.com/mluttikh/anytimeline/releases/tag/v0.9.0
 [0.8.0]: https://github.com/mluttikh/anytimeline/releases/tag/v0.8.0
