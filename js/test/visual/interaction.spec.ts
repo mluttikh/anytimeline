@@ -2057,15 +2057,23 @@ test("overview: True shows it always, False never; Python sets it; selected mark
   await expect.poll(strip).not.toBeNull();
 });
 
+/** How long the pointer rests on a mark before its tooltip shows (picking.ts TIP_WAIT_MS). */
+const TIP_WAIT_MS = 200;
+
 test("tooltips: the first waits a moment, the next mark's comes at once", async ({ page }) => {
   await open(page, "service_time");
   const tip = page.locator(".atl-tooltip.atl-show");
   const a = await eventAt(page, 0, 3);
   const b = await eventAt(page, 0, 40);
+  // the page's time stands still unless the test moves it: a slow machine between moving
+  // the pointer and looking does not pass the wait
+  await page.clock.install();
   await page.mouse.move(a.x, a.y);
   // not at once: a pointer passing over marks raises no tooltip
+  await page.clock.runFor(TIP_WAIT_MS - 50);
   expect(await page.evaluate(() => document.querySelector(".atl-tooltip.atl-show") !== null)).toBe(false);
-  await expect(tip).toBeVisible();
+  await page.clock.runFor(50);
+  expect(await page.evaluate(() => document.querySelector(".atl-tooltip.atl-show") !== null)).toBe(true);
   // to another mark: at once (no wait between marks)
   await page.mouse.move(b.x, b.y);
   expect(await page.evaluate(() => document.querySelector(".atl-tooltip.atl-show") !== null)).toBe(true);
