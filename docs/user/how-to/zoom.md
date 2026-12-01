@@ -55,10 +55,13 @@ moves them together, without a round trip through Python.
 Once you zoom in, a strip comes under the lanes. It shows how many marks there are over
 the whole time range, and a window that is the part in view. Drag the window to move
 through time, drag one of its edges to zoom in or out, and drag elsewhere on the strip to
-show that range. A click goes there, keeping the zoom; a double-click shows everything, and
-the strip goes until you zoom in again. Selected marks show as ticks along its top, so a
-selection out of view is not lost. On the Order scale every place holds one event, so the
-strip is an even band with a notch at each long gap in time.
+show that range. A click goes there, keeping the zoom; a double-click shows everything,
+and the strip goes until you zoom in again. Zoomed in far, the window keeps a size you can
+grab: its middle moves it, the grips beside it move its edges, and an edge then zooms
+gradually (16 px of drag zooms about 2.7 times) instead of by the whole view per pixel.
+The mouse wheel over the strip zooms around the view's middle. Selected marks show as
+ticks along its top, so a selection out of view is not lost. On the Order scale every
+place holds one event, so the strip is an even band with a notch at each long gap in time.
 
 `overview=` chooses when it shows: `"auto"` (once zoomed in, and in full screen), `True`
 (always) or `False` (never).

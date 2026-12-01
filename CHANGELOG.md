@@ -6,6 +6,14 @@ All notable changes to anytimeline. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **The overview strip zoomed in far**: its window is drawn at least 16 px wide, and its
+  middle always moves it. Before, a narrow window was all right edge, so a press resized it
+  instead of moving it. Grips beside a narrow window move its edges. An edge drag then zooms
+  gradually (16 px zooms about 2.7 times) instead of by the whole view per px of the strip.
+  A finger gets a wider reach on the edges.
+
 ## [0.10.1] - 2026-12-01
 
 A fix for WebGPU and WebGL2: the marks of hidden lanes and of lanes under a folded one are

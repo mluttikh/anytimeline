@@ -52,6 +52,11 @@ export class TimeCamera {
     return [lo, hi];
   }
 
+  /** The smallest span the view may show (its limits and Timeline.zoom_max). */
+  minSpan(): number {
+    return this.width / this.scales()[1];
+  }
+
   setWidth(width: number): void {
     if (width <= 0) return;
     // keep the visible range when the plot is resized
