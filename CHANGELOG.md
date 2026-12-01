@@ -6,6 +6,14 @@ All notable changes to anytimeline. The format follows
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-01
+
+For everyone, with any number of lanes: the plot by keyboard and screen reader (one Tab
+stop for the toolbar, a tree of groups, lanes and marks to move through with the arrows,
+and a live region that says where you are), the marks as a table under the plot, and lanes
+you can hide, pin to the top or filter by name. Nothing is removed or renamed; the toolbar
+and the legend's entries are now one Tab stop each, reached with the arrow keys.
+
 ### Added
 
 - **The marks by keyboard**: a stop of Tab right after the plot, where the arrows move
@@ -18,16 +26,16 @@ All notable changes to anytimeline. The format follows
   as a table under the plot with the tooltip's columns (in a notebook, every column of each
   row), sorted by a click on a column's name. A click on a row shows its mark; **Copy**
   copies the rows tab-separated. At most 500 rows, with a count; in saved pages too.
+- **Hide lanes**: a right-click on a lane (Shift+F10 among the marks) opens its menu, which
+  hides it; the header's "2 hidden" shows them again. `plot.hidden_lanes` names them (a
+  group's lane hides its lanes), the plot sets it, and pictures, saved pages and `code()`
+  leave them out. Finding a lane or a mark in one shows it again.
 - **Pin lanes to the top**: "Pin to the top" in a lane's menu puts the lane first, where it
   stays while the others scroll under it; a click on its pin unpins it. `plot.pinned` names
   them in order, the plot sets it, and pictures, saved pages and `code()` keep them on top.
 - **Filter lanes by name**: `lane:` and a part of names in the find box shows only the lanes
   whose names hold it (in groups, with their group, opened) while the box is open; Enter
   keeps it by hiding the other lanes.
-- **Hide lanes**: a right-click on a lane (Shift+F10 among the marks) opens its menu, which
-  hides it; the header's "2 hidden" shows them again. `plot.hidden_lanes` names them (a
-  group's lane hides its lanes), the plot sets it, and pictures, saved pages and `code()`
-  leave them out. Finding a lane or a mark in one shows it again.
 
 ### Changed
 
@@ -756,6 +764,7 @@ drawn with WebGPU, WebGL2 or Canvas 2D.
   that follow the notebook.
 - Synthetic example data (`anytimeline.synthetic`) and documentation with live examples.
 
+[0.10.0]: https://github.com/mluttikh/anytimeline/releases/tag/v0.10.0
 [0.9.0]: https://github.com/mluttikh/anytimeline/releases/tag/v0.9.0
 [0.8.0]: https://github.com/mluttikh/anytimeline/releases/tag/v0.8.0
 [0.7.0]: https://github.com/mluttikh/anytimeline/releases/tag/v0.7.0
