@@ -119,7 +119,7 @@ export function bindInput(view: TimelineView): void {
     const p = local(e);
     const plot = view.plot();
     // the overview strip: drag its window, an edge of it, or a new one
-    const part = overviewStrip.partAt(view, p);
+    const part = overviewStrip.partAt(view, p, e.pointerType === "touch");
     if (part) {
       stage.setPointerCapture(e.pointerId);
       view.stripDrag = overviewStrip.startDrag(view, part, p.x);

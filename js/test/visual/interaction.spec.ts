@@ -2024,6 +2024,67 @@ test("overview: it comes once zoomed in; its window pans, an edge zooms, a drag 
   expect(await view(page).evaluate((root: any) => root.__view.history.length)).toBeGreaterThan(2);
 });
 
+test("overview: zoomed in far, the window's middle moves it, grips beside it zoom by steps", async ({ page }) => {
+  await open(page, "service_time");
+  const box = await stageBox(page);
+  const cam = () => view(page).evaluate((root: any) => ({ left: root.__view.camera.left, right: root.__view.camera.right, span: root.__view.camera.span }));
+  // a view a two-thousandth of the strip: far narrower than a px of it
+  await view(page).evaluate((root: any) => {
+    const v = root.__view;
+    const [a, b] = v.spec.time.extent;
+    v.camera.fit(a + (b - a) * 0.4, a + (b - a) * 0.4005, 0);
+    v.afterMove();
+  });
+  await expect.poll(() => view(page).evaluate((root: any) => root.__view.strip())).not.toBeNull();
+  // the window as drawn: 16 px around the view's middle
+  const drawn = async () => {
+    const got = await view(page).evaluate((root: any) => {
+      const v = root.__view;
+      const s = v.strip();
+      const [a, b] = v.camera.limits;
+      const lo = a - (b - a) * 0.03;
+      const hi = b + (b - a) * 0.03;
+      const mid = s.x + ((v.camera.left + v.camera.span / 2 - lo) / (hi - lo)) * s.w;
+      return { mid, y: s.y + s.h / 2 };
+    });
+    return { a: box.x + got.mid - 8, b: box.x + got.mid + 8, mid: box.x + got.mid, y: box.y + got.y };
+  };
+  const cursor = (x: number, y: number) => page.mouse.move(x, y).then(() => page.locator(".atl-stage").evaluate((e: HTMLElement) => e.style.cursor));
+  let w = await drawn();
+  expect(await cursor(w.mid, w.y)).toBe("grab");
+  expect(await cursor(w.a - 3, w.y)).toBe("ew-resize");
+  expect(await cursor(w.b + 3, w.y)).toBe("ew-resize");
+  // its middle: a drag moves it (before, the whole window was its right edge)
+  let c = await cam();
+  await page.mouse.move(w.mid, w.y);
+  await page.mouse.down();
+  await page.mouse.move(w.mid + 20, w.y, { steps: 4 });
+  await page.mouse.up();
+  let d = await cam();
+  expect(d.left).toBeGreaterThan(c.right);
+  expect(d.span / c.span).toBeCloseTo(1, 3);
+  // the grip right of it, 16 px further: the span e times, its left end kept
+  w = await drawn();
+  c = d;
+  await page.mouse.move(w.b + 3, w.y);
+  await page.mouse.down();
+  await page.mouse.move(w.b + 3 + 16, w.y, { steps: 4 });
+  await page.mouse.up();
+  d = await cam();
+  expect(d.span / c.span).toBeCloseTo(Math.E, 1);
+  expect(d.left).toBeCloseTo(c.left, 3);
+  // the grip left of it, 16 px in: the span back, its right end kept
+  w = await drawn();
+  c = d;
+  await page.mouse.move(w.a - 3, w.y);
+  await page.mouse.down();
+  await page.mouse.move(w.a - 3 + 16, w.y, { steps: 4 });
+  await page.mouse.up();
+  d = await cam();
+  expect(c.span / d.span).toBeCloseTo(Math.E, 1);
+  expect(d.right).toBeCloseTo(c.right, 3);
+});
+
 test("overview: True shows it always, False never; Python sets it; selected marks show on it", async ({ page }) => {
   await open(page, "service_time");
   const strip = () => view(page).evaluate((root: any) => root.__view.strip());

@@ -2,6 +2,9 @@
 // whole time range, with a window that is the view. Drag the window to pan, an edge of it to
 // zoom, elsewhere to draw a new one; a click centers the view there, a double-click shows
 // everything. Selected marks show as ticks on it, so a selection out of view is not lost.
+// Zoomed in far, the window is drawn wider than the view is: its middle still moves it, grips
+// beside it move its edges, and an edge zooms by steps (not by the strip's px, each then more
+// than the view).
 
 import { binHidden, hiddenAt } from "./hiding";
 import type { TimelineView } from "./view";
@@ -25,10 +28,15 @@ export function stripHeight(fs: number): number {
 }
 export const STRIP_GAP = 6;
 
-/** An edge of the window is this near (px): a drag there moves that edge. */
+/** An edge of the window is this near (px; a finger: EDGE_TOUCH_PX): a drag there moves
+ * that edge. Inside the window, an edge takes at most a quarter of it: its middle moves it. */
 const EDGE_PX = 6;
+const EDGE_TOUCH_PX = 12;
 /** The window is never drawn narrower than this (px), so it can be found and dragged. */
-const MIN_WINDOW_PX = 6;
+export const MIN_WINDOW_PX = 16;
+/** The window is this wide (px) at least for grips inside its edges; narrower, they go
+ * outside them. */
+const GRIPS_INSIDE_PX = 24;
 /** On the Order scale: the long gaps drawn as notches, at most. */
 const GAP_NOTCHES = 40;
 /** Ticks of selected marks drawn at most. */
@@ -241,11 +249,10 @@ export function drawStrip(view: TimelineView, ctx: CanvasRenderingContext2D): vo
   ctx.beginPath();
   ctx.roundRect(a + 0.75, s.y + 0.75, Math.max(1, b - a - 1.5), s.h - 1.5, 2);
   ctx.stroke();
-  // grips on its edges, when it is wide enough for them
-  if (b - a >= 18) {
-    ctx.fillStyle = t.text;
-    for (const x of [a + 3, b - 3]) ctx.fillRect(Math.round(x) - 1, s.y + s.h / 2 - 4, 2, 8);
-  }
+  // grips on its edges: inside them, or outside a narrow window (where its edges are taken)
+  ctx.fillStyle = t.text;
+  const inside = b - a >= GRIPS_INSIDE_PX;
+  for (const x of inside ? [a + 3, b - 3] : [a - 3.5, b + 3.5]) ctx.fillRect(Math.round(x) - 1, s.y + s.h / 2 - 4, 2, 8);
   ctx.restore();
 }
 
@@ -253,12 +260,14 @@ export function drawStrip(view: TimelineView, ctx: CanvasRenderingContext2D): vo
  * window); null: not on the strip. */
 export type StripPart = "window" | "left" | "right" | "strip";
 
-export function partAt(view: TimelineView, p: { x: number; y: number }): StripPart | null {
+export function partAt(view: TimelineView, p: { x: number; y: number }, touch = false): StripPart | null {
   const s = stripRect(view);
-  if (!s || p.y < s.y - 2 || p.y > s.y + s.h + 2 || p.x < s.x - EDGE_PX || p.x > s.x + s.w + EDGE_PX) return null;
+  const reach = touch ? EDGE_TOUCH_PX : EDGE_PX;
+  if (!s || p.y < s.y - 2 || p.y > s.y + s.h + 2 || p.x < s.x - reach || p.x > s.x + s.w + reach) return null;
   const [a, b] = windowPx(view, s, fullRange(view));
-  if (Math.abs(p.x - a) <= EDGE_PX && b - a > EDGE_PX) return "left";
-  if (Math.abs(p.x - b) <= EDGE_PX) return "right";
+  const inner = Math.min(reach, (b - a) / 4);
+  if (p.x >= a - reach && p.x <= a + inner) return "left";
+  if (p.x >= b - inner && p.x <= b + reach) return "right";
   if (p.x > a && p.x < b) return "window";
   return "strip";
 }
@@ -285,15 +294,33 @@ export function dragTo(view: TimelineView, d: StripDrag, x: number): void {
   if (d.part === "window") {
     a += dx;
     b += dx;
-  } else if (d.part === "left") a = Math.min(b - per * 2, a + dx);
-  else if (d.part === "right") b = Math.max(a + per * 2, b + dx);
-  else {
+  } else if (d.part === "left" || d.part === "right") {
+    // the other edge stays; this one follows the pointer, or zooms by steps where the view
+    // is narrower than the window drawn
+    const grow = d.part === "right" ? x - d.x0 : d.x0 - x;
+    const span = Math.max(view.camera.minSpan(), edgeSpan(b - a, grow, per));
+    if (d.part === "right") b = a + span;
+    else a = b - span;
+  } else {
     const p = fromStrip(s, range, d.x0);
     const q = fromStrip(s, range, x);
     [a, b] = [Math.min(p, q), Math.max(p, q)];
     if (b - a < per * 2) return;
   }
   view.camera.fit(a, b, 0);
+}
+
+/**
+ * The span an edge drag of `grow` px gives a window `span` wide (`per`: the strip's units per
+ * px). As wide as the window drawn (MIN_WINDOW_PX) or wider, the edge follows the pointer;
+ * narrower, each MIN_WINDOW_PX px multiplies the span by e. The two meet where the window is
+ * MIN_WINDOW_PX wide, at the same rate: one motion, no jump.
+ */
+export function edgeSpan(span: number, grow: number, per: number): number {
+  const m = MIN_WINDOW_PX;
+  const u = span >= m * per ? span / per : m + m * Math.log(span / (m * per));
+  const v = u + grow;
+  return v >= m ? v * per : m * per * Math.exp((v - m) / m);
 }
 
 /** A click on the strip (no drag): the view, its span kept, centered there. */
