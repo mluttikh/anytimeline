@@ -6,6 +6,13 @@ All notable changes to anytimeline. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Hidden and folded lanes' marks drawn over the first lane**: with WebGPU or WebGL2, the
+  marks of a hidden lane (`plot.hidden_lanes`) or of a lane under a folded one showed on the
+  first lane, over its own. They are not drawn now, as with Canvas2D. (Folding had this
+  since 0.9.0, when lanes got heights of their own.)
+
 ## [0.10.0] - 2026-12-01
 
 For everyone, with any number of lanes: the plot by keyboard and screen reader (one Tab

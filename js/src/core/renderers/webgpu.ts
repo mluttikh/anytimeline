@@ -32,7 +32,8 @@ struct VOut {
   if (c == 1u || c == 2u || c == 4u) { corner.x = 1.0; }
   if (c == 2u || c == 4u || c == 5u) { corner.y = 1.0; }
   var half = size * 0.65 + 4.0; // (symbols reach 1.3 times the radius)
-  if ((sf.y & 16u) != 0u) { half = 0.0; } // hidden: no area
+  // hidden, or its lane is (Timeline.hidden_lanes, a folded lane): no area
+  if ((sf.y & 16u) != 0u || lane < -0.5) { half = 0.0; }
   let row = rows[u32(lane + 0.5)];
   let center = vec2f(u.plot.x + (x - u.offset) * u.scale, u.laneTop + row.x + row.y * 0.5 + dy);
   let px = center + corner * half;
@@ -120,7 +121,8 @@ struct VOut {
     center = vec2f((a + b) * 0.5, cy);
   }
   var ext = half + 3.0;
-  if ((f & 16u) != 0u) { ext = vec2f(0.0); } // hidden: no area
+  // hidden, or its lane is (Timeline.hidden_lanes, a folded lane): no area
+  if ((f & 16u) != 0u || geom.x < -0.5) { ext = vec2f(0.0); }
   let px = center + corner * ext;
   var o: VOut;
   o.pos = vec4f(px.x / u.canvas.x * 2.0 - 1.0, 1.0 - px.y / u.canvas.y * 2.0, 0.0, 1.0);
