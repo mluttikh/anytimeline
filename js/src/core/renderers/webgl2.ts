@@ -6,7 +6,8 @@ import { BAR_RADIUS, ROW_TEXTURE_WIDTH, type BarLayerDraw, type FrameDraw, type 
 import { PATTERN_GLSL, PATTERN_INK } from "./patterns";
 import { SYMBOL_GLSL } from "./symbols";
 
-// Row r's top (from the lanes' top) and height: texel r of the row table.
+// Row r's top (from the lanes' top) and height: texel r of the row table. (A mark whose
+// lane shows in no row has r = -1: the shaders give it no area.)
 const ROW_GLSL = /* glsl */ `
 vec2 rowOf(highp sampler2D rows, float r) {
   int i = int(r + 0.5);
@@ -37,7 +38,8 @@ void main() {
   int c = gl_VertexID % 6;
   vec2 corner = vec2((c == 1 || c == 2 || c == 4) ? 1.0 : -1.0, (c == 2 || c == 4 || c == 5) ? 1.0 : -1.0);
   float half_ = a_size * 0.65 + 4.0; // (symbols reach 1.3 times the radius)
-  if ((int(a_sf.y + 0.5) & 16) != 0) half_ = 0.0; // hidden: no area
+  // hidden, or its lane is (Timeline.hidden_lanes, a folded lane): no area
+  if ((int(a_sf.y + 0.5) & 16) != 0 || a_lane < -0.5) half_ = 0.0;
   vec2 row = rowOf(u_rows, a_lane);
   vec2 center = vec2(u_plot.x + (a_x - u_offset) * u_scale, u_laneTop + row.x + row.y * 0.5 + a_dy);
   vec2 px = center + corner * half_;
@@ -134,7 +136,8 @@ void main() {
     center = vec2((a + b) * 0.5, cy);
   }
   vec2 ext = half_ + 3.0;
-  if ((f & 16) != 0) ext = vec2(0.0); // hidden: no area
+  // hidden, or its lane is (Timeline.hidden_lanes, a folded lane): no area
+  if ((f & 16) != 0 || a_geom.x < -0.5) ext = vec2(0.0);
   vec2 px = center + corner * ext;
   gl_Position = vec4(px.x / u_canvas.x * 2.0 - 1.0, 1.0 - px.y / u_canvas.y * 2.0, 0.0, 1.0);
   v_local = corner * ext;
