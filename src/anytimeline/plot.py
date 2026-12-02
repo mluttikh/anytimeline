@@ -22,6 +22,7 @@ from typing import TYPE_CHECKING, Any, Literal, Self, TypeVar, get_args
 import numpy as np
 
 from anytimeline import (
+    clock,
     code,
     describe,
     find,
@@ -384,6 +385,11 @@ class Timeline:
             (18:00 to 06:00), hours of every day (``"22:00-06:00"``), a ``(start, end)``
             tuple, or a table with ``start`` and ``end`` columns; or a list of them. Days and
             hours are in the plot's time zone.
+        now: A red line at the current time across the lanes, moved by the reader's clock (a
+            saved page shows the reader's now). On a plot of datetimes.
+        follow: Keep now in sight: the whole timeline reaches now, and while now is in
+            view the view moves with it. Pan it out of view to look back; Home follows
+            again. Draws the line at now too.
         axis: The time axis' labels, where its time starts and its grid lines: an
             [`Axis`][anytimeline.Axis].
         lanes: The lanes' height (or each lane's own), the width of their names and whether
@@ -471,6 +477,11 @@ class Timeline:
     """Stretches of time tinted behind the marks: ``"weekends"``, ``"nights"`` (18:00 to
     06:00), hours of every day (``"22:00-06:00"``), a ``(start, end)`` tuple, a table with
     ``start`` and ``end`` columns, or a list of them. None: none."""
+    now: bool = setting(False, flag, sync=False)
+    """A red line at the current time across the lanes, moved by the reader's clock."""
+    follow: bool = setting(False, flag, sync=False)
+    """Keep now in sight: the whole timeline reaches now, and while now is in view the view
+    moves with it. Draws the line at now too."""
     axis: Axis = setting(Axis(), Axis.of, sync=False)
     """The time axis: an [`Axis`][anytimeline.Axis] (its tick labels' format, a time the axis
     counts from, the day weeks start on, its grid lines). None: the default. It draws the
@@ -622,6 +633,8 @@ class Timeline:
         zoom_max: Any = None,
         ranges: Sequence[Any] | Mapping[str, Any] | None = None,
         shade: Any = None,
+        now: bool = False,
+        follow: bool = False,
         axis: Axis | None = None,
         lanes: Lanes | None = None,
         theme: ThemeName | Theme = "auto",
@@ -660,6 +673,8 @@ class Timeline:
             "zoom_max": zoom_max,
             "ranges": ranges,
             "shade": shade,
+            "now": now,
+            "follow": follow,
             "axis": axis,
             "lanes": lanes,
             "theme": theme,
@@ -2023,6 +2038,7 @@ class Timeline:
         made.spec["time"]["zoom"] = self._zoom_spec(made.base)
         made.spec["time"]["ranges"] = self._ranges_spec(made.base)
         made.spec["time"]["shade"] = shading.spec(self.shade, made.base)
+        made.spec["time"]["now"] = clock.spec(self.now, self.follow, made.base)
         made.spec["lanes"]["layout"] = self.lanes.to_spec(made.spec["lanes"]["names"])
         self._spec = made.spec
         self._description = self.alt or describe.describe(self)  # of the new spec
@@ -3020,6 +3036,19 @@ class Timeline:
             self._settings["ranges"] = change["old"]
             raise
         self._scene.spec["time"]["ranges"] = ranges
+        self._page = None
+        self._spec = {**self._scene.spec, "time": {**self._scene.spec["time"]}}
+
+    @observes("now", "follow")
+    def _now_changed(self, change: dict[str, Any]) -> None:
+        if self._scene is None:
+            return
+        try:
+            now = clock.spec(self.now, self.follow, self._base)
+        except TypeError:
+            self._settings[change["name"]] = change["old"]
+            raise
+        self._scene.spec["time"]["now"] = now
         self._page = None
         self._spec = {**self._scene.spec, "time": {**self._scene.spec["time"]}}
 

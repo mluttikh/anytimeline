@@ -10,6 +10,7 @@
 // rendering (a frame), drawing (the front canvas), picking (and tooltips) and input. Its
 // members without `private` are theirs to use; other code uses its methods.
 
+import { following, NowClock, nowTick, wholeTime } from "./now";
 import { BarLayer, decodeBars, fit } from "./bars";
 import { TimeCamera } from "./camera";
 import { MarksTable } from "./table";
@@ -438,6 +439,8 @@ export class TimelineView implements DetailView {
   private frameRequested = false;
   private viewTimer: ReturnType<typeof setTimeout> | undefined;
   drag: { x: number; y: number; left: number; scrollY: number; mode: DragMode; moved: boolean } | null = null;
+  /** now= and follow=: the timer that moves the line at now, and the view following it. */
+  readonly nowClock = new NowClock(this);
   box: Box | null = null;
   pointer: { x: number; y: number } | null = null;
   tooltipKey = "";
@@ -1140,6 +1143,9 @@ export class TimelineView implements DetailView {
     if (this.status === "Loading…") this.setStatus(null);
     const firstSpec = !this.spec;
     const oldExtent = this.spec?.time.extent;
+    // follow=: a view that follows now keeps its span and now's place through new data
+    const kept = firstSpec ? null : this.followedView();
+    const followed = !!this.spec?.time.now?.follow;
     this.spec = spec;
     this.axis = new TimeAxis(spec.time);
     for (const l of this.layers) l.detail?.destroy();
@@ -1210,11 +1216,17 @@ export class TimelineView implements DetailView {
     const sameExtent = oldExtent && oldExtent[0] === spec.time.extent[0] && oldExtent[1] === spec.time.extent[1];
     this.layout();
     this.setLimits();
-    if (firstSpec || !sameExtent) {
+    if (kept && following(this) && this.axis) {
+      const span = kept.spanNs / this.axis.perNs;
+      const now = nowTick(this);
+      if (now !== null) this.camera.fit(now - kept.at * span, now + (1 - kept.at) * span, 0);
+    } else if (firstSpec || !sameExtent || (following(this) && !followed)) {
+      // (follow= set: the whole timeline, which reaches now)
       this.camera.fitExtent();
       this.history = [];
       this.adoptLinkedRange();
     }
+    this.nowClock.update();
     for (const p of this.link ? others(this.link.peer) : []) p.relayout();
     this.rebase(true);
     this.updateToolbar();
@@ -1781,6 +1793,21 @@ export class TimelineView implements DetailView {
     m.done();
   }
 
+  /** The view following now, before a new spec: now's place in it (0 to 1) and its span
+   * in ns; null: not following, or now not in view. */
+  private followedView(): { at: number; spanNs: number } | null {
+    if (!following(this) || !this.axis) return null;
+    const now = nowTick(this);
+    const cam = this.camera;
+    if (now === null || now < cam.left || now > cam.right) return null;
+    return { at: (now - cam.left) / cam.span, spanNs: cam.span * this.axis.perNs };
+  }
+
+  /** The time axis' limits again (follow=: the whole timeline reaches now). */
+  refreshLimits(): void {
+    this.setLimits();
+  }
+
   private setLimits(): void {
     if (!this.spec) return;
     const zoom = this.xscale === "order" ? null : this.spec.time.zoom;
@@ -1794,7 +1821,7 @@ export class TimelineView implements DetailView {
       // one pixel shows at least 0.05 ns, or a billionth of the extent for plain numbers
       const min = t.kind === "number" ? Math.max(1e-300, (t.extent[1] - t.extent[0]) * 1e-9) : 0.05 / per;
       // linked: the time of the whole group, so this view can follow the others anywhere
-      const extent: [number, number] = [t.extent[0], t.extent[1]];
+      const extent = wholeTime(this, [t.extent[0], t.extent[1]]);
       if (this.link) {
         const to = frameOf(t);
         for (const p of others(this.link.peer)) {
@@ -2470,7 +2497,7 @@ export class TimelineView implements DetailView {
   /** Whether the view differs from the whole timeline (Home has something to do). */
   private isZoomed(): boolean {
     if (!this.spec) return false;
-    const [a, b] = this.xscale === "order" ? [-0.5, Math.max(0.5, (this.spec.sequence?.count ?? 1) - 0.5)] : this.spec.time.extent;
+    const [a, b] = this.xscale === "order" ? [-0.5, Math.max(0.5, (this.spec.sequence?.count ?? 1) - 0.5)] : wholeTime(this, this.spec.time.extent);
     const span = (b - a) * 1.06 || 1;
     const tol = span * 1e-3;
     return Math.abs(this.camera.span - span) > tol || Math.abs(this.camera.left - (a - (b - a) * 0.03)) > tol || this.scrollY > 0.5;
@@ -2921,6 +2948,7 @@ export class TimelineView implements DetailView {
   };
 
   destroy(): void {
+    this.nowClock.stop();
     this.marksTable.destroy();
     this.setLink(null);
     this.resizeObserver.disconnect();

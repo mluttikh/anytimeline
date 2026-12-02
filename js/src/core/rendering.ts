@@ -7,6 +7,7 @@ import { placeCard } from "./card";
 import { placeCursor } from "./cursor";
 import { dimmedAt, flagMarks, hiddenAt, hides, joinedAt } from "./hiding";
 import { drawNotes } from "./notes";
+import { drawNow } from "./now";
 import { SHADE_ALPHA, stretches } from "./shade";
 import { dodge, rowsFor, spacing } from "./dodge";
 import type { FrameDraw, SegmentDraw } from "./renderers/renderer";
@@ -198,6 +199,8 @@ export function renderFrame(view: TimelineView): void {
   drawing.drawMarked(view, frontCtx, plot, laneTop, l0, l1);
   if (inView <= LABEL_BUDGET) drawing.drawLabels(view, frontCtx, plot, laneTop);
   drawNotes(view, frontCtx, plot, laneTop);
+  drawNow(view, frontCtx, plot);
+  view.nowClock.retime();
   drawing.drawValueScales(view, frontCtx, plot, l0, l1);
   drawing.drawLinkedCursor(view, frontCtx, plot);
   if (gaps.length) drawing.drawGaps(view, frontCtx, plot, gaps);
