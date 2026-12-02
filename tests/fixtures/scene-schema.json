@@ -2044,6 +2044,26 @@
           ],
           "type": "string"
         },
+        "now": {
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "follow": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "follow"
+              ],
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "now= and follow=: a line at the current time; follow: the view moves with it."
+        },
         "origin": {
           "type": "number"
         },
