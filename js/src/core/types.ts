@@ -35,6 +35,19 @@ export interface TimeSpec {
   zoom?: { min: number | null; max: number | null } | null;
   /** ranges=: buttons that show a range of this span in ticks (null: the whole timeline). */
   ranges?: { label: string; span: number | null }[] | null;
+  /** shade=: stretches of time tinted behind the marks (null: none). */
+  shade?: ShadeSpec | null;
+}
+
+/** shade=: what is tinted behind the marks, in the plot's time zone. */
+export interface ShadeSpec {
+  /** Saturdays and Sundays, midnight to midnight. */
+  weekends: boolean;
+  /** Hours of every day: start and end in minutes of the day (an end before the start: past
+   * midnight; 1440: the day's end). */
+  hours: [number, number][];
+  /** Ranges in ticks, sorted and merged. */
+  ranges: [number, number][];
 }
 
 /** The units a tick label's format is chosen by (Axis.format). */

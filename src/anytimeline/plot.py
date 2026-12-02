@@ -36,6 +36,7 @@ from anytimeline import (
 )
 from anytimeline import data as tables
 from anytimeline import notes as notelist
+from anytimeline import shade as shading
 from anytimeline import summary as summaries
 from anytimeline.data import NotFoundError
 from anytimeline.defaults import changed, remembered, takes_defaults
@@ -379,6 +380,10 @@ class Timeline:
             ``["15min", "1 h", "1d", "all"]`` (``"all"``: the whole timeline), or labels →
             spans (``{"Shift": "8 h", "Week": "7d"}``). A span ends where the view ends, within
             the data: from the whole timeline, the data's last ``"15min"``.
+        shade: Stretches of time tinted behind the marks: ``"weekends"``, ``"nights"``
+            (18:00 to 06:00), hours of every day (``"22:00-06:00"``), a ``(start, end)``
+            tuple, or a table with ``start`` and ``end`` columns; or a list of them. Days and
+            hours are in the plot's time zone.
         axis: The time axis' labels, where its time starts and its grid lines: an
             [`Axis`][anytimeline.Axis].
         lanes: The lanes' height (or each lane's own), the width of their names and whether
@@ -462,6 +467,10 @@ class Timeline:
     ranges: list[Any] | dict[str, Any] | None = setting(None, _ranges, sync=False)
     """Buttons that show a span of time (``["15min", "1 h", "all"]``, or labels → spans),
     at the left of the toolbar; shown also with ``toolbar=False``. None: none."""
+    shade: Any = setting(None, shading.check, sync=False)
+    """Stretches of time tinted behind the marks: ``"weekends"``, ``"nights"`` (18:00 to
+    06:00), hours of every day (``"22:00-06:00"``), a ``(start, end)`` tuple, a table with
+    ``start`` and ``end`` columns, or a list of them. None: none."""
     axis: Axis = setting(Axis(), Axis.of, sync=False)
     """The time axis: an [`Axis`][anytimeline.Axis] (its tick labels' format, a time the axis
     counts from, the day weeks start on, its grid lines). None: the default. It draws the
@@ -612,6 +621,7 @@ class Timeline:
         zoom_min: Any = None,
         zoom_max: Any = None,
         ranges: Sequence[Any] | Mapping[str, Any] | None = None,
+        shade: Any = None,
         axis: Axis | None = None,
         lanes: Lanes | None = None,
         theme: ThemeName | Theme = "auto",
@@ -649,6 +659,7 @@ class Timeline:
             "zoom_min": zoom_min,
             "zoom_max": zoom_max,
             "ranges": ranges,
+            "shade": shade,
             "axis": axis,
             "lanes": lanes,
             "theme": theme,
@@ -2011,6 +2022,7 @@ class Timeline:
         made.spec["time"]["axis"] = self._axis_spec(made.base, made.spec["time"])
         made.spec["time"]["zoom"] = self._zoom_spec(made.base)
         made.spec["time"]["ranges"] = self._ranges_spec(made.base)
+        made.spec["time"]["shade"] = shading.spec(self.shade, made.base)
         made.spec["lanes"]["layout"] = self.lanes.to_spec(made.spec["lanes"]["names"])
         self._spec = made.spec
         self._description = self.alt or describe.describe(self)  # of the new spec
@@ -3008,6 +3020,19 @@ class Timeline:
             self._settings["ranges"] = change["old"]
             raise
         self._scene.spec["time"]["ranges"] = ranges
+        self._page = None
+        self._spec = {**self._scene.spec, "time": {**self._scene.spec["time"]}}
+
+    @observes("shade")
+    def _shade_changed(self, change: dict[str, Any]) -> None:
+        if self._scene is None:
+            return
+        try:
+            shaded = shading.spec(self.shade, self._base)
+        except (TypeError, ValueError):
+            self._settings["shade"] = change["old"]
+            raise
+        self._scene.spec["time"]["shade"] = shaded
         self._page = None
         self._spec = {**self._scene.spec, "time": {**self._scene.spec["time"]}}
 
