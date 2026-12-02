@@ -1979,6 +1979,46 @@
       ],
       "type": "object"
     },
+    "ShadeSpec": {
+      "additionalProperties": false,
+      "description": "shade=: what is tinted behind the marks, in the plot's time zone.",
+      "properties": {
+        "hours": {
+          "description": "Hours of every day: start and end in minutes of the day (an end before the start: past midnight; 1440: the day's end).",
+          "items": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "ranges": {
+          "description": "Ranges in ticks, sorted and merged.",
+          "items": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "weekends": {
+          "description": "Saturdays and Sundays, midnight to midnight.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "weekends",
+        "hours",
+        "ranges"
+      ],
+      "type": "object"
+    },
     "TimeSpec": {
       "additionalProperties": false,
       "description": "The time axis. Ticks are float64 values relative to the origin: for datetimes and durations ticks of `unit` (absolute ns = origin_ns + tick × ns per unit), for plain numbers the value minus `origin`, for \"order\" ranks.",
@@ -2040,6 +2080,17 @@
             }
           ],
           "description": "ranges=: buttons that show a range of this span in ticks (null: the whole timeline)."
+        },
+        "shade": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/ShadeSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "shade=: stretches of time tinted behind the marks (null: none)."
         },
         "timezone": {
           "type": "string"
