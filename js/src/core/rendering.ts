@@ -7,6 +7,7 @@ import { placeCard } from "./card";
 import { placeCursor } from "./cursor";
 import { dimmedAt, flagMarks, hiddenAt, hides, joinedAt } from "./hiding";
 import { drawNotes } from "./notes";
+import { SHADE_ALPHA, stretches } from "./shade";
 import { dodge, rowsFor, spacing } from "./dodge";
 import type { FrameDraw, SegmentDraw } from "./renderers/renderer";
 import { lowerBound, parseHex, upperBound } from "./scene";
@@ -58,6 +59,21 @@ export function renderFrame(view: TimelineView): void {
     } else if (l % 2 === 1) {
       backCtx.fillStyle = view.theme.band;
       backCtx.fillRect(0, laneTop + view.rowTop(l), view.width, view.rowH(l));
+    }
+  }
+  if (view.spec.time.shade && view.xscale === "time") {
+    // shade=: weekends, hours and ranges as a tint across the plot (not on the Order scale)
+    const cam = view.camera;
+    const shaded = stretches(view.spec.time.shade, view.axis, cam.left, cam.right, cam.scale);
+    if (shaded.length) {
+      backCtx.fillStyle = view.theme.muted;
+      backCtx.globalAlpha = SHADE_ALPHA;
+      for (const [a, b] of shaded) {
+        const x0 = Math.max(plot.x, plot.x + cam.toPx(a));
+        const x1 = Math.min(plot.x + plot.w, plot.x + cam.toPx(b));
+        if (x1 > x0) backCtx.fillRect(x0, plot.y, Math.max(1, x1 - x0), plot.h);
+      }
+      backCtx.globalAlpha = 1;
     }
   }
   const ticks = axisTicks(view, plot.w);

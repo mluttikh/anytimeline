@@ -6,6 +6,16 @@ All notable changes to anytimeline. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Shaded stretches of time**: `Timeline(shade="weekends")` tints weekends behind the
+  marks. It also takes `"nights"` (18:00 to 06:00), hours of every day (`"22:00-06:00"`), a
+  `(start, end)` tuple, a table with `start` and `end` columns (maintenance windows,
+  outages), or a list of them. Days and hours follow the plot's time zone, summer time
+  included. The plot, saved pages and pictures all show it, but not on the Order scale.
+  Weekends and hours are left out when zoomed so far out that their stripes would be
+  narrower than 4 px. See "Weekends, nights and other stretches" in the how-to guides.
+
 ### Changed
 
 - **The overview strip zoomed in far**: its window is drawn at least 16 px wide, and its
