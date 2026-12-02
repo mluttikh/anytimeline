@@ -133,12 +133,19 @@ export function localToUtc(y: number, mo: number, d: number, h: number, mi: numb
 
 // ---------------------------------------------------------------------- skipped time
 
+/** Of a skipped stretch, the axis keeps this fraction (timebase.py's KEEP): a sliver, so
+ * every time has a position of its own and positions map back to times exactly. */
+export const KEEP = 1e-6;
+
 /** Stretches of time taken out of the axis (skip=; timebase.py's Skip): a position is a
- * tick less the time skipped before it, and a tick in a skipped stretch is at its break. */
+ * tick less the time skipped before it; a skipped stretch keeps KEEP of its length, its
+ * break, where a time in it is placed in order. */
 export class Skip {
-  /** Each break's position, and the ticks it takes out. */
+  /** Each break's position, and the ticks its stretch spans. */
   readonly at: Float64Array;
   readonly removed: Float64Array;
+  /** What the axis keeps of each stretch (KEEP of it). */
+  private readonly kept: Float64Array;
   /** The ticks taken out before break k (k = 0 .. n). */
   private readonly before: Float64Array;
   /** The stretches, in plain ticks. */
@@ -149,25 +156,27 @@ export class Skip {
     const n = breaks.length;
     this.at = new Float64Array(n);
     this.removed = new Float64Array(n);
+    this.kept = new Float64Array(n);
     this.before = new Float64Array(n + 1);
     this.starts = new Float64Array(n);
     this.ends = new Float64Array(n);
     for (let k = 0; k < n; k++) {
       this.at[k] = breaks[k][0];
       this.removed[k] = breaks[k][1];
-      this.before[k + 1] = this.before[k] + breaks[k][1];
+      this.kept[k] = breaks[k][1] * KEEP;
+      this.before[k + 1] = this.before[k] + this.removed[k] - this.kept[k];
       this.starts[k] = this.at[k] + this.before[k];
       this.ends[k] = this.starts[k] + this.removed[k];
     }
   }
 
-  /** The last k with starts[k] <= t (-1: none). */
-  private stretchAt(t: number): number {
+  /** The last k with a[k] <= v (-1: none). */
+  private static last(a: Float64Array, v: number): number {
     let lo = 0;
-    let hi = this.starts.length;
+    let hi = a.length;
     while (lo < hi) {
       const mid = (lo + hi) >> 1;
-      if (this.starts[mid] <= t) lo = mid + 1;
+      if (a[mid] <= v) lo = mid + 1;
       else hi = mid;
     }
     return lo - 1;
@@ -175,27 +184,29 @@ export class Skip {
 
   /** The position of a plain tick. */
   place(t: number): number {
-    const k = this.stretchAt(t);
+    const k = Skip.last(this.starts, t);
     if (k < 0) return t;
-    return t < this.ends[k] ? this.at[k] : t - this.before[k + 1];
+    return t < this.ends[k] ? this.at[k] + (t - this.starts[k]) * KEEP : t - this.before[k + 1];
   }
 
-  /** The plain tick of a position (on a break: the time its stretch starts). */
+  /** The plain tick of a position. */
   time(x: number): number {
-    let lo = 0;
-    let hi = this.at.length;
-    while (lo < hi) {
-      const mid = (lo + hi) >> 1;
-      if (this.at[mid] < x) lo = mid + 1;
-      else hi = mid;
-    }
-    return x + this.before[lo];
+    const k = Skip.last(this.at, x);
+    if (k < 0) return x;
+    return x < this.at[k] + this.kept[k] ? this.starts[k] + (x - this.at[k]) / KEEP : x + this.before[k + 1];
   }
 
   /** Whether a plain tick is in a skipped stretch (its end is not: shown time resumes). */
   inside(t: number): boolean {
-    const k = this.stretchAt(t);
+    const k = Skip.last(this.starts, t);
     return k >= 0 && t < this.ends[k];
+  }
+
+  /** Where shown time resumes after the stretch a plain tick is in (its own position when in
+   * none): a day that starts in a skipped stretch is labeled there. */
+  resume(t: number): number {
+    const k = Skip.last(this.starts, t);
+    return k >= 0 && t < this.ends[k] ? this.at[k] + this.kept[k] : this.place(t);
   }
 }
 
@@ -280,6 +291,12 @@ export class TimeAxis {
 
   /** Absolute ns of a tick (datetime: since the epoch; duration: since zero); with skip=, of
    * a position. */
+  /** The time from position a to position b, in ticks: elapsed time, with the stretches
+   * skip= took out counted back in. */
+  elapsed(a: number, b: number): number {
+    return this.skip ? this.skip.time(b) - this.skip.time(a) : b - a;
+  }
+
   nsOf(x: number): bigint {
     if (this.skip) x = this.skip.time(x);
     const whole = Math.floor(x);
@@ -314,7 +331,8 @@ export class TimeAxis {
   /** A context tick (a day, a month starts) at an absolute ns value: in a skipped stretch, at
    * its break, where the day's shown time starts. */
   private contextTick(ns: bigint): number {
-    return this.tickOf(ns);
+    const t = Number(ns - this.originNs) / this.perNs;
+    return this.skip ? this.skip.resume(t) : t;
   }
 
   private ticksIn(left: number, right: number, widthPx: number): AxisTicks {

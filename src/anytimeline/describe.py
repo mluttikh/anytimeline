@@ -202,6 +202,7 @@ def _time(base: TimeBase | None, spec: dict[str, Any]) -> str:
     lo, hi = (float(v) for v in spec["time"]["extent"])
     if not (np.isfinite(lo) and np.isfinite(hi)):
         return ""
+    lo, hi = base.unplace(lo), base.unplace(hi)  # (skip=: positions to times)
     if base.kind == "number":
         return (
             f" at {_n(base.origin + lo)}"

@@ -3,7 +3,7 @@ import { besideMilestone, inkFor, progressTint } from "../src/core/bars";
 import { TimeCamera } from "../src/core/camera";
 import { dodge, MIN_STEP, rowOffset, rowsFor, spacing } from "../src/core/dodge";
 import { lowerBound, stepped, toStep, upperBound } from "../src/core/scene";
-import { TimeAxis, formatDuration, localToUtc, niceStep, offsetMs } from "../src/core/time";
+import { Skip, TimeAxis, formatDuration, localToUtc, niceStep, offsetMs } from "../src/core/time";
 import type { TimeSpec } from "../src/core/types";
 import { findGaps } from "../src/core/view";
 import { compatible, convert, type LinkFrame } from "../src/core/link";
@@ -235,7 +235,7 @@ describe("helpers", () => {
 });
 
 describe("linked plots: times between time bases", () => {
-  const base = (origin: string, unit: "s" | "ms" | "us" | "ns", start = 0): LinkFrame => ({ kind: "datetime", originNs: BigInt(origin), origin: 0, unitNs: { s: 1e9, ms: 1e6, us: 1e3, ns: 1 }[unit], start });
+  const base = (origin: string, unit: "s" | "ms" | "us" | "ns", start = 0): LinkFrame => ({ kind: "datetime", originNs: BigInt(origin), origin: 0, unitNs: { s: 1e9, ms: 1e6, us: 1e3, ns: 1 }[unit], start, skip: null });
 
   it("aligns absolute times across origins and units", () => {
     const a = base("1791792000000000000", "us"); // 2026-10-12 08:00 UTC
@@ -252,9 +252,21 @@ describe("linked plots: times between time bases", () => {
     expect(convert(15_000, monday, tuesday, "start")).toBeCloseTo(12_000_000, 6);
   });
 
+  it("converts through times when the plots skip different stretches", () => {
+    const H = 3600e3; // ms
+    // plot a skips 10:00-12:00 of its day, b nothing: a's 13:00 is at 11:00 + a sliver
+    const a = { ...base("1791792000000000000", "ms"), skip: new Skip([[2 * H, 2 * H]]) }; // from 08:00
+    const b = base("1791792000000000000", "ms");
+    const at13 = a.skip.place(5 * H);
+    expect(convert(at13, a, b, "time")).toBeCloseTo(5 * H, 3);
+    expect(convert(5 * H, b, a, "time")).toBeCloseTo(at13, 6);
+    // a time a skips is at its break, and back
+    expect(convert(convert(3 * H, b, a, "time"), a, b, "time")).toBeCloseTo(3 * H, 0);
+  });
+
   it("links only comparable kinds", () => {
     const t = base("0", "ms");
-    const n: LinkFrame = { kind: "number", originNs: 0n, origin: 10, unitNs: 1, start: 0 };
+    const n: LinkFrame = { kind: "number", originNs: 0n, origin: 10, unitNs: 1, start: 0, skip: null };
     expect(compatible(t, n, "time")).toBe(false);
     expect(compatible(t, { ...t, kind: "duration" }, "time")).toBe(false);
     expect(compatible(t, { ...t, kind: "duration" }, "start")).toBe(true);

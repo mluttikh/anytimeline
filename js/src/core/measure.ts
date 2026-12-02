@@ -19,6 +19,11 @@ import { lowerBound, upperBound } from "./scene";
 import { fmtNumber } from "./time";
 import type { TimelineView } from "./view";
 
+/** A measure's span: the time from a to b, elapsed (with skip=, skipped time counted in). */
+function spanOf(view: TimelineView, a: number, b: number): number {
+  return view.axis ? view.axis.elapsed(a, b) : b - a;
+}
+
 /** How near the pointer (CSS px) an edge must be to be taken. */
 export const SNAP_PX = 8;
 /** How near an end of the selected measure (px) a press must be to drag it. */
@@ -242,7 +247,7 @@ export function commit(view: TimelineView, a: NoteEnd, b: NoteEnd, lane: number 
     return;
   }
   const id = -1 - view.localMeasures.length;
-  view.localMeasures = [...view.localMeasures, { a, b, span: b.x - a.x, events: between(a.r, b.r), change: changeOf(a, b), lane, text: null, color: null, id }];
+  view.localMeasures = [...view.localMeasures, { a, b, span: spanOf(view, a.x, b.x), events: between(a.r, b.r), change: changeOf(a, b), lane, text: null, color: null, id }];
   view.showMeasures(true);
   view.selectMeasure(null);
 }
@@ -322,7 +327,7 @@ export function moveEnd(view: TimelineView, m: NoteMeasure, end: "a" | "b", to: 
   view.localMeasures = view.localMeasures.map((n) => {
     if (n.id !== m.id) return n;
     const moved = { ...n, [end]: to };
-    return { ...moved, span: moved.b.x - moved.a.x, events: between(moved.a.r, moved.b.r), change: changeOf(moved.a, moved.b) };
+    return { ...moved, span: spanOf(view, moved.a.x, moved.b.x), events: between(moved.a.r, moved.b.r), change: changeOf(moved.a, moved.b) };
   });
   view.requestRender();
 }
