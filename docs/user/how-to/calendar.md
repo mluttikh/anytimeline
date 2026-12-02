@@ -60,6 +60,30 @@ Rename other column names first, for example
 `df.rename({"down_from": "start", "down_to": "end"})`. Rows without a start or an end are
 left out. Ranges are drawn however far you zoom out, at least 1 px wide.
 
+## Skip weekends, nights or ranges
+
+`skip=` takes the same stretches as `shade=` out of the axis, so the time left is laid end
+to end. A dashed line and a break mark on the axis show each place where time was taken
+out.
+
+```python
+atl.Timeline(skip=["weekends", "18:00-08:00"]).events(log)   # working hours only
+atl.Timeline(skip=maintenance)                                  # a table of ranges
+```
+
+- Only the time between your data's first and last time is skipped. Before and after it,
+  the axis is plain time.
+- Marks in a skipped stretch are drawn at its break, not hidden. A bar across a break is
+  drawn across it, shorter by the time skipped.
+- The axis has no ticks in skipped time. A day that starts in a skipped stretch is labeled
+  at its break, where its shown time starts (after a weekend, Monday).
+- Tooltips, the cursor, `plot.view` and `zoom_to` speak in times, as without `skip=`.
+- Zooming, panning, `zoom_min=`, `zoom_max=` and the range buttons count shown time, so
+  "1 h" is an hour of the axis.
+- On the Order scale, skipping changes nothing: the order is the same.
+
+Weekends and hours need a plot of datetimes. Ranges also work on durations and numbers.
+
 ## A line at now
 
 `now=True` draws a red line at the current time across the lanes, labeled "now". The

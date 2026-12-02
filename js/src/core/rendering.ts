@@ -78,7 +78,7 @@ export function renderFrame(view: TimelineView): void {
     }
   }
   const ticks = axisTicks(view, plot.w);
-  const gaps = view.xscale === "order" ? drawing.visibleGaps(view, frontCtx, plot, ticks.pinned) : [];
+  const gaps = view.xscale === "order" || view.breaks.length ? drawing.visibleGaps(view, frontCtx, plot, ticks.pinned) : [];
   if (gaps.length) {
     backCtx.strokeStyle = view.theme.grid;
     backCtx.setLineDash([2, 3]);

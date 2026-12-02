@@ -275,17 +275,19 @@ export function drawLabels(view: TimelineView, ctx: CanvasRenderingContext2D, pl
 }
 
 /**
- * The long gaps to show (Order scale): the longest first, their break marks at least
+ * The long gaps to show (Order scale; skip='s breaks on the Time scale): the longest first, their break marks at least
  * GAP_PX apart; a label (the time the gap skips) only where it fits in the axis' top row,
  * right of the pinned "from …" label and apart from the other labels.
  */
 export function visibleGaps(view: TimelineView, ctx: CanvasRenderingContext2D, plot: { x: number; y: number; w: number; h: number }, pinned: string): { x: number; label: string | null }[] {
-  if (!view.gaps.length || !view.axis) return [];
-  const i0 = lowerBoundBy(view.gaps, view.camera.left);
+  // the Order scale's gaps, or on the Time scale the breaks of skipped time (skip=)
+  const gaps = view.xscale === "order" ? view.gaps : view.breaks;
+  if (!gaps.length || !view.axis) return [];
+  const i0 = lowerBoundBy(gaps, view.camera.left);
   const candidates: { x: number; span: number }[] = [];
-  for (let k = i0; k < view.gaps.length && view.gaps[k].at <= view.camera.right; k++) {
-    const x = plot.x + view.camera.toPx(view.gaps[k].at);
-    if (x > plot.x + 4 && x < plot.x + plot.w - 4) candidates.push({ x, span: view.gaps[k].span });
+  for (let k = i0; k < gaps.length && gaps[k].at <= view.camera.right; k++) {
+    const x = plot.x + view.camera.toPx(gaps[k].at);
+    if (x > plot.x + 4 && x < plot.x + plot.w - 4) candidates.push({ x, span: gaps[k].span });
   }
   candidates.sort((a, b) => b.span - a.span);
   ctx.save();
@@ -295,9 +297,10 @@ export function visibleGaps(view: TimelineView, ctx: CanvasRenderingContext2D, p
   const labeled: [number, number][] = [];
   for (const c of candidates) {
     if (shown.some((g) => Math.abs(g.x - c.x) < GAP_PX)) continue;
-    const text = view.axis.formatSpan(c.span);
+    // skip='s breaks are not labeled: their row holds the dates
+    const text = view.xscale === "order" ? view.axis.formatSpan(c.span) : "";
     const half = ctx.measureText(text).width / 2 + 4;
-    const fits = c.x - half >= labelsFrom && c.x + half <= plot.x + plot.w && !labeled.some(([a, b]) => c.x - half < b && c.x + half > a);
+    const fits = !!text && c.x - half >= labelsFrom && c.x + half <= plot.x + plot.w && !labeled.some(([a, b]) => c.x - half < b && c.x + half > a);
     if (fits) labeled.push([c.x - half, c.x + half]);
     shown.push({ x: c.x, label: fits ? text : null });
     if (shown.length >= 60) break;
