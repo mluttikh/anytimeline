@@ -37,6 +37,8 @@ export interface TimeSpec {
   ranges?: { label: string; span: number | null }[] | null;
   /** shade=: stretches of time tinted behind the marks (null: none). */
   shade?: ShadeSpec | null;
+  /** now= and follow=: a line at the current time; follow: the view moves with it. */
+  now?: { follow: boolean } | null;
 }
 
 /** shade=: what is tinted behind the marks, in the plot's time zone. */

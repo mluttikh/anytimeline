@@ -14,7 +14,13 @@ All notable changes to anytimeline. The format follows
   outages), or a list of them. Days and hours follow the plot's time zone, summer time
   included. The plot, saved pages and pictures all show it, but not on the Order scale.
   Weekends and hours are left out when zoomed so far out that their stripes would be
-  narrower than 4 px. See "Weekends, nights and other stretches" in the how-to guides.
+  narrower than 4 px. See "Weekends, nights and now" in the how-to guides.
+- **A line at now**: `Timeline(now=True)` draws a red line at the current time, labeled
+  "now", moved by the reader's clock (a saved page shows the reader's now). Pictures draw
+  it at the time they are drawn.
+- **Follow now**: `Timeline(follow=True)` keeps now in sight. The whole timeline (Home,
+  the range buttons) reaches now. While now is in view, the view moves with it. Pan it out
+  of view to look back, and press Home to follow again. New data keeps the view.
 
 ### Changed
 

@@ -28,7 +28,7 @@ from xml.sax.saxutils import escape
 import numpy as np
 
 from anytimeline import axis as ax
-from anytimeline import measuring, themes
+from anytimeline import clock, measuring, themes
 from anytimeline import scene as sc
 from anytimeline import shade as shading
 from anytimeline import stems as st
@@ -1193,6 +1193,9 @@ class _Picture:
         """The view's x range: the view set (or shown), else the whole timeline."""
         plot = self.plot
         lo, hi = (float(v) for v in self.spec["time"]["extent"])
+        now = self._now_tick()
+        if now is not None and self.spec["time"]["now"]["follow"]:
+            hi = max(hi, now)  # follow=True: the whole timeline reaches now
         if view.start is None and view.end is None:
             if self.order:
                 assert self.seq is not None
@@ -1205,6 +1208,15 @@ class _Picture:
             a, b = self.seq.lower(a) - 0.5, self.seq.upper(b) - 0.5
             return _fit_range(a, b, 0.0, self.spec["time"])
         return _zoom_range(*_fit_range(a, b, 0.0, self.spec["time"]), self.spec["time"])
+
+    def _now_tick(self) -> float | None:
+        """now=: the time the picture is drawn, in ticks (the same for the whole picture);
+        None: no line at now."""
+        if not self.spec["time"].get("now"):
+            return None
+        if not hasattr(self, "_now"):
+            self._now = ax.TimeAxis(self.spec["time"]).tick_of(clock.now_ns())
+        return self._now
 
     # -- drawing
 
@@ -1254,6 +1266,7 @@ class _Picture:
         if self.in_view <= LABEL_BUDGET:
             self._labels(l0, l1)
         self._notes()
+        self._now_line()
         self._value_scales(l0, l1)
         if gaps:
             self._gap_marks(gaps)
@@ -2967,6 +2980,27 @@ class _Picture:
                 lx = min(x + 3, px + pw - w)
                 self.svg.rect(lx, py + 3, w, f.fs + 4, t.bg)
                 self.svg.text(n["text"], lx + 4, py + 3 + f.fs, size, color)
+
+    def _now_line(self) -> None:
+        """now=: a solid red line at the time the picture is drawn, labeled "now", over the
+        notes (``drawNow``)."""
+        now = self._now_tick()
+        if now is None:
+            return
+        at = self._place(now)
+        if at is None:
+            return
+        f, t = self.f, self.theme
+        px, py, pw, ph = f.plot
+        x = round(f.px(at)) + 0.5
+        if x < px - 1 or x > px + pw + 1:
+            return
+        self.svg.line(x, py, x, py + ph, t.over, 1.5)
+        size = f.font(-1)
+        w = text_width("now", size) + 8
+        lx = min(x + 3, px + pw - w)
+        self.svg.rect(lx, py + 3, w, f.fs + 4, t.bg)
+        self.svg.text("now", lx + 4, py + 3 + f.fs, size, t.over)
 
     def _band_place(self, n: dict[str, Any], x: str, r: str) -> float | None:
         if not self.f.order:

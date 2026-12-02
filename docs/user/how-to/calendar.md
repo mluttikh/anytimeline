@@ -1,4 +1,4 @@
-# Weekends, nights and other stretches
+# Weekends, nights and now
 
 `shade=` tints stretches of time behind the marks: weekends, hours of every day, or ranges
 such as maintenance windows. The tint is light, so the marks over it read as before.
@@ -60,13 +60,47 @@ Rename other column names first, for example
 `df.rename({"down_from": "start", "down_to": "end"})`. Rows without a start or an end are
 left out. Ranges are drawn however far you zoom out, at least 1 px wide.
 
+## A line at now
+
+`now=True` draws a red line at the current time across the lanes, labeled "now". The
+reader's clock moves it: in a notebook and in a saved page alike, it shows the time where
+the plot is read.
+
+```python
+atl.Timeline(now=True).intervals(plan, start="start", end="end", lane="task")
+```
+
+For a fixed day instead, such as the day a report was written, use a note:
+`plot.annotate(date, text="today")`, or `gantt(today=...)`. Pictures (`to_svg`,
+`save_image`) draw the line at the time they are drawn.
+
+## Follow now
+
+`follow=True` keeps now in sight, for data that grows while you watch. It draws the line
+at now too.
+
+```python
+plot = atl.Timeline(follow=True, ranges=["15min", "1 h", "all"]).events(log)
+```
+
+- The whole timeline reaches now: Home, the first view and the range buttons count up to
+  now, so "15min" shows the last 15 minutes.
+- While now is in view, the view moves with it, keeping its span and now's place in it.
+  To look back, pan now out of view and the view stays put. Home follows again.
+- New data keeps the view where it is, instead of going back to the whole timeline.
+- `plot.view` and `on_view` get the followed view at most every 5 seconds.
+
+`now=` and `follow=` need a plot of datetimes.
+
 ## Change it
 
-`plot.shade` reads and sets it, and `None` takes the tint away:
+`plot.shade`, `plot.now` and `plot.follow` read and set them, and `None` takes the tint
+away:
 
 ```python
 plot.shade = "nights"
 plot.shade = None
+plot.follow = True
 ```
 
 The plot, saved pages and pictures (`to_svg`, `save_image`) all show it. It is not shown on
