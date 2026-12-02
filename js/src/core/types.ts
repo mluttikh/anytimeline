@@ -39,6 +39,9 @@ export interface TimeSpec {
   shade?: ShadeSpec | null;
   /** now= and follow=: a line at the current time; follow: the view moves with it. */
   now?: { follow: boolean } | null;
+  /** skip=: stretches taken out of the axis; ticks are positions. Each break: its position
+   * and the ticks it takes out. Absent: none. */
+  skip?: { breaks: [number, number][] } | null;
 }
 
 /** shade=: what is tinted behind the marks, in the plot's time zone. */

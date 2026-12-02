@@ -15,6 +15,11 @@ All notable changes to anytimeline. The format follows
   included. The plot, saved pages and pictures all show it, but not on the Order scale.
   Weekends and hours are left out when zoomed so far out that their stripes would be
   narrower than 4 px. See "Weekends, nights and now" in the how-to guides.
+- **Skipped stretches of time**: `Timeline(skip=["weekends", "18:00-08:00"])` takes those
+  stretches out of the axis between the data's first and last time, with a break mark at
+  each. It takes what `shade=` takes. Marks in a skipped stretch are drawn at its break,
+  and bars across one are drawn shorter. Tick labels, tooltips, the cursor, `plot.view` and
+  `zoom_to` read times as before. The plot and pictures both show it.
 - **A line at now**: `Timeline(now=True)` draws a red line at the current time, labeled
   "now", moved by the reader's clock (a saved page shows the reader's now). Pictures draw
   it at the time they are drawn.

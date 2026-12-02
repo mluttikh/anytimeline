@@ -1,5 +1,5 @@
 """Shaded stretches of time (``Timeline(shade=...)``): weekends, hours of every day and ranges
-of time, as a tint behind the marks.
+of time, as a tint behind the marks; and skipped ones (``skip=``), taken out of the axis.
 
 Python checks the setting and sends it as the browser reads it (``spec.time.shade``): whether
 weekends are shaded, each day's hours in minutes, and the ranges in ticks, merged. The
@@ -17,7 +17,7 @@ import numpy as np
 
 from anytimeline import axis as ax
 from anytimeline import data as tables
-from anytimeline.timebase import times
+from anytimeline.timebase import Skip, times
 
 if TYPE_CHECKING:
     from anytimeline.timebase import TimeBase
@@ -236,3 +236,21 @@ def stretches(
     lo = int(np.searchsorted([r[1] for r in ranges], left, "left"))
     near = [(a, b) for a, b in ranges[lo:] if a < right] if ranges else []
     return merged([*repeating(shade, axis, left, right, px_per_tick), *near])
+
+
+def skipped(value: Any, base: TimeBase, lo: float, hi: float, name: str = "skip") -> Skip | None:
+    """``skip=``'s stretches between ``lo`` and ``hi`` (plain ticks: the data's first and
+    last time), merged; None: none."""
+    if value is None or not hi > lo:
+        return None
+    plain = base.skipping(None)
+    rules = spec(value, plain, name)
+    assert rules is not None
+    axis = ax.TimeAxis(plain.spec((lo, hi)))
+    every = repeating(rules, axis, lo, hi, float("inf"))  # however narrow
+    out = [
+        [max(a, lo), min(b, hi)]
+        for a, b in merged([*every, *rules["ranges"]])
+        if b > lo and a < hi and min(b, hi) > max(a, lo)
+    ]
+    return Skip(out) if out else None

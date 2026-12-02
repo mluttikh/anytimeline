@@ -1235,7 +1235,8 @@ class _Picture:
         s.add(f'<g transform="translate(0 {self.top_h})">' if self.top_h else "<g>")
         l0, l1 = f.rows()
         ticks = self._axis_ticks()
-        gaps = self._visible_gaps(ticks.pinned) if f.order else []
+        breaks = (self.spec["time"].get("skip") or {}).get("breaks") or []
+        gaps = self._visible_gaps(ticks.pinned) if f.order or breaks else []
         self._bands(l0, l1)
         self._shade()
         self._grid(ticks, gaps)
@@ -3422,10 +3423,14 @@ class _Picture:
     # -- gaps
 
     def _visible_gaps(self, pinned: str) -> list[tuple[float, str | None]]:
-        """The long gaps to show on the Order scale, the longest first (``visibleGaps``)."""
+        """The long gaps to show on the Order scale, or skip='s breaks on the Time scale, the
+        longest first (``visibleGaps``)."""
         f = self.f
         seq = self.spec.get("sequence") or {}
-        if seq.get("gaps"):
+        if not f.order:
+            breaks = (self.spec["time"].get("skip") or {}).get("breaks") or []
+            gaps = [(float(at), float(span)) for at, span in breaks]
+        elif seq.get("gaps"):
             rows = self.data.arr(seq["gaps"]).astype(np.float64)
             gaps = [(float(rows[i]), float(rows[i + 1])) for i in range(0, len(rows) - 1, 2)]
         else:
@@ -3441,10 +3446,12 @@ class _Picture:
         for x, span in candidates:
             if any(abs(g[0] - x) < GAP_PX for g in shown):
                 continue
-            text = self.time_axis.format_span(span)
+            # skip='s breaks are not labeled: their row holds the dates
+            text = self.time_axis.format_span(span) if f.order else ""
             half = text_width(text, size) / 2 + 4
             fits = (
-                x - half >= labels_from
+                bool(text)
+                and x - half >= labels_from
                 and x + half <= px + pw
                 and not any(x - half < b and x + half > a for a, b in labeled)
             )
