@@ -231,6 +231,8 @@ export class TimelineView implements DetailView {
   /** The order of every instant (the Order scale), or null. */
   seq: Sequence | null = null;
   gaps: { at: number; span: number }[] = [];
+  /** skip=: where time is taken out of the axis (positions) and how much (ticks). */
+  breaks: { at: number; span: number }[] = [];
   readonly camera = new TimeCamera();
   xscale: XScale = "time";
   base = 0;
@@ -1203,6 +1205,7 @@ export class TimelineView implements DetailView {
     folding.initRows(this, spec);
     const sq = spec.sequence;
     this.seq = sq ? new Sequence(new Float64Array(source.get(sq.times.id)), sq.step ?? 1, sq.count) : null;
+    this.breaks = (spec.time.skip?.breaks ?? []).map(([at, span]) => ({ at, span }));
     this.gaps = sq?.gaps ? gapsOf(new Float64Array(source.get(sq.gaps.id))) : findGaps(this.seq?.exact ? this.seq.kept : null);
     this.retainDraws();
     const orderOnly = spec.time.kind === "order";

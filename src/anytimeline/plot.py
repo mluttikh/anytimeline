@@ -133,7 +133,7 @@ its bins (all of them once zoomed in to its events)."""
 """How many windows' buffers a plot keeps for the browser to ask for (layers sent as levels)."""
 """The smallest and largest text size, in pixels."""
 
-_LAYOUT = ("timezone", "lane_order", "sort", "group_order", "align", "lane_names")
+_LAYOUT = ("timezone", "lane_order", "sort", "group_order", "align", "lane_names", "skip")
 """Settings that change how the layers are laid out: the plot is laid out again."""
 _F = TypeVar("_F", bound=Callable[..., Any])
 """A callback (on_select, on_click, on_hover, on_view return it: decorators)."""
@@ -385,6 +385,9 @@ class Timeline:
             (18:00 to 06:00), hours of every day (``"22:00-06:00"``), a ``(start, end)``
             tuple, or a table with ``start`` and ``end`` columns; or a list of them. Days and
             hours are in the plot's time zone.
+        skip: Stretches of time taken out of the axis, between the data's first and last
+            time: what ``shade`` takes. A break mark shows each; marks in one are drawn at
+            its break.
         now: A red line at the current time across the lanes, moved by the reader's clock (a
             saved page shows the reader's now). On a plot of datetimes.
         follow: Keep now in sight: the whole timeline reaches now, and while now is in
@@ -476,6 +479,10 @@ class Timeline:
     shade: Any = setting(None, shading.check, sync=False)
     """Stretches of time tinted behind the marks: ``"weekends"``, ``"nights"`` (18:00 to
     06:00), hours of every day (``"22:00-06:00"``), a ``(start, end)`` tuple, a table with
+    ``start`` and ``end`` columns, or a list of them. None: none."""
+    skip: Any = setting(None, shading.check, sync=False)
+    """Stretches of time taken out of the axis between the data's first and last time:
+    ``"weekends"``, ``"nights"``, hours of every day, ``(start, end)`` tuples, a table with
     ``start`` and ``end`` columns, or a list of them. None: none."""
     now: bool = setting(False, flag, sync=False)
     """A red line at the current time across the lanes, moved by the reader's clock."""
@@ -633,6 +640,7 @@ class Timeline:
         zoom_max: Any = None,
         ranges: Sequence[Any] | Mapping[str, Any] | None = None,
         shade: Any = None,
+        skip: Any = None,
         now: bool = False,
         follow: bool = False,
         axis: Axis | None = None,
@@ -673,6 +681,7 @@ class Timeline:
             "zoom_max": zoom_max,
             "ranges": ranges,
             "shade": shade,
+            "skip": skip,
             "now": now,
             "follow": follow,
             "axis": axis,
@@ -2012,6 +2021,7 @@ class Timeline:
             levels=levels,
             windows=windows,
             lane_label=self._lane_label if self.lanes.label else None,
+            skip=self.skip,
         )
 
     def _lane_label(self, layer: str, row: int) -> str:

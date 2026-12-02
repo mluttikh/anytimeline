@@ -10,6 +10,7 @@ needs the same change to the other. Numbers are formatted as JavaScript formats 
 
 from __future__ import annotations
 
+import bisect
 import math
 import re
 from dataclasses import dataclass, field
@@ -155,6 +156,37 @@ def _weekday(days: int) -> int:
     return (days + 4) % 7  # 1970-01-01 was a Thursday
 
 
+# ---------------------------------------------------------------------- skipped time
+
+
+class Breaks:
+    """Stretches of time taken out of the axis (skip=; ``Skip`` in time.ts), from the spec's
+    breaks: each break's position and the ticks it takes out. A position is a tick less the
+    time skipped before it; a tick in a skipped stretch is at its break."""
+
+    def __init__(self, breaks: list[list[float]]) -> None:
+        self.at = [float(a) for a, _ in breaks]
+        self.removed = [float(r) for _, r in breaks]
+        self.before = [0.0]
+        for r in self.removed:
+            self.before.append(self.before[-1] + r)
+        self.starts = [a + b for a, b in zip(self.at, self.before, strict=False)]
+        self.ends = [a + r for a, r in zip(self.starts, self.removed, strict=True)]
+
+    def place(self, t: float) -> float:
+        k = bisect.bisect_right(self.starts, t) - 1
+        if k < 0:
+            return t
+        return self.at[k] if t < self.ends[k] else t - self.before[k + 1]
+
+    def time(self, x: float) -> float:
+        return x + self.before[bisect.bisect_left(self.at, x)]
+
+    def inside(self, t: float) -> bool:
+        k = bisect.bisect_right(self.starts, t) - 1
+        return k >= 0 and t < self.ends[k]
+
+
 # ---------------------------------------------------------------------- axis
 
 
@@ -168,6 +200,10 @@ class TimeAxis:
         self.origin_ns = int(spec.get("origin_ns") or "0")
         self.origin = float(spec.get("origin") or 0)
         self.tz: str = spec.get("timezone") or "UTC"
+        breaks = (spec.get("skip") or {}).get("breaks") or []
+        self.skip: Breaks | None = Breaks(breaks) if breaks else None
+        # how much more time than its span a view shows (skip=), for the ticks' loops
+        self._stretch = 1.0
         a = spec.get("axis") or {}
         self.format: str | dict[str, str] | None = a.get("format") or None
         anchor = a.get("anchor_ns")
@@ -196,17 +232,55 @@ class TimeAxis:
         return ticks.context if self.grid == "major" and ticks.context else ticks.minor
 
     def ns_of(self, x: float) -> int:
-        """Absolute ns of a tick (datetime: since the epoch; duration: since zero)."""
+        """Absolute ns of a tick (datetime: since the epoch; duration: since zero); with
+        skip=, of a position."""
+        if self.skip is not None:
+            x = self.skip.time(x)
         whole = math.floor(x)
         frac = x - whole
         return self.origin_ns + whole * self.per_ns + js_round(frac * self.per_ns)
 
     def tick_of(self, ns: int) -> float:
-        return float(ns - self.origin_ns) / self.per_ns
+        """A tick of an absolute ns value; with skip=, its position."""
+        t = float(ns - self.origin_ns) / self.per_ns
+        return self.skip.place(t) if self.skip is not None else t
+
+    def _axis_tick(self, ns: int) -> float:
+        """A tick of the axis at ns: NaN in a skipped stretch (none drawn; ``axisTick``)."""
+        t = float(ns - self.origin_ns) / self.per_ns
+        if self.skip is None:
+            return t
+        return math.nan if self.skip.inside(t) else self.skip.place(t)
+
+    def _plain(self, x: float) -> float:
+        """A number plot's tick, nothing skipped (the value less the origin)."""
+        return self.skip.time(x) if self.kind == "number" and self.skip is not None else x
 
     def ticks(self, left: float, right: float, width_px: float) -> AxisTicks:
         if not right > left or width_px <= 0:
             return AxisTicks()
+        if self.skip is None:
+            return self._ticks_in(left, right, width_px)
+        # skip=: ticks of the time in view, those in skipped stretches left out
+        shown = (right - left) * self.per_ns
+        self._stretch = min(50.0, max(1.0, (self.ns_of(right) - self.ns_of(left)) / shown))
+        try:
+            out = self._ticks_in(left, right, width_px)
+        finally:
+            self._stretch = 1.0
+        out.minor = [t for t in out.minor if not math.isnan(t.x)]
+        # context ticks in a skipped stretch are at its break: of those at one place, the
+        # last (the day shown after the break)
+        context: list[Tick] = []
+        for t in out.context:
+            if context and context[-1].x == t.x:
+                context[-1] = t
+            else:
+                context.append(t)
+        out.context = context
+        return out
+
+    def _ticks_in(self, left: float, right: float, width_px: float) -> AxisTicks:
         if self.anchor is not None:
             return self._relative_ticks(left, right, width_px, self.anchor)
         if self.kind == "datetime":
@@ -222,13 +296,18 @@ class TimeAxis:
     def _number_ticks(self, left, right, width_px, label, offset) -> AxisTicks:  # noqa: ANN001
         step = nice_step((right - left) * (MIN_SPACING["short"] / width_px), self.kind == "order")
         minor: list[Tick] = []
-        lo = math.ceil((left + offset) / step)
-        hi = math.floor((right + offset) / step)
+        # skip=: the values in view, those in skipped stretches left out
+        skip = self.skip if self.kind == "number" else None
+        lo = math.ceil(((skip.time(left) if skip else left) + offset) / step)
+        hi = math.floor(((skip.time(right) if skip else right) + offset) / step)
         k = lo
-        while k <= hi and len(minor) < 500:
+        while k <= hi and len(minor) < 500 * self._stretch:
             v = k * step
-            minor.append(Tick(v - offset, label(_round_to(v, step))))
+            t = v - offset
             k += 1
+            if skip is not None and skip.inside(t):
+                continue
+            minor.append(Tick(skip.place(t) if skip else t, label(_round_to(v, step))))
         return AxisTicks(minor)
 
     # -- durations
@@ -243,8 +322,8 @@ class TimeAxis:
         if t < lo:
             t += step_b
         minor: list[Tick] = []
-        while t <= hi and len(minor) < 500:
-            minor.append(Tick(self.tick_of(t + anchor), relative_label(float(t), step)))
+        while t <= hi and len(minor) < 500 * self._stretch:
+            minor.append(Tick(self._axis_tick(t + anchor), relative_label(float(t), step)))
             t += step_b
         return AxisTicks(minor, [], f"T0 = {self.format_full(self.tick_of(anchor))}")
 
@@ -276,8 +355,8 @@ class TimeAxis:
         if t < lo:
             t += step_b
         minor: list[Tick] = []
-        while t <= hi and len(minor) < 500:
-            minor.append(Tick(self.tick_of(t), format_duration(float(t), step)))
+        while t <= hi and len(minor) < 500 * self._stretch:
+            minor.append(Tick(self._axis_tick(t), format_duration(float(t), step)))
             t += step_b
         return AxisTicks(minor)
 
@@ -300,7 +379,10 @@ class TimeAxis:
             )
             own = self._format_of(unit)
             minor = [
-                Tick(self.tick_of(t), self.strftime(t, own) if own else self._fixed_label(t, fixed))
+                Tick(
+                    self._axis_tick(t),
+                    self.strftime(t, own) if own else self._fixed_label(t, fixed),
+                )
                 for t in self._fixed_ticks(lo, hi, fixed)
             ]
             if fixed < SECOND:
@@ -321,7 +403,7 @@ class TimeAxis:
         )
         own = self._format_of(("week" if cal[1] >= 7 else "day") if cal[0] == "day" else cal[0])
         minor = [
-            Tick(self.tick_of(t), self.strftime(t, own) if own else self._calendar_label(t, cal))
+            Tick(self._axis_tick(t), self.strftime(t, own) if own else self._calendar_label(t, cal))
             for t in self._calendar_steps(lo, hi, cal)
         ]
         context: list[Tick] = []
@@ -344,7 +426,7 @@ class TimeAxis:
         offset = offset_ms(lo // 1_000_000, self.tz) * 1_000_000
         local = (lo + offset) // step * step
         out: list[int] = []
-        for _ in range(1000):
+        for _ in range(int(1000 * self._stretch)):
             t = local - offset
             if step >= HOUR:
                 # keep hour ticks on the local clock across a daylight-saving change
@@ -372,7 +454,7 @@ class TimeAxis:
             day_number = _utc_of(y, mo, d) // 86_400_000
             d -= day_number % n
         out: list[int] = []
-        for _ in range(2000):
+        for _ in range(int(2000 * self._stretch)):
             wy, wmo, wd = _civil_from_days(_utc_of(y, mo, d) // 86_400_000)
             t = local_to_utc(wy, wmo, wd, 0, 0, 0, self.tz) * 1_000_000
             if t > hi:
@@ -460,7 +542,7 @@ class TimeAxis:
         if self.kind == "order":
             return f"#{fmt_number(js_round(x) + 1)}"
         if self.kind == "number":
-            return fmt_number(self.origin + x, 10)
+            return fmt_number(self.origin + self._plain(x), 10)
         ns = self.ns_of(x)
         digits = {"s": 0, "ms": 3, "us": 6, "ns": 9}.get(_unit_of(self.per_ns), 9)
         if self.kind == "duration":

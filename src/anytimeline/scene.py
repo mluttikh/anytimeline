@@ -19,6 +19,7 @@ import numpy as np
 
 from anytimeline import grouping
 from anytimeline import levels as lv
+from anytimeline import shade as shading
 from anytimeline.codec import Encoded, encode
 from anytimeline.lanes import LaneSort
 from anytimeline.layers import events as ev
@@ -342,6 +343,7 @@ def make(
     levels: bool = True,
     windows: bool = True,
     lane_label: Callable[[str, int], str] | None = None,
+    skip: Any = None,
 ) -> Scene:
     """Lay the layers out together. Raises ValueError for layers that do not fit together
     (times and no times; two trees); the layers are unchanged
@@ -351,7 +353,8 @@ def make(
     of its numbers drawn (the axis and the lanes are those of all the rows); ``levels``: send
     layers of more than LEVELS_FROM events as levels (False: every mark); ``windows``: and
     say that Python serves their windows (False: a page; levels only); ``lane_label``: a
-    lane's name from the first row on it (a layer's name and its table row; Lanes.label)."""
+    lane's name from the first row on it (a layer's name and its table row; Lanes.label);
+    ``skip``: stretches taken out of the axis (``skip=``) between the first and last time."""
     originals = list(layers.values())
     # align="start": each group's times from its start (copies; the layers keep theirs)
     records = grouping.shift_to_start(originals) if align == "start" else originals
@@ -360,6 +363,12 @@ def make(
         raise ValueError("all layers need times, or none (order only)")
     columns = [c for r in timed for c in r.time_columns]
     base = time_base(columns, timezone=timezone) if timed else None
+    if base is not None and skip is not None:
+        plain = [base.plain_ticks(c)[c.valid] for c in columns if c.valid.any()]
+        if plain:
+            lo = min(float(t.min()) for t in plain)
+            hi = max(float(t.max()) for t in plain)
+            base = base.skipping(shading.skipped(skip, base, lo, hi))
     last = (
         max(
             (float(base.ticks(c)[c.valid].max()) for c in columns if c.valid.any()),

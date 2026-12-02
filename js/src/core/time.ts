@@ -131,11 +131,94 @@ export function localToUtc(y: number, mo: number, d: number, h: number, mi: numb
   return guess;
 }
 
+// ---------------------------------------------------------------------- skipped time
+
+/** Stretches of time taken out of the axis (skip=; timebase.py's Skip): a position is a
+ * tick less the time skipped before it, and a tick in a skipped stretch is at its break. */
+export class Skip {
+  /** Each break's position, and the ticks it takes out. */
+  readonly at: Float64Array;
+  readonly removed: Float64Array;
+  /** The ticks taken out before break k (k = 0 .. n). */
+  private readonly before: Float64Array;
+  /** The stretches, in plain ticks. */
+  private readonly starts: Float64Array;
+  private readonly ends: Float64Array;
+
+  constructor(breaks: [number, number][]) {
+    const n = breaks.length;
+    this.at = new Float64Array(n);
+    this.removed = new Float64Array(n);
+    this.before = new Float64Array(n + 1);
+    this.starts = new Float64Array(n);
+    this.ends = new Float64Array(n);
+    for (let k = 0; k < n; k++) {
+      this.at[k] = breaks[k][0];
+      this.removed[k] = breaks[k][1];
+      this.before[k + 1] = this.before[k] + breaks[k][1];
+      this.starts[k] = this.at[k] + this.before[k];
+      this.ends[k] = this.starts[k] + this.removed[k];
+    }
+  }
+
+  /** The last k with starts[k] <= t (-1: none). */
+  private stretchAt(t: number): number {
+    let lo = 0;
+    let hi = this.starts.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (this.starts[mid] <= t) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo - 1;
+  }
+
+  /** The position of a plain tick. */
+  place(t: number): number {
+    const k = this.stretchAt(t);
+    if (k < 0) return t;
+    return t < this.ends[k] ? this.at[k] : t - this.before[k + 1];
+  }
+
+  /** The plain tick of a position (on a break: the time its stretch starts). */
+  time(x: number): number {
+    let lo = 0;
+    let hi = this.at.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (this.at[mid] < x) lo = mid + 1;
+      else hi = mid;
+    }
+    return x + this.before[lo];
+  }
+
+  /** Whether a plain tick is in a skipped stretch (its end is not: shown time resumes). */
+  inside(t: number): boolean {
+    const k = this.stretchAt(t);
+    return k >= 0 && t < this.ends[k];
+  }
+}
+
+/** Context ticks moved onto a break (skip=): of those at one place, the last (the day shown
+ * after the break), in order. */
+function atBreaks(ticks: Tick[]): Tick[] {
+  const out: Tick[] = [];
+  for (const t of ticks) {
+    if (out.length && out[out.length - 1].x === t.x) out[out.length - 1] = t;
+    else out.push(t);
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------------- axis
 
 export class TimeAxis {
   readonly kind: TimeSpec["kind"];
   readonly perNs: number;
+  /** skip=: stretches taken out of the axis; ticks are then positions. Null: none. */
+  readonly skip: Skip | null;
+  /** How much more time than its span a view shows (skip=), for the ticks' loops. */
+  private stretch = 1;
   private readonly originNs: bigint;
   private readonly origin: number;
   readonly tz: string;
@@ -155,6 +238,7 @@ export class TimeAxis {
   constructor(spec: TimeSpec) {
     this.kind = spec.kind;
     this.perNs = UNIT_NS[spec.unit] ?? 1;
+    this.skip = spec.skip?.breaks?.length ? new Skip(spec.skip.breaks) : null;
     this.originNs = BigInt(spec.origin_ns || "0");
     this.origin = spec.origin || 0;
     this.tz = spec.timezone || "UTC";
@@ -194,20 +278,46 @@ export class TimeAxis {
     return { months, weekdays: [...WEEKDAYS, ...WEEKDAYS_LONG, ...n.weekdays, ...n.weekdaysLong], amPm: n.amPm };
   }
 
-  /** Absolute ns of a tick (datetime: since the epoch; duration: since zero). */
+  /** Absolute ns of a tick (datetime: since the epoch; duration: since zero); with skip=, of
+   * a position. */
   nsOf(x: number): bigint {
+    if (this.skip) x = this.skip.time(x);
     const whole = Math.floor(x);
     const frac = x - whole;
     return this.originNs + BigInt(whole) * BigInt(this.perNs) + BigInt(Math.round(frac * this.perNs));
   }
 
-  /** A tick of an absolute ns value. */
+  /** A tick of an absolute ns value; with skip=, its position (in a skipped stretch: its
+   * break's). */
   tickOf(ns: bigint): number {
-    return Number(ns - this.originNs) / this.perNs;
+    const t = Number(ns - this.originNs) / this.perNs;
+    return this.skip ? this.skip.place(t) : t;
+  }
+
+  /** A tick of the axis at an absolute ns value: NaN in a skipped stretch (none drawn). */
+  private axisTick(ns: bigint): number {
+    const t = Number(ns - this.originNs) / this.perNs;
+    if (!this.skip) return t;
+    return this.skip.inside(t) ? NaN : this.skip.place(t);
   }
 
   ticks(left: number, right: number, widthPx: number): AxisTicks {
     if (!(right > left) || widthPx <= 0) return { minor: [], context: [], pinned: "" };
+    if (!this.skip) return this.ticksIn(left, right, widthPx);
+    // skip=: ticks of the time in view, those in skipped stretches left out
+    this.stretch = Math.min(50, Math.max(1, Number(this.nsOf(right) - this.nsOf(left)) / ((right - left) * this.perNs)));
+    const out = this.ticksIn(left, right, widthPx);
+    this.stretch = 1;
+    return { ...out, minor: out.minor.filter((t) => !Number.isNaN(t.x)), context: atBreaks(out.context) };
+  }
+
+  /** A context tick (a day, a month starts) at an absolute ns value: in a skipped stretch, at
+   * its break, where the day's shown time starts. */
+  private contextTick(ns: bigint): number {
+    return this.tickOf(ns);
+  }
+
+  private ticksIn(left: number, right: number, widthPx: number): AxisTicks {
     if (this.anchor !== null) return this.relativeTicks(left, right, widthPx, this.anchor);
     if (this.kind === "datetime") return this.calendarTicks(left, right, widthPx);
     if (this.kind === "duration") return this.durationTicks(left, right, widthPx);
@@ -220,13 +330,22 @@ export class TimeAxis {
   private numberTicks(left: number, right: number, widthPx: number, label: (v: number) => string, offset: number): AxisTicks {
     const step = niceStep((right - left) * (MIN_SPACING.short / widthPx), this.kind === "order");
     const minor: Tick[] = [];
-    const lo = Math.ceil((left + offset) / step);
-    const hi = Math.floor((right + offset) / step);
-    for (let k = lo; k <= hi && minor.length < 500; k++) {
+    // skip=: the values in view, those in skipped stretches left out
+    const skip = this.kind === "number" ? this.skip : null;
+    const lo = Math.ceil(((skip ? skip.time(left) : left) + offset) / step);
+    const hi = Math.floor(((skip ? skip.time(right) : right) + offset) / step);
+    for (let k = lo; k <= hi && minor.length < 500 * this.stretch; k++) {
       const v = k * step;
-      minor.push({ x: v - offset, label: label(roundTo(v, step)) });
+      const t = v - offset;
+      if (skip?.inside(t)) continue;
+      minor.push({ x: skip ? skip.place(t) : t, label: label(roundTo(v, step)) });
     }
     return { minor, context: [], pinned: "" };
+  }
+
+  /** A number plot's tick without skipped stretches taken out (the value less the origin). */
+  private plain(x: number): number {
+    return this.kind === "number" && this.skip ? this.skip.time(x) : x;
   }
 
   // -- durations
@@ -247,7 +366,7 @@ export class TimeAxis {
     let t = floorDiv(lo, stepB) * stepB;
     if (t < lo) t += stepB;
     const minor: Tick[] = [];
-    for (; t <= hi && minor.length < 500; t += stepB) minor.push({ x: this.tickOf(t + anchor), label: relativeLabel(Number(t), step) });
+    for (; t <= hi && minor.length < 500 * this.stretch; t += stepB) minor.push({ x: this.axisTick(t + anchor), label: relativeLabel(Number(t), step) });
     return { minor, context: [], pinned: `T0 = ${this.formatFull(this.tickOf(anchor))}` };
   }
 
@@ -259,7 +378,7 @@ export class TimeAxis {
     let t = floorDiv(lo, stepB) * stepB;
     if (t < lo) t += stepB;
     const minor: Tick[] = [];
-    for (; t <= hi && minor.length < 500; t += stepB) minor.push({ x: this.tickOf(t), label: formatDuration(Number(t), step) });
+    for (; t <= hi && minor.length < 500 * this.stretch; t += stepB) minor.push({ x: this.axisTick(t), label: formatDuration(Number(t), step) });
     return { minor, context: [], pinned: "" };
   }
 
@@ -273,26 +392,26 @@ export class TimeAxis {
     if (fixed !== undefined) {
       const unit: AxisUnit | null = fixed < SECOND ? null : fixed < MINUTE ? "second" : fixed < HOUR ? "minute" : "hour";
       const own = this.formatOf(unit);
-      const minor = this.fixedTicks(lo, hi, fixed).map((t) => ({ x: this.tickOf(t), label: own ? this.strftime(t, own) : this.fixedLabel(t, fixed) }));
+      const minor = this.fixedTicks(lo, hi, fixed).map((t) => ({ x: this.axisTick(t), label: own ? this.strftime(t, own) : this.fixedLabel(t, fixed) }));
       const contextStep: CalendarStep | number = fixed < SECOND ? SECOND : { kind: "day", n: 1 };
       const boundaries = typeof contextStep === "number" ? this.fixedTicks(lo, hi, contextStep) : this.calendarSteps(lo, hi, contextStep);
       const contextLabel = (t: bigint) => (fixed < SECOND ? this.secondContext(t) : this.dayContext(t));
       return {
         minor,
-        context: boundaries.map((t) => ({ x: this.tickOf(t), label: contextLabel(t) })),
+        context: boundaries.map((t) => ({ x: this.contextTick(t), label: contextLabel(t) })),
         pinned: contextLabel(lo),
       };
     }
     const cal = CALENDAR_STEPS.find((c) => (APPROX_NS[c.kind] * c.n) / nsPerPx >= MIN_SPACING.short) ?? CALENDAR_STEPS[CALENDAR_STEPS.length - 1];
     const own = this.formatOf(cal.kind === "day" ? (cal.n >= 7 ? "week" : "day") : cal.kind);
-    const minor = this.calendarSteps(lo, hi, cal).map((t) => ({ x: this.tickOf(t), label: own ? this.strftime(t, own) : this.calendarLabel(t, cal) }));
+    const minor = this.calendarSteps(lo, hi, cal).map((t) => ({ x: this.axisTick(t), label: own ? this.strftime(t, own) : this.calendarLabel(t, cal) }));
     let context: Tick[] = [];
     let pinned = "";
     if (cal.kind === "day") {
-      context = this.calendarSteps(lo, hi, { kind: "month", n: 1 }).map((t) => ({ x: this.tickOf(t), label: this.monthContext(t) }));
+      context = this.calendarSteps(lo, hi, { kind: "month", n: 1 }).map((t) => ({ x: this.contextTick(t), label: this.monthContext(t) }));
       pinned = this.monthContext(lo);
     } else if (cal.kind === "month") {
-      context = this.calendarSteps(lo, hi, { kind: "year", n: 1 }).map((t) => ({ x: this.tickOf(t), label: String(this.parts(t).y) }));
+      context = this.calendarSteps(lo, hi, { kind: "year", n: 1 }).map((t) => ({ x: this.contextTick(t), label: String(this.parts(t).y) }));
       pinned = String(this.parts(lo).y);
     }
     return { minor, context, pinned };
@@ -308,7 +427,7 @@ export class TimeAxis {
     const offset = BigInt(offsetMs(Number(floorDiv(lo, 1_000_000n)), this.tz)) * 1_000_000n;
     let local = floorDiv(lo + offset, stepB) * stepB;
     const out: bigint[] = [];
-    for (let guard = 0; guard < 1000; guard++, local += stepB) {
+    for (let guard = 0; guard < 1000 * this.stretch; guard++, local += stepB) {
       let t = local - offset;
       if (step >= HOUR) {
         // keep hour ticks on the local clock across a daylight-saving change
@@ -343,7 +462,7 @@ export class TimeAxis {
       const dayNumber = Math.floor(utcOf(y, mo, d) / 86_400_000);
       d -= ((dayNumber % step.n) + step.n) % step.n;
     }
-    for (let guard = 0; guard < 2000; guard++) {
+    for (let guard = 0; guard < 2000 * this.stretch; guard++) {
       const wall = new Date(utcOf(y, mo, d));
       const ms = localToUtc(wall.getUTCFullYear(), wall.getUTCMonth() + 1, wall.getUTCDate(), 0, 0, 0, this.tz);
       const t = BigInt(ms) * 1_000_000n;
@@ -429,7 +548,7 @@ export class TimeAxis {
    * all of them. Numbers, durations and places in the order are written in full. */
   formatNear(x: number, px: number): string {
     if (this.kind === "order") return `#${fmtNumber(Math.round(x) + 1)}`;
-    if (this.kind === "number") return fmtNumber(this.origin + x, 10);
+    if (this.kind === "number") return fmtNumber(this.origin + this.plain(x), 10);
     const ns = this.nsOf(x);
     const all = { s: 0, ms: 3, us: 6, ns: 9, "": 9 }[unitOf(this.perNs)] ?? 9;
     if (this.kind === "duration") return formatDuration(Number(ns), Math.max(1, 10 ** (9 - all)), true);
@@ -477,7 +596,7 @@ export class TimeAxis {
    * 2026", "Oct 3 and Oct 29, 2026", "1.2 s and 3.4 s" (the empty view's message). */
   formatRange(a: number, b: number): string {
     if (this.kind === "order") return `#${fmtNumber(Math.max(0, Math.ceil(a)) + 1)} and #${fmtNumber(Math.max(0, Math.floor(b)) + 1)}`;
-    if (this.kind === "number") return `${fmtNumber(this.origin + a, 4)} and ${fmtNumber(this.origin + b, 4)}`;
+    if (this.kind === "number") return `${fmtNumber(this.origin + this.plain(a), 4)} and ${fmtNumber(this.origin + this.plain(b), 4)}`;
     const span = (b - a) * this.perNs;
     if (this.kind === "duration") return `${formatDuration(Number(this.nsOf(a)), 0, false, 4)} and ${formatDuration(Number(this.nsOf(b)), 0, false, 4)}`;
     const na = this.nsOf(a);
