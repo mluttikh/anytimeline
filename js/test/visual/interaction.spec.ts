@@ -2127,8 +2127,9 @@ test("tooltips: the first waits a moment, the next mark's comes at once", async 
   const a = await eventAt(page, 0, 3);
   const b = await eventAt(page, 0, 40);
   // the page's time stands still unless the test moves it: a slow machine between moving
-  // the pointer and looking does not pass the wait
+  // the pointer and looking does not pass the wait (install alone lets time flow: pause it)
   await page.clock.install();
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1_000));
   await page.mouse.move(a.x, a.y);
   // not at once: a pointer passing over marks raises no tooltip
   await page.clock.runFor(TIP_WAIT_MS - 50);
