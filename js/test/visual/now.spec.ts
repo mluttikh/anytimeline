@@ -1,21 +1,22 @@
 import { expect, test, type Page } from "@playwright/test";
 
 // now= and follow=: a red line at the reader's now, and a view that moves with it while it
-// is in view. The page's clock is Playwright's, so the test moves time itself.
+// is in view. The page's clock is Playwright's, paused, so the test moves time itself.
 
 /** Open the plot, stop its clock, set now `at` of the way through the data (1.1: past its
  * end), and send the spec with now= (and follow=). */
 async function open(page: Page, at: number, follow: boolean): Promise<void> {
   await page.goto("/test/visual/harness.html?scene=service_time&renderer=canvas2d");
   await page.waitForFunction(() => (window as any).__perf?.frame_ms !== undefined, null, { timeout: 15_000 });
-  await page.clock.install();
   const ms = await page.evaluate((at) => {
     const t = (window as any).__model.state._spec.time;
     const [a, b] = t.extent;
     const per = { s: 1e9, ms: 1e6, us: 1e3, ns: 1 }[t.unit as string] ?? 1;
     return Number(BigInt(t.origin_ns) / 1_000_000n) + ((a + (b - a) * at) * per) / 1e6;
   }, at);
-  await page.clock.setSystemTime(Math.round(ms));
+  // the page's time stands still unless the test moves it (install alone lets it flow)
+  await page.clock.install({ time: Math.round(ms) });
+  await page.clock.pauseAt(Math.round(ms) + 10);
   await page.evaluate((follow) => {
     const m = (window as any).__model;
     const spec = m.state._spec;
