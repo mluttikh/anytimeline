@@ -23,6 +23,11 @@
 - **Only between the data's first and last time.** Before and after the data, the axis is
   plain time. Weekends after the last event are not taken out, so a view zoomed out past
   the data, or following now, shows them.
+- **A skipped stretch keeps a millionth of its length** on the axis, at its break. A time
+  in it is placed there in order, so every time has a position of its own, and every
+  position maps back to its time exactly: a mark's tooltip, a measure from it and its
+  duration are right, though it is drawn on the break. Zoomed in to well under a second
+  of a weekend, the sliver shows; nothing else does.
 - **Marks in a skipped stretch are drawn at its break**, not hidden. A plot does not drop
   data the user did not filter out. A pile of marks on a break line shows that something
   happened there. A bar that crosses a break is drawn across it, shorter by the time
@@ -41,9 +46,15 @@
   buttons count the time on the axis, so "1 h" is an hour of the axis, wherever its breaks
   are.
 - **Durations read from marks are elapsed time** (stage 2). A measure from Friday 17:00 to
-  Monday 09:00 says 2 d 16 h, not 0 h: the question is how long something took. The
-  summary of a selection, `describe()`, the Order scale's gaps and the axis' measure labels
-  follow.
+  Monday 09:00 says 2 d 16 h, not 16 h: the question is how long something took. So do a
+  bar's duration (its tooltip and its label), a measure's `limit=`, `measure_gaps(min=,
+  max=)`, the summary panel's span of events, the brushed range's label, `describe()`'s
+  dates, `Axis(relative_to=)` and the Order scale's gaps (found from times, not
+  positions). On the Order scale, skipping changes nothing.
+- **Linked plots convert through times** (stage 2): each plot's breaks are its own, so a
+  view moves from one plot's positions to times and on to the other's.
+- **The overview strip cuts across at each break** (stage 2), as it does at the Order
+  scale's gaps.
 
 ## Stages
 
@@ -61,4 +72,5 @@
 - **Skipping beyond the data**: the breaks are fixed by the data's extent, so live data
   does not shift the marks already drawn.
 - **A compressed break**, a few pixels wide instead of none: the dashed line already
-  shows where, and a gap of pixels would read as time.
+  shows where, and a gap of pixels would read as time. (The millionth kept is for exact
+  times, not to be seen.)

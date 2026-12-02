@@ -9,7 +9,7 @@ import pytest
 
 import anytimeline as atl
 from anytimeline import axis as ax
-from anytimeline.timebase import Skip
+from anytimeline.timebase import KEEP, Skip
 from anytimeline.view import View
 
 # two weeks of events, Monday 5 to Monday 19 October 2026 (UTC), one every 97 minutes
@@ -27,15 +27,20 @@ def plot(skip: object, data: object = DATA, **settings: object) -> atl.Timeline:
 def test_a_skip_maps_times_to_positions_and_back() -> None:
     s = Skip([[10, 20], [30, 35]])
     t = np.array([0, 10, 15, 20, 25, 30, 34, 35, 40.0])
-    assert s.place(t).tolist() == [0, 10, 10, 10, 15, 20, 20, 20, 25]
-    # a position on a break is the time its stretch starts
-    assert s.time(s.place(t)).tolist() == [0, 10, 10, 10, 25, 30, 30, 30, 40]
+    # a skipped stretch keeps a sliver (KEEP of it), where its times are in order
+    k = KEEP
+    expected = [0, 10, 10 + 5 * k, 10 + 10 * k, 15 + 10 * k, 20 + 10 * k, 20 + 14 * k,
+                20 + 15 * k, 25 + 15 * k]  # fmt: skip
+    assert s.place(t) == pytest.approx(expected, abs=1e-12)
+    assert np.all(np.diff(s.place(t)) > 0)
+    # and positions map back to times, those in skipped stretches too
+    assert s.time(s.place(t)) == pytest.approx(t, abs=1e-6)
     assert s.inside(t).tolist() == [False, True, True, False, False, True, True, False, False]
-    assert s.spec() == {"breaks": [[10.0, 10.0], [20.0, 5.0]]}
+    assert s.spec() == {"breaks": [[10.0, 10.0], [pytest.approx(20 + 10 * k), 5.0]]}
     # the axis' own (scalar) map is the same
     b = ax.Breaks(s.spec()["breaks"])
-    assert [b.place(v) for v in t] == s.place(t).tolist()
-    assert [b.time(v) for v in s.place(t)] == s.time(s.place(t)).tolist()
+    assert [b.place(v) for v in t] == pytest.approx(s.place(t).tolist(), abs=1e-12)
+    assert [b.time(v) for v in s.place(t)] == pytest.approx(s.time(s.place(t)), abs=1e-9)
     assert [b.inside(v) for v in t] == s.inside(t).tolist()
 
 
@@ -44,16 +49,22 @@ def test_weekends_are_taken_out_between_the_first_and_last_time() -> None:
     spec = p._spec["time"]
     assert spec["unit"] == "s"
     # Saturday and Sunday 10-11 October, and 17 October to the last event (Sunday 22:39)
-    assert spec["skip"]["breaks"] == [[5 * 24 * H, 48 * H], [10 * 24 * H, 46 * H + 39 * 60]]
-    assert spec["extent"] == [0.0, 10 * 24 * H]
+    weekend = 48 * H * KEEP  # what the axis keeps of a weekend
+    assert spec["skip"]["breaks"] == [
+        [5 * 24 * H, 48 * H],
+        [pytest.approx(10 * 24 * H + weekend), 46 * H + 39 * 60],
+    ]
+    assert spec["extent"] == pytest.approx([0.0, 10 * 24 * H + weekend + 46.65 * H * KEEP])
     base = p._base
     assert base is not None
     # Friday 23:00 and Monday 01:00 are two hours apart on the axis
     fri, mon = (base.to_ticks(np.datetime64(v)) for v in ("2026-10-09T23:00", "2026-10-12T01:00"))
-    assert mon - fri == 2 * H
+    assert mon - fri == pytest.approx(2 * H, abs=1)
     assert base.to_value(mon) == np.datetime64("2026-10-12T01:00")
-    # a time in a skipped stretch is at its break
-    assert base.to_ticks(np.datetime64("2026-10-10T12:00")) == 5 * 24 * H
+    # a time in a skipped stretch is at its break, in order, and maps back exactly
+    sat = base.to_ticks(np.datetime64("2026-10-10T12:00"))
+    assert sat == pytest.approx(5 * 24 * H + 12 * H * KEEP)
+    assert base.to_value(sat) == np.datetime64("2026-10-10T12:00")
     p.skip = None
     assert "skip" not in p._spec["time"]
     assert p._spec["time"]["extent"][1] == pytest.approx(13 * 24 * H + 22 * H + 39 * 60)
@@ -79,7 +90,7 @@ def test_bars_across_a_break_are_shorter_by_the_time_skipped() -> None:
     base = p._base
     assert base is not None
     a, b = (base.to_ticks(np.datetime64(v)) for v in ("2026-10-09T15:00", "2026-10-12T11:00"))
-    assert b - a == 20 * H  # 9 h on Friday, 11 h on Monday
+    assert b - a == pytest.approx(20 * H, abs=1)  # 9 h on Friday, 11 h on Monday
 
 
 def test_the_view_and_zoom_to_are_in_times() -> None:
@@ -115,7 +126,7 @@ def test_numbers_take_ranges_only() -> None:
     numbers = {"time": [0.0, 5.0, 100.0], "lane": ["a", "b", "a"]}
     p = plot((10, 90), numbers)
     assert p._spec["time"]["skip"]["breaks"] == [[10.0, 80.0]]
-    assert p._spec["time"]["extent"] == [0.0, 20.0]
+    assert p._spec["time"]["extent"] == pytest.approx([0.0, 20.0], abs=1e-3)
     labels = re.findall(r">([^<]+)</text>", p.to_svg())
     nums = [float(s) for s in labels if re.fullmatch(r"-?\d+(\.\d+)?", s)]
     assert 100 in nums
@@ -138,3 +149,57 @@ def test_layers_of_every_kind_lay_out_with_skip() -> None:
 
 def test_the_setting_is_in_the_code() -> None:
     assert 'skip="weekends"' in plot("weekends").code()
+
+
+# -- stage 2: durations read across a break are elapsed time
+
+
+def test_a_measure_across_a_weekend_says_the_time_elapsed() -> None:
+    fri, mon = np.datetime64("2026-10-09T17:00"), np.datetime64("2026-10-12T09:00")
+    p = plot("weekends").measure(fri, mon, limit="2 d")
+    (m,) = p._notes["measures"]
+    assert m["span"] == pytest.approx(64 * H)  # 2 d 16 h, not the 16 h shown
+    assert m["over"]  # longer than its limit, in elapsed time
+    assert m["b"]["x"] - m["a"]["x"] == pytest.approx(16 * H, abs=1)
+
+
+def test_gaps_measured_and_on_the_order_scale_are_elapsed() -> None:
+    jobs = {
+        "start": np.array(["2026-10-09T08:00", "2026-10-12T08:00"], dtype="datetime64[s]"),
+        "end": np.array(["2026-10-09T17:00", "2026-10-12T17:00"], dtype="datetime64[s]"),
+        "lane": ["x", "x"],
+    }
+    p = (
+        atl.Timeline(skip="weekends")
+        .intervals(jobs, start="start", end="end", lane="lane")
+        .measure_gaps(min="1 d")
+    )
+    (m,) = p._notes["measures"]
+    assert m["span"] == pytest.approx(63 * H)  # Friday 17:00 to Monday 08:00
+
+
+def test_the_summary_panel_and_describe_say_elapsed_time() -> None:
+    # Friday 23:00 and Monday 01:00: two hours apart on the axis, 2 d 2 h elapsed
+    two = {
+        "time": np.array(["2026-10-09T23:00", "2026-10-12T01:00"], dtype="datetime64[s]"),
+        "lane": ["a", "a"],
+    }
+    p = atl.Timeline(skip="weekends").events(two, lane="lane")
+    (name,) = p._layers
+    (panel,) = p._panel({name: [0, 1]})
+    assert "2.08 d" in str(panel)  # 2 d 2 h elapsed, not the 2 h shown
+    assert "from October 9 to October 12, 2026" in p.describe()
+
+
+def test_a_bar_label_says_its_elapsed_duration() -> None:
+    jobs = {
+        "start": np.array(["2026-10-09T15:00", "2026-10-06T08:00"], dtype="datetime64[s]"),
+        "end": np.array(["2026-10-12T11:00", "2026-10-06T09:00"], dtype="datetime64[s]"),
+        "lane": ["x", "y"],
+    }
+    p = atl.Timeline(skip="weekends").intervals(
+        jobs, start="start", end="end", lane="lane", durations=True
+    )
+    labels = re.findall(r">([^<]+)</text>", p.to_svg(width=1200))
+    assert "2.8 d" in labels  # Friday 15:00 to Monday 11:00 (2 d 20 h), not the 20 h shown
+    assert "20 h" not in labels

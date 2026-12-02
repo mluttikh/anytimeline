@@ -316,8 +316,12 @@ def _formatter(g: Groups, base: TimeBase | None) -> Any:
             return "–"
         return fmt_number(float(v), 4) if g.numbers else format_duration(float(v), 0, False, 3)
 
-    def span(ticks: float) -> str:
-        """From the first event to the last: ticks as text (a plot of numbers: numbers)."""
+    def span(first: float, last: float) -> str:
+        """From the first event to the last, as text (a plot of numbers: numbers): elapsed
+        time (with ``skip=``, the time skipped between them counted in)."""
+        if base is not None:
+            first, last = base.unplace(float(first)), base.unplace(float(last))
+        ticks = last - first
         if not np.isfinite(ticks):
             return "–"
         if base is None or base.kind == "number":
@@ -336,7 +340,7 @@ def _formatter(g: Groups, base: TimeBase | None) -> Any:
             row["min"] = fmt_number(float(m["min"][i]), 4)
             row["max"] = fmt_number(float(m["max"][i]), 4)
         if "first" in m:
-            row["span"] = span(m["last"][i] - m["first"][i])
+            row["span"] = span(m["first"][i], m["last"][i])
         return row
 
     return text

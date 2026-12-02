@@ -78,8 +78,12 @@ atl.Timeline(skip=maintenance)                                  # a table of ran
 - The axis has no ticks in skipped time. A day that starts in a skipped stretch is labeled
   at its break, where its shown time starts (after a weekend, Monday).
 - Tooltips, the cursor, `plot.view` and `zoom_to` speak in times, as without `skip=`.
+- Durations are elapsed time: a measure, a bar's duration, the summary panel and
+  `measure_gaps(min=)` count the skipped time in. A measure from Friday 17:00 to Monday
+  09:00 says 2 d 16 h.
 - Zooming, panning, `zoom_min=`, `zoom_max=` and the range buttons count shown time, so
   "1 h" is an hour of the axis.
+- Linked plots line up by time, each with its own breaks.
 - On the Order scale, skipping changes nothing: the order is the same.
 
 Weekends and hours need a plot of datetimes. Ranges also work on durations and numbers.

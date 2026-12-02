@@ -211,22 +211,29 @@ def _timedelta_ns(value: dt.timedelta) -> int:
     return (value.days * 86_400 + value.seconds) * 1_000_000_000 + value.microseconds * 1_000
 
 
+KEEP = 1e-6
+"""Of a skipped stretch, the axis keeps this fraction (``skip=``): a sliver, so every time has
+a position of its own (a mark in a skipped stretch, its tooltip's time, a measure from it)
+and positions map back to times exactly (``KEEP`` in time.ts and axis.py)."""
+
+
 class Skip:
     """Stretches of time taken out of the axis (``skip=``): a time's position is its tick
-    less the time skipped before it; a time in a skipped stretch is at the stretch's break.
+    less the time skipped before it. A skipped stretch keeps ``KEEP`` of its length: its
+    break, where a time in it is placed in order.
 
-    Built from the stretches in ticks (sorted, merged, none empty); ``breaks`` is what the
-    browser reads: each break's position and the ticks it takes out."""
+    Built from the stretches in ticks (sorted, merged, none empty); ``spec`` is what the
+    browser reads: each break's position and the ticks the stretch spans."""
 
     def __init__(self, stretches: Sequence[Sequence[float]]) -> None:
         pairs = np.asarray(stretches, dtype=np.float64).reshape(-1, 2)
         self.starts = pairs[:, 0].copy()
         self.ends = pairs[:, 1].copy()
-        removed = self.ends - self.starts
+        self.removed = self.ends - self.starts
+        self.kept = self.removed * KEEP
         # the ticks taken out before break k (k = 0 .. n: before none, .., before all)
-        self.before = np.concatenate([[0.0], np.cumsum(removed)])
+        self.before = np.concatenate([[0.0], np.cumsum(self.removed - self.kept)])
         self.at = self.starts - self.before[:-1]
-        self.removed = removed
 
     def __len__(self) -> int:
         return len(self.starts)
@@ -249,13 +256,27 @@ class Skip:
         has = k >= 0
         kk = k[has]
         th = t[has]
-        out[has] = np.where(th < self.ends[kk], self.at[kk], th - self.before[kk + 1])
+        out[has] = np.where(
+            th < self.ends[kk],
+            self.at[kk] + (th - self.starts[kk]) * KEEP,
+            th - self.before[kk + 1],
+        )
         return out
 
     def time(self, positions: np.ndarray) -> np.ndarray:
-        """Ticks of positions: a position on a break is the time its stretch starts."""
+        """Ticks of positions."""
         p = np.asarray(positions, dtype=np.float64)
-        return p + self.before[np.searchsorted(self.at, p, "left")]
+        k = np.searchsorted(self.at, p, "right") - 1
+        out = p.copy()
+        has = k >= 0
+        kk = k[has]
+        ph = p[has]
+        out[has] = np.where(
+            ph < self.at[kk] + self.kept[kk],
+            self.starts[kk] + (ph - self.at[kk]) / KEEP,
+            ph + self.before[kk + 1],
+        )
+        return out
 
     def inside(self, ticks: np.ndarray) -> np.ndarray:
         """Whether each tick is in a skipped stretch (its end is not: shown time resumes)."""

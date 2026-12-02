@@ -19,7 +19,10 @@ All notable changes to anytimeline. The format follows
   stretches out of the axis between the data's first and last time, with a break mark at
   each. It takes what `shade=` takes. Marks in a skipped stretch are drawn at its break,
   and bars across one are drawn shorter. Tick labels, tooltips, the cursor, `plot.view` and
-  `zoom_to` read times as before. The plot and pictures both show it.
+  `zoom_to` read times as before. Durations are elapsed time: a measure from Friday 17:00
+  to Monday 09:00 says 2 d 16 h, and so do bar durations, `limit=`, `measure_gaps(min=)`,
+  the summary panel and the Order scale's gaps. Linked plots line up by time, each with its
+  own breaks, and the overview strip marks the breaks. The plot and pictures both show it.
 - **A line at now**: `Timeline(now=True)` draws a red line at the current time, labeled
   "now", moved by the reader's clock (a saved page shows the reader's now). Pictures draw
   it at the time they are drawn.
