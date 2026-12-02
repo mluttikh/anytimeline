@@ -2112,6 +2112,34 @@
           ],
           "description": "shade=: stretches of time tinted behind the marks (null: none)."
         },
+        "skip": {
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "breaks": {
+                  "items": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "breaks"
+              ],
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "skip=: stretches taken out of the axis; ticks are positions. Each break: its position and the ticks it takes out. Absent: none."
+        },
         "timezone": {
           "type": "string"
         },

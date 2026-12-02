@@ -11,6 +11,7 @@ milliseconds.
 
 from __future__ import annotations
 
+import dataclasses
 import datetime as dt
 import warnings
 from collections.abc import Sequence
@@ -210,18 +211,102 @@ def _timedelta_ns(value: dt.timedelta) -> int:
     return (value.days * 86_400 + value.seconds) * 1_000_000_000 + value.microseconds * 1_000
 
 
+class Skip:
+    """Stretches of time taken out of the axis (``skip=``): a time's position is its tick
+    less the time skipped before it; a time in a skipped stretch is at the stretch's break.
+
+    Built from the stretches in ticks (sorted, merged, none empty); ``breaks`` is what the
+    browser reads: each break's position and the ticks it takes out."""
+
+    def __init__(self, stretches: Sequence[Sequence[float]]) -> None:
+        pairs = np.asarray(stretches, dtype=np.float64).reshape(-1, 2)
+        self.starts = pairs[:, 0].copy()
+        self.ends = pairs[:, 1].copy()
+        removed = self.ends - self.starts
+        # the ticks taken out before break k (k = 0 .. n: before none, .., before all)
+        self.before = np.concatenate([[0.0], np.cumsum(removed)])
+        self.at = self.starts - self.before[:-1]
+        self.removed = removed
+
+    def __len__(self) -> int:
+        return len(self.starts)
+
+    def __eq__(self, other: object) -> bool:
+        return (
+            isinstance(other, Skip)
+            and np.array_equal(self.starts, other.starts)
+            and np.array_equal(self.ends, other.ends)
+        )
+
+    def __hash__(self) -> int:
+        return hash((self.starts.tobytes(), self.ends.tobytes()))
+
+    def place(self, ticks: np.ndarray) -> np.ndarray:
+        """Positions of ticks (an array)."""
+        t = np.asarray(ticks, dtype=np.float64)
+        k = np.searchsorted(self.starts, t, "right") - 1
+        out = t.copy()
+        has = k >= 0
+        kk = k[has]
+        th = t[has]
+        out[has] = np.where(th < self.ends[kk], self.at[kk], th - self.before[kk + 1])
+        return out
+
+    def time(self, positions: np.ndarray) -> np.ndarray:
+        """Ticks of positions: a position on a break is the time its stretch starts."""
+        p = np.asarray(positions, dtype=np.float64)
+        return p + self.before[np.searchsorted(self.at, p, "left")]
+
+    def inside(self, ticks: np.ndarray) -> np.ndarray:
+        """Whether each tick is in a skipped stretch (its end is not: shown time resumes)."""
+        t = np.asarray(ticks, dtype=np.float64)
+        k = np.searchsorted(self.starts, t, "right") - 1
+        return (k >= 0) & (t < self.ends[np.maximum(k, 0)])
+
+    def spec(self) -> dict[str, Any]:
+        return {"breaks": np.column_stack([self.at, self.removed]).tolist()}
+
+
 @dataclass(frozen=True)
 class TimeBase:
-    """The time axis shared by a plot's layers."""
+    """The time axis shared by a plot's layers. With ``skip``, ticks are positions: time
+    with the skipped stretches taken out (``skip=``)."""
 
     kind: TimeKind
     unit: str  # "" for plain numbers
     origin_ns: int  # datetimes: ns since the epoch; durations: ns; numbers: 0 (any size)
     origin: float  # numbers: the value at tick 0
     timezone: str
+    skip: Skip | None = None
+
+    def skipping(self, skip: Skip | None) -> TimeBase:
+        """This base with these stretches skipped (None or none: plain time)."""
+        return dataclasses.replace(self, skip=skip if skip is not None and len(skip) else None)
+
+    def place(self, ticks: Any) -> Any:
+        """Positions of plain ticks (an array or a number)."""
+        if self.skip is None:
+            return ticks
+        out = self.skip.place(np.atleast_1d(ticks))
+        return out if isinstance(ticks, np.ndarray) else float(out[0])
+
+    def unplace(self, positions: Any) -> Any:
+        """Plain ticks of positions (an array or a number)."""
+        if self.skip is None:
+            return positions
+        out = self.skip.time(np.atleast_1d(positions))
+        return out if isinstance(positions, np.ndarray) else float(out[0])
 
     def ticks(self, t: Times) -> np.ndarray:
-        """Float64 ticks of ``t`` relative to the origin (0 where a value is missing)."""
+        """Float64 ticks of ``t`` relative to the origin (0 where a value is missing); with
+        ``skip``, their positions."""
+        out = self.plain_ticks(t)
+        if self.skip is not None:
+            out[t.valid] = self.skip.place(out[t.valid])
+        return out
+
+    def plain_ticks(self, t: Times) -> np.ndarray:
+        """Float64 ticks of ``t`` relative to the origin, nothing skipped."""
         out = np.zeros(t.valid.shape, dtype=np.float64)
         if self.kind == "number":
             assert t.values is not None
@@ -237,7 +322,7 @@ class TimeBase:
         return out
 
     def spec(self, extent: tuple[float, float]) -> dict[str, Any]:
-        return {
+        out = {
             "kind": self.kind,
             "unit": self.unit,
             "origin_ns": str(self.origin_ns),
@@ -245,9 +330,13 @@ class TimeBase:
             "timezone": self.timezone,
             "extent": [extent[0], extent[1]],
         }
+        if self.skip is not None:
+            out["skip"] = self.skip.spec()
+        return out
 
     def to_value(self, tick: float) -> Any:
         """A tick back as a value of the data's kind (numpy datetime64, timedelta64, float)."""
+        tick = self.unplace(float(tick))
         if self.kind == "number":
             return self.origin + tick
         per = UNITS[self.unit]
@@ -258,7 +347,12 @@ class TimeBase:
         return np.timedelta64(whole, unit)
 
     def to_ticks(self, value: Any) -> float:
-        """A value of the data's kind (datetime, ISO string, duration or number) as a tick."""
+        """A value of the data's kind (datetime, ISO string, duration or number) as a tick
+        (with ``skip``: its position)."""
+        return self.place(self.plain_to_ticks(value))
+
+    def plain_to_ticks(self, value: Any) -> float:
+        """A value of the data's kind as a tick, nothing skipped."""
         if self.kind == "number":
             return float(value) - self.origin
         if isinstance(value, str):

@@ -10,7 +10,8 @@ Recipes for a task. They assume you know the basics from the
 - [Use your time column](time.md): datetimes, time zones, durations, numbers, order only
 - [The time axis](axis.md): tick labels, times from a start (T+5 min), weeks and grid lines
 - [Weekends, nights and now](calendar.md): a tint behind the marks for days off, hours
-  of the day or maintenance windows; a line at now, and a view that follows it
+  of the day or maintenance windows, or those stretches skipped; a line at now, and a
+  view that follows it
 
 **Drawing events**
 
