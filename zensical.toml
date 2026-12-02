@@ -49,6 +49,7 @@ nav = [
     { "Plot your own tables" = "how-to/tables.md" },
     { "Use your time column" = "how-to/time.md" },
     { "The time axis" = "how-to/axis.md" },
+    { "Weekends, nights and other stretches" = "how-to/calendar.md" },
     { "Arrange the lanes" = "how-to/lanes.md" },
     { "Colors, symbols and sizes" = "how-to/encodings.md" },
     { "Labels and tooltips" = "how-to/labels.md" },

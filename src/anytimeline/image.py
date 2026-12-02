@@ -30,6 +30,7 @@ import numpy as np
 from anytimeline import axis as ax
 from anytimeline import measuring, themes
 from anytimeline import scene as sc
+from anytimeline import shade as shading
 from anytimeline import stems as st
 from anytimeline.codec import DTYPES, decode_strings
 from anytimeline.layers import intervals as iv
@@ -1224,6 +1225,7 @@ class _Picture:
         ticks = self._axis_ticks()
         gaps = self._visible_gaps(ticks.pinned) if f.order else []
         self._bands(l0, l1)
+        self._shade()
         self._grid(ticks, gaps)
         if any(ly.get("labels") == "stems" for ly in self._layers("events")):
             px, _, pw, _ = f.plot
@@ -1309,6 +1311,21 @@ class _Picture:
                     self.svg.rect(0, round(y), f.width, 1, t.muted)
             elif r % 2 == 1:
                 self.svg.rect(0, y0, f.width, y1 - y0, t.band)
+
+    def _shade(self) -> None:
+        """shade=: weekends, hours and ranges tinted across the plot (``renderFrame``); not on
+        the Order scale."""
+        f, t = self.f, self.theme
+        if f.order:
+            return
+        shaded = shading.stretches(
+            self.spec["time"].get("shade"), self.time_axis, f.left, f.right, f.scale
+        )
+        px, py, pw, ph = f.plot
+        for a, b in shaded:
+            x0, x1 = max(px, f.px(a)), min(px + pw, f.px(b))
+            if x1 > x0:
+                self.svg.rect(x0, py, max(1, x1 - x0), ph, t.muted, shading.SHADE_ALPHA)
 
     def _axis_ticks(self) -> ax.AxisTicks:
         f = self.f
