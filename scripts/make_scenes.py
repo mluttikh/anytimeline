@@ -290,6 +290,17 @@ def main() -> None:
         gantt(planned, baseline_start="planned_start", baseline_end="planned_end", deadline="due"),
     )
 
+    # tasks with sub-tasks: a summary bracket over them, as far done as they are
+    # (summary.spec.ts)
+    nested = {
+        "task": ["Plan", "Design", "Review", "Build", "Backend", "Frontend", "Launch"],
+        "parent": [None, "Plan", "Plan", None, "Build", "Build", None],
+        "start": first + np.array([0, 0, 4, 0, 5, 7, 19]) * day,
+        "end": first + np.array([0, 4, 5, 0, 13, 17, 19]) * day,
+        "progress": [np.nan, 1.0, 0.5, np.nan, 0.5, 0.0, np.nan],
+    }
+    write("gantt_summary", gantt(nested, parent="parent", progress="progress", text="{task}"))
+
     # measures: each label position, kind of end and extension line, and text fields
     bars = {
         "task": ["fetch", "parse", "store", "index"],

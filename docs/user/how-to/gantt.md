@@ -126,7 +126,9 @@ print(chart._embed_html())
 ## Sub-tasks
 
 `parent=` names the task each task is part of: sub-tasks go under their task, which you can
-fold (click its name; double-click to zoom to it).
+fold (click its name; double-click to zoom to it). A task with sub-tasks is a **summary**: a
+bracket from its first sub-task's start to its last one's end, which stays in view when you
+fold it.
 
 ```python exec="on" source="above" session="gantt" html="true"
 work = {
@@ -141,6 +143,12 @@ work = {
 chart = gantt(work, parent="part of", depends="after", color="#4c78a8", title="Work breakdown")
 print(chart._embed_html())
 ```
+
+- A summary's own start and end are not used, so they may be missing.
+- With `progress=`, a summary without progress of its own is as far done as its sub-tasks,
+  weighted by how long each takes. `status="auto"` reads it from that.
+- Its text goes beside the bracket.
+- `summary=False` draws each task with sub-tasks as a bar of its own times instead.
 
 ## More than `gantt()` gives
 

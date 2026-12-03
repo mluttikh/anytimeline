@@ -82,6 +82,49 @@ export function freshVersion(): number {
 }
 
 export const BAR_OPEN = 8;
+/** A summary bar (summary=): a bracket over the bars under it (summaryOutline). */
+export const BAR_SUMMARY = 64;
+
+/** A summary bar's outline (Python's summary_points): a strip along the top of its box, 0.4
+ * of its height, with a point down at each end (as wide as 0.6 of the height, at most half
+ * the bar). */
+export function summaryOutline(x0: number, x1: number, cy: number, h: number): [number, number][] {
+  const top = cy - h / 2;
+  const bottom = cy + h / 2;
+  const strip = top + 0.4 * h;
+  const w = Math.min(0.6 * h, (x1 - x0) / 2);
+  return [
+    [x0, top],
+    [x1, top],
+    [x1, bottom],
+    [x1 - 0.6 * w, strip],
+    [x0 + 0.6 * w, strip],
+    [x0, bottom],
+  ];
+}
+
+/** The signed distance (px) from a summary bar's outline, in the bar's own coordinates
+ * (from its middle, y down; `half`: half its width and height): GLSL, and WGSL below. */
+export const SUMMARY_GLSL = /* glsl */ `
+float sdSummary(vec2 p, vec2 b) {
+  vec2 s = vec2(abs(p.x), p.y + 0.6 * b.y) - vec2(b.x, 0.4 * b.y);
+  float strip = length(max(s, 0.0)) + min(max(s.x, s.y), 0.0);
+  float w = min(1.2 * b.y, b.x);
+  vec2 q = vec2(abs(p.x), p.y);
+  vec2 n = normalize(vec2(-2.0 * b.y, w));
+  float tip = max(max(q.x - b.x, -q.y - b.y), dot(n, q - vec2(b.x - w, -b.y)));
+  return min(strip, tip);
+}`;
+export const SUMMARY_WGSL = /* wgsl */ `
+fn sdSummary(p: vec2f, b: vec2f) -> f32 {
+  let s = vec2f(abs(p.x), p.y + 0.6 * b.y) - vec2f(b.x, 0.4 * b.y);
+  let strip = length(max(s, vec2f(0.0))) + min(max(s.x, s.y), 0.0);
+  let w = min(1.2 * b.y, b.x);
+  let q = vec2f(abs(p.x), p.y);
+  let n = normalize(vec2f(-2.0 * b.y, w));
+  let tip = max(max(q.x - b.x, -q.y - b.y), dot(n, q - vec2f(b.x - w, -b.y)));
+  return min(strip, tip);
+}`;
 
 /** Where a bar is drawn: center y and height (px), from its row's top (on screen) and
  * height and its sub-row (and its progress slot: −2 − f makes it f of the height). */

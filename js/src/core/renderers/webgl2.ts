@@ -2,7 +2,7 @@
 // (segments). The reference backend; WebGPU draws the same.
 
 import type { RendererKind } from "../types";
-import { BAR_RADIUS, ROW_TEXTURE_WIDTH, type BarLayerDraw, type FrameDraw, type MarkLayerDraw, type Renderer, type RendererOptions, type SegmentDraw } from "./renderer";
+import { BAR_RADIUS, ROW_TEXTURE_WIDTH, SUMMARY_GLSL, type BarLayerDraw, type FrameDraw, type MarkLayerDraw, type Renderer, type RendererOptions, type SegmentDraw } from "./renderer";
 import { PATTERN_GLSL, PATTERN_INK } from "./patterns";
 import { SYMBOL_GLSL } from "./symbols";
 
@@ -169,11 +169,14 @@ float sdRound(vec2 p, vec2 b, float r) {
   return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
 }
 ${PATTERN_GLSL}
+${SUMMARY_GLSL}
 void main() {
   int f = int(v_flags + 0.5);
   bool milestone = (f & 4) != 0;
   float d = milestone
     ? (abs(v_local.x) + abs(v_local.y) - v_half.x) * 0.7071
+    : (f & 64) != 0
+    ? sdSummary(v_local, v_half)
     : sdRound(v_local, v_half, min(u_radius, min(v_half.x, v_half.y)));
   float fill = 1.0 - smoothstep(-u_aa, u_aa, d);
   vec3 rgb = v_color.rgb;

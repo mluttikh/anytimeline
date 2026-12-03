@@ -18,6 +18,16 @@ All notable changes to anytimeline. The format follows
   (done, active, late, Mermaid's `crit`, ...) in the status palette, with the late ones
   hatched. `status="auto"` works each task's state out on `today=` (by default now) from
   its progress, deadline and plan: done, active, at risk, late or planned.
+- **Summary bars**: in `gantt(parent=)`, a task with sub-tasks is drawn as a bracket from
+  its first sub-task's start to its last one's end, so its own times may be missing. With
+  `progress=`, it is as far done as its sub-tasks, weighted by their length.
+  `gantt(summary=False)` keeps the old bars, and `intervals(summary=True)` turns it on
+  there.
+
+### Changed
+
+- `gantt(parent=)` draws tasks with sub-tasks as summary brackets spanning them, not as
+  bars of their own times: `summary=False` for the old look.
 
 ## [0.11.0] - 2026-12-03
 

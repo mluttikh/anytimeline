@@ -1026,6 +1026,7 @@ class Timeline:
         height: float = 0.7,
         expand: Expand = "auto",
         critical_path: bool = False,
+        summary: bool = False,
         durations: bool = False,
         group: str | None = None,
         hover: bool = True,
@@ -1108,6 +1109,10 @@ class Timeline:
                 to fold or unfold it.
             critical_path: With ``parent``: mark the critical path of each top bar, the parts
                 of bars its end waited for.
+            summary: With ``parent``: each bar with bars under it is a summary, drawn as a
+                bracket from the first start under it to the last end (its own times, which
+                may be missing, are not used), and as far done as they are (``progress``,
+                weighted by length, unless it has its own).
             durations: Write each bar's duration right of it.
             group: A column of groups (a host, a region, a day): each group gets a header
                 lane with its own lanes under it, in the plot's lane order; groups fold.
