@@ -344,6 +344,7 @@ def make(
     windows: bool = True,
     lane_label: Callable[[str, int], str] | None = None,
     skip: Any = None,
+    fold: str | None = None,
 ) -> Scene:
     """Lay the layers out together. Raises ValueError for layers that do not fit together
     (times and no times; two trees); the layers are unchanged
@@ -354,10 +355,21 @@ def make(
     layers of more than LEVELS_FROM events as levels (False: every mark); ``windows``: and
     say that Python serves their windows (False: a page; levels only); ``lane_label``: a
     lane's name from the first row on it (a layer's name and its table row; Lanes.label);
-    ``skip``: stretches taken out of the axis (``skip=``) between the first and last time."""
+    ``skip``: stretches taken out of the axis (``skip=``) between the first and last time;
+    ``fold``: ``"day"``, each day over one 24-hour axis (``fold=``)."""
     originals = list(layers.values())
-    # align="start": each group's times from its start (copies; the layers keep theirs)
-    records = grouping.shift_to_start(originals) if align == "start" else originals
+    if fold is not None and align == "start":
+        raise ValueError("fold= and align='start' both move times: use one")
+    if fold is not None and skip is not None:
+        raise ValueError("fold= and skip= do not go together: a folded day has no stretches")
+    # align="start": each group's times from its start; fold: from its day's midnight
+    # (copies; the layers keep theirs)
+    if fold is not None:
+        records = grouping.fold(originals, timezone, fold) if originals else originals
+    elif align == "start":
+        records = grouping.shift_to_start(originals)
+    else:
+        records = originals
     timed = [r for r in records if r.time_columns]
     if timed and len(timed) != len(records):
         raise ValueError("all layers need times, or none (order only)")
@@ -464,7 +476,12 @@ def make(
         if any(k is not None for k in kept):  # the axis of all the rows, hidden or not
             first = [float(base.ticks(c)[c.valid].min()) for c in columns if c.valid.any()]
             extent = (min([extent[0], *first]), max(extent[1], last))
+        if fold is not None:  # the whole day, 00:00 to 24:00
+            day = (base.to_ticks(np.timedelta64(0, "ns")), base.to_ticks(np.timedelta64(1, "D")))
+            extent = (min(extent[0], day[0]), max(extent[1], day[1]))
         time_spec = base.spec(extent)
+        if fold is not None:
+            time_spec["fold"] = fold
     else:
         time_spec = {
             "kind": "order" if records else "number",

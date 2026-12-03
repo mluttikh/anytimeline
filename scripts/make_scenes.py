@@ -731,6 +731,17 @@ def main() -> None:
     )
     write("order_only", steps)
 
+    # fold="day": three days over one 24-hour axis, a group per day (fold.spec.ts)
+    day = np.datetime64("2026-10-05T00:00", "s")
+    at = [
+        day + np.timedelta64(int(d * 86400 + h * 3600), "s")
+        for d in range(3)
+        for h in (9, 13.5, 17)
+    ]
+    folded = Timeline(fold="day", height=360)
+    folded.events({"time": np.array(at), "lane": ["deploy", "build", "alert"] * 3}, lane="lane")
+    write("folded", folded)
+
     if "--million" in sys.argv:
         million = Timeline(title="1,000,000 events", height=520)
         million.events(instants(1_000_000, lanes=40), lane="lane", color="kind", size=5)

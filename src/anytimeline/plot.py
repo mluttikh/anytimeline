@@ -133,7 +133,9 @@ its bins (all of them once zoomed in to its events)."""
 """How many windows' buffers a plot keeps for the browser to ask for (layers sent as levels)."""
 """The smallest and largest text size, in pixels."""
 
-_LAYOUT = ("timezone", "lane_order", "sort", "group_order", "align", "lane_names", "skip")
+_LAYOUT = (
+    "timezone", "lane_order", "sort", "group_order", "align", "lane_names", "skip", "fold"
+)  # fmt: skip
 """Settings that change how the layers are laid out: the plot is laid out again."""
 _F = TypeVar("_F", bound=Callable[..., Any])
 """A callback (on_select, on_click, on_hover, on_view return it: decorators)."""
@@ -388,6 +390,9 @@ class Timeline:
         skip: Stretches of time taken out of the axis, between the data's first and last
             time: what ``shade`` takes. A break mark shows each; marks in one are drawn at
             its break.
+        fold: ``"day"``: each day over one 24-hour axis, a group of lanes per day (the
+            day's header above its lanes), its times on the local clock: days compare
+            hour by hour. On a plot of datetimes; layers take no ``group=`` then.
         now: A red line at the current time across the lanes, moved by the reader's clock (a
             saved page shows the reader's now). On a plot of datetimes.
         follow: Keep now in sight: the whole timeline reaches now, and while now is in
@@ -484,6 +489,8 @@ class Timeline:
     """Stretches of time taken out of the axis between the data's first and last time:
     ``"weekends"``, ``"nights"``, hours of every day, ``(start, end)`` tuples, a table with
     ``start`` and ``end`` columns, or a list of them. None: none."""
+    fold: Literal["day"] | None = setting(None, one_of((None, *grouping.FOLDS)), sync=False)
+    """``"day"``: each day over one 24-hour axis, a group of lanes per day. None: none."""
     now: bool = setting(False, flag, sync=False)
     """A red line at the current time across the lanes, moved by the reader's clock."""
     follow: bool = setting(False, flag, sync=False)
@@ -641,6 +648,7 @@ class Timeline:
         ranges: Sequence[Any] | Mapping[str, Any] | None = None,
         shade: Any = None,
         skip: Any = None,
+        fold: Literal["day"] | None = None,
         now: bool = False,
         follow: bool = False,
         axis: Axis | None = None,
@@ -682,6 +690,7 @@ class Timeline:
             "ranges": ranges,
             "shade": shade,
             "skip": skip,
+            "fold": fold,
             "now": now,
             "follow": follow,
             "axis": axis,
@@ -2022,6 +2031,7 @@ class Timeline:
             windows=windows,
             lane_label=self._lane_label if self.lanes.label else None,
             skip=self.skip,
+            fold=self.fold,
         )
 
     def _lane_label(self, layer: str, row: int) -> str:
