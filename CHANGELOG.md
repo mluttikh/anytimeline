@@ -6,6 +6,15 @@ All notable changes to anytimeline. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Planned against actual**: `gantt(baseline_start=, baseline_end=)` (and `intervals()`)
+  draws each task's plan as a thin gray bar under it, and `deadline=` a tick where it must
+  end, red when the task ends after it. The tooltip says the plan, how much later the task
+  ends than planned, its deadline and how late it is. Plans and deadlines count in the
+  axis' extent, and move with `align="start"` and `fold="day"`. The plot and pictures both
+  show them.
+
 ## [0.11.0] - 2026-12-03
 
 Calendar time: weekends, nights and maintenance windows tinted behind the marks

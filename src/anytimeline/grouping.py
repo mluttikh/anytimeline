@@ -24,6 +24,8 @@ from anytimeline.lanes import LaneSort, lane_order
 from anytimeline.timebase import Times
 
 MISSING = "(missing)"
+# a record's fields of times, moved by align="start" and fold=
+TIME_FIELDS = ("times", "starts", "ends", "baseline_starts", "baseline_ends", "deadlines")
 
 
 @dataclass(frozen=True)
@@ -218,7 +220,9 @@ def shift_to_start(records: Sequence[Any]) -> list[Any]:
     def each(rec: Any) -> list[tuple[Times, np.ndarray]]:
         groups = getattr(rec, "lane_groups", None)
         keys = groups if groups is not None else np.full(len(rec.rows), None, dtype=object)
-        return [(t, keys) for t in rec.time_columns]
+        # a group starts at its first time, not at a plan (a baseline, a deadline) before it
+        own = [getattr(rec, n, None) for n in ("times", "starts", "ends")]
+        return [(t, keys) for t in own if isinstance(t, Times)]
 
     for rec in records:
         for t, keys in each(rec):
@@ -237,7 +241,7 @@ def shift_to_start(records: Sequence[Any]) -> list[Any]:
         offset = np.array([starts.get(g, 0) for g in keys.tolist()], dtype=object)
         changes = {
             name: _shift(getattr(rec, name), offset)
-            for name in ("times", "starts", "ends")
+            for name in TIME_FIELDS
             if isinstance(getattr(rec, name, None), Times)
         }
         out.append(dataclasses.replace(rec, **changes))
@@ -285,7 +289,7 @@ def fold(records: Sequence[Any], timezone: str | None, by: str = "day") -> list[
             )
         cols = {
             name: getattr(rec, name)
-            for name in ("times", "starts", "ends")
+            for name in TIME_FIELDS
             if isinstance(getattr(rec, name, None), Times)
         }
         if not cols:

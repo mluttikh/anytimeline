@@ -41,6 +41,8 @@ print(chart._embed_html())  # markdown-exec: hide
 | `depends=` | the tasks it follows: a name, a list of names, or names separated by commas | — |
 | `parent=` | the task it is part of (missing for a top task) | — |
 | `progress=` | how far it is done, 0 to 1 | — |
+| `baseline_start=`, `baseline_end=` | when it was planned to start and end | — |
+| `deadline=` | when it must end | — |
 | `color=` | a category to color it by (a phase, a team), or one color | the theme's color |
 
 `palette=` given as a dict sets the colors **and** the order of the legend. For a column of
@@ -56,6 +58,36 @@ give it `datetime.now()` for a live plan.
   task starts before this one ends, the arrow goes around.
 - Switch to **Order** in the toolbar: every start and end gets the same width, so short tasks
   and long waits take the same room and the sequence of steps stands out.
+
+## Planned against actual
+
+`baseline_start=` and `baseline_end=` name the columns of each task's plan (its baseline):
+a thin gray bar under the task. `deadline=` draws a tick where each task must end, red when
+the task ends after it.
+
+```python exec="on" source="above" session="gantt" html="true"
+day = np.timedelta64(1, "D")
+first = np.datetime64("2026-10-01")
+tracked = {
+    "task": ["Design", "Review", "Build", "Test", "Launch"],
+    "start": first + np.array([0, 5, 5, 14, 20]) * day,
+    "end": first + np.array([4, 5, 15, 19, 20]) * day,
+    "planned start": first + np.array([0, 4, 4, 11, 18]) * day,
+    "planned end": first + np.array([4, 4, 11, 15, 18]) * day,
+    "due": first + np.array([5, 6, 13, 20, 19]) * day,
+}
+chart = gantt(
+    tracked, baseline_start="planned start", baseline_end="planned end", deadline="due",
+    title="Planned against actual",
+)
+print(chart._embed_html())
+```
+
+- Hover over a task for its plan: the planned start and end, how much later (or earlier)
+  it ends than planned, its deadline, and how late it is.
+- A task without a plan or a deadline (a missing value) draws none.
+- Plans and deadlines are drawn on the Time scale; the Order scale leaves them out.
+- `intervals()` takes the same arguments, for bars that are not tasks.
 
 ## Sub-tasks
 

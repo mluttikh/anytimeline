@@ -201,6 +201,17 @@
         "alpha": {
           "$ref": "#/definitions/BufferRef"
         },
+        "baseline": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/BufferRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Each bar's planned start and end (two per bar; NaN: none): baseline_start/end."
+        },
         "bin_width": {
           "description": "Its bins' width (top / 4^k).",
           "type": "number"
@@ -307,6 +318,17 @@
             }
           ],
           "description": "The critical path (layers with a tree): rows (bar, from, to); from and to are instants, 2 × bar for a bar's start and 2 × bar + 1 for its end."
+        },
+        "deadline": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/BufferRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Each bar's deadline (NaN: none)."
         },
         "dropped": {
           "type": "number"
@@ -1180,6 +1202,17 @@
         "alpha": {
           "$ref": "#/definitions/BufferRef"
         },
+        "baseline": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/BufferRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Each bar's planned start and end (two per bar; NaN: none): baseline_start/end."
+        },
         "color": {
           "additionalProperties": false,
           "description": "`codes`: each mark's color category (its legend item; 0xFFFF: none), by which the browser hides categories (Timeline.hidden); null: not colored by categories.",
@@ -1282,6 +1315,17 @@
             }
           ],
           "description": "The critical path (layers with a tree): rows (bar, from, to); from and to are instants, 2 × bar for a bar's start and 2 × bar + 1 for its end."
+        },
+        "deadline": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/BufferRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Each bar's deadline (NaN: none)."
         },
         "dropped": {
           "type": "number"
