@@ -14,6 +14,10 @@ All notable changes to anytimeline. The format follows
   ends than planned, its deadline and how late it is. Plans and deadlines count in the
   axis' extent, and move with `align="start"` and `fold="day"`. The plot and pictures both
   show them.
+- **Status words**: `gantt(status=)` (and `intervals()`) colors tasks by a column of states
+  (done, active, late, Mermaid's `crit`, ...) in the status palette, with the late ones
+  hatched. `status="auto"` works each task's state out on `today=` (by default now) from
+  its progress, deadline and plan: done, active, at risk, late or planned.
 
 ## [0.11.0] - 2026-12-03
 

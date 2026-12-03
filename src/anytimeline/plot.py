@@ -1018,6 +1018,8 @@ class Timeline:
         baseline_start: str | None = None,
         baseline_end: str | None = None,
         deadline: str | None = None,
+        status: str | None = None,
+        as_of: Any = None,
         pattern: str | None = None,
         patterns: Mapping[Any, str] | Sequence[str] | None = None,
         overlap: BarOverlap = "pack",
@@ -1085,6 +1087,13 @@ class Timeline:
             baseline_end: The planned ends (see ``baseline_start``).
             deadline: A column of when each bar must end: a tick across its row, red when
                 the bar ends after it.
+            status: Color the bars by their state, in the status palette: a column of words
+                such as ``"done"``, ``"active"``, ``"late"`` or Mermaid's ``"crit"`` (those
+                in a bad state hatched too), or ``"auto"``: each bar's state at ``as_of``,
+                read from ``progress``, ``deadline`` and ``baseline_end`` (done, active, at
+                risk, late or planned). Instead of ``color=`` and ``palette=``.
+            as_of: For ``status="auto"``: the time the states are read at (a "status date");
+                by default now. Durations and plain numbers have no now: give one.
             pattern: Fill the bars with a pattern as well as a color, for print and for
                 readers who cannot tell the colors apart: a column (each category gets
                 ``"solid"``, ``"hatch"``, ``"dots"``, ``"crosshatch"`` in turn) or one
@@ -1123,6 +1132,7 @@ class Timeline:
     ) -> Self:
         """intervals(), and spans() with ``flame``: a lane per depth of the tree."""
         options["text_at"] = options.pop("label", "inside")  # (iv.build's label: the lanes')
+        _status(options)
         tooltip, template = tooltips.split(tooltip)
         data = tables.read_once(data, lane, parent, tooltip, group, href, *options.values())
         options["palette"] = self._palette(options.get("palette"))
@@ -3322,6 +3332,23 @@ def _columns(value: str | Sequence[str] | None, name: str) -> list[str] | None:
     if not all(isinstance(v, str) for v in value):
         raise TypeError(f"{name} takes column names, got {value!r}")
     return list(value)
+
+
+def _status(options: dict[str, Any]) -> None:
+    """intervals(status=): a column of states is ``color=`` in ``palette="status"``;
+    ``"auto"`` is left for ``iv.build`` to read the states."""
+    status = options.get("status")
+    if status is None:
+        if options.get("as_of") is not None:
+            raise ValueError("as_of= is the time status='auto' reads the bars at: add it")
+        return
+    if options.get("color") is not None or options.get("palette") is not None:
+        raise ValueError("status= colors the bars by their state: leave out color= and palette=")
+    options["palette"] = "status"
+    if status != "auto":
+        if options.get("as_of") is not None:
+            raise ValueError("as_of= is for status='auto'; a column of states needs no time")
+        options["color"], options["status"] = status, None
 
 
 def _expand(value: Any) -> Any:
