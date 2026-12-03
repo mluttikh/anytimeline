@@ -2035,6 +2035,17 @@
           "minItems": 2,
           "type": "array"
         },
+        "fold": {
+          "description": "fold=\"day\": durations since each day's midnight, a group per day.",
+          "enum": [
+            "day",
+            null
+          ],
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "kind": {
           "enum": [
             "datetime",

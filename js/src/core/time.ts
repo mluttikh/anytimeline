@@ -228,6 +228,8 @@ export class TimeAxis {
   readonly perNs: number;
   /** skip=: stretches taken out of the axis; ticks are then positions. Null: none. */
   readonly skip: Skip | null;
+  /** fold="day": durations are times of day, written as a clock writes them. */
+  readonly clock: boolean;
   /** How much more time than its span a view shows (skip=), for the ticks' loops. */
   private stretch = 1;
   private readonly originNs: bigint;
@@ -250,6 +252,7 @@ export class TimeAxis {
     this.kind = spec.kind;
     this.perNs = UNIT_NS[spec.unit] ?? 1;
     this.skip = spec.skip?.breaks?.length ? new Skip(spec.skip.breaks) : null;
+    this.clock = spec.kind === "duration" && spec.fold === "day";
     this.originNs = BigInt(spec.origin_ns || "0");
     this.origin = spec.origin || 0;
     this.tz = spec.timezone || "UTC";
@@ -396,7 +399,7 @@ export class TimeAxis {
     let t = floorDiv(lo, stepB) * stepB;
     if (t < lo) t += stepB;
     const minor: Tick[] = [];
-    for (; t <= hi && minor.length < 500 * this.stretch; t += stepB) minor.push({ x: this.axisTick(t), label: formatDuration(Number(t), step) });
+    for (; t <= hi && minor.length < 500 * this.stretch; t += stepB) minor.push({ x: this.axisTick(t), label: this.clock ? clockLabel(Number(t), step) : formatDuration(Number(t), step) });
     return { minor, context: [], pinned: "" };
   }
 
@@ -569,7 +572,7 @@ export class TimeAxis {
     if (this.kind === "number") return fmtNumber(this.origin + this.plain(x), 10);
     const ns = this.nsOf(x);
     const all = { s: 0, ms: 3, us: 6, ns: 9, "": 9 }[unitOf(this.perNs)] ?? 9;
-    if (this.kind === "duration") return formatDuration(Number(ns), Math.max(1, 10 ** (9 - all)), true);
+    if (this.kind === "duration") return this.clock ? clockLabel(Number(ns), Math.max(1, 10 ** (9 - all))) : formatDuration(Number(ns), Math.max(1, 10 ** (9 - all)), true);
     const needed = px > 0 ? Math.max(0, Math.ceil(-Math.log10((px * this.perNs) / 1e9) / 3 - 1e-9) * 3) : all;
     const digits = Math.min(all, needed);
     const p = this.parts(ns);
@@ -588,6 +591,7 @@ export class TimeAxis {
   formatCursor(x: number, left: number, right: number, widthPx: number): string {
     const px = (right - left) / Math.max(1, widthPx);
     if (this.anchor !== null) return relativeLabel(Number(this.nsOf(x) - this.anchor), px * this.perNs);
+    if (this.clock) return clockLabel(Number(this.nsOf(x)), px * this.perNs);
     if (this.kind !== "datetime") return this.formatNear(x, px);
     const pxNs = px * this.perNs;
     const all = { s: 0, ms: 3, us: 6, ns: 9, "": 9 }[unitOf(this.perNs)] ?? 9;
@@ -616,6 +620,12 @@ export class TimeAxis {
     if (this.kind === "order") return `#${fmtNumber(Math.max(0, Math.ceil(a)) + 1)} and #${fmtNumber(Math.max(0, Math.floor(b)) + 1)}`;
     if (this.kind === "number") return `${fmtNumber(this.origin + this.plain(a), 4)} and ${fmtNumber(this.origin + this.plain(b), 4)}`;
     const span = (b - a) * this.perNs;
+    if (this.clock) {
+      // as precise as a datetime range's clock: seconds under 10 min, decimals under 10 s
+      const span = (b - a) * this.perNs;
+      const step = span < 10e6 ? 1e3 : span < 10e9 ? 1e6 : span < 600e9 ? 1e9 : 60e9;
+      return `${clockLabel(Number(this.nsOf(a)), step)} and ${clockLabel(Number(this.nsOf(b)), step)}`;
+    }
     if (this.kind === "duration") return `${formatDuration(Number(this.nsOf(a)), 0, false, 4)} and ${formatDuration(Number(this.nsOf(b)), 0, false, 4)}`;
     const na = this.nsOf(a);
     const nb = this.nsOf(b);
@@ -695,6 +705,28 @@ function fractionLabel(t: bigint, step: number): string {
 
 /** A duration from the anchor (Axis.relative_to), as precise as `stepNs`: "T0", "T+5 min",
  * "T−1.5 h". */
+/** A time of day (fold="day") as a clock writes it (axis.py's clock_label): "06:00",
+ * "06:30:15", "06:30:15.250"; past midnight (a bar into the next day) "25:30". As precise as
+ * `stepNs` tells apart. */
+export function clockLabel(ns: number, stepNs: number): string {
+  const n = Math.round(ns);
+  const sign = n < 0 ? "−" : "";
+  let rest = Math.abs(n);
+  const h = Math.floor(rest / 3_600e9);
+  rest -= h * 3_600e9;
+  const mi = Math.floor(rest / 60e9);
+  rest -= mi * 60e9;
+  const s = Math.floor(rest / 1e9);
+  const sub = rest - s * 1e9;
+  let text = `${sign}${pad(h)}:${pad(mi)}`;
+  if (stepNs < 60e9) text += `:${pad(s)}`;
+  if (stepNs < 1e9) {
+    const digits = Math.min(9, Math.max(3, Math.ceil(-Math.log10(Math.max(stepNs, 1) / 1e9) / 3 - 1e-9) * 3));
+    text += "." + String(Math.round(sub)).padStart(9, "0").slice(0, digits);
+  }
+  return text;
+}
+
 export function relativeLabel(ns: number, stepNs: number): string {
   if (ns === 0) return "T0";
   return `T${ns < 0 ? "−" : "+"}${formatDuration(Math.abs(ns), stepNs)}`;

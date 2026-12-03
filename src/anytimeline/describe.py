@@ -59,7 +59,11 @@ def describe(plot: Timeline) -> str:
     for name, rec in layers.items():
         per[_noun(rec, 2)] = per.get(_noun(rec, 2), 0) + len(_positions(plot, name))
     counts = _join([f"{_n(n)} {_noun_of(noun, n)}" for noun, n in per.items()])
-    sentences = [f"{chart}. {counts}{_lanes(names, spec['lanes'])}{_time(plot._base, spec)}."]
+    if spec["time"].get("fold"):
+        where = _folded(names, spec["lanes"])
+    else:
+        where = f"{_lanes(names, spec['lanes'])}{_time(plot._base, spec)}"
+    sentences = [f"{chart}. {counts}{where}."]
     per_layer: dict[str, int] = {}
     for rec in layers.values():
         per_layer[_noun(rec, 2)] = per_layer.get(_noun(rec, 2), 0) + 1
@@ -190,6 +194,21 @@ def _lanes(names: Sequence[str], lanes: dict[str, Any]) -> str:
     if n > LANES_NAMED:
         shown = [*shown[: LANES_NAMED - 1], f"and {n - LANES_NAMED + 1:,} more"]
     return f" on {n:,} lanes{tree} ({', '.join(shown)})"
+
+
+def _folded(names: Sequence[str], lanes: dict[str, Any]) -> str:
+    """A plot folded by day (``fold="day"``), as a phrase: " on 2 lanes (a, b), each of 5
+    days (Mon Oct 5 to Fri Oct 9, 2026) over one 24-hour axis"."""
+    headers = set((lanes.get("tree") or {}).get("header") or [])
+    days = [names[h] for h in sorted(headers)]
+    own = list(dict.fromkeys(n for i, n in enumerate(names) if i not in headers))
+    if not days:
+        return ""
+    if len(days) == 1:
+        return f"{_lanes(own, {})} on {days[0]}, over a 24-hour axis"
+    first = days[0].rsplit(",", 1)[0]  # (the year once, at the end)
+    days_ = f"{len(days):,} days ({first} to {days[-1]})"
+    return f"{_lanes(own, {})}, each of {days_} over one 24-hour axis"
 
 
 # ---------------------------------------------------------------------- time

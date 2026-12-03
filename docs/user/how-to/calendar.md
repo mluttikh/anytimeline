@@ -1,4 +1,4 @@
-# Weekends, nights and now
+# Weekends, nights, days and now
 
 `shade=` tints stretches of time behind the marks: weekends, hours of every day, or ranges
 such as maintenance windows. The tint is light, so the marks over it read as before.
@@ -88,6 +88,24 @@ atl.Timeline(skip=maintenance)                                  # a table of ran
 
 Weekends and hours need a plot of datetimes. Ranges also work on durations and numbers.
 
+## Fold by day
+
+`fold="day"` lays each day over one 24-hour axis: a group of lanes per day, with the day's
+header above them. Days compare hour by hour, so a job that runs late on Thursdays shows.
+
+```python
+atl.Timeline(fold="day", timezone="Europe/Amsterdam").events(log, lane="service")
+```
+
+- Days and hours are in the plot's time zone. On a day when daylight saving time changes,
+  the times keep the local clock.
+- The axis reads 00:00 to 24:00, and a tooltip says the time of day and the mark's day.
+- A bar runs from its start's day: a backup from 22:00 to 02:00 ends at 26:00, past the
+  day's end.
+- Days fold, like other groups: click a day's header.
+- `fold=` groups the rows by day, so layers take no `group=` with it, and it does not go
+  with `align="start"` or `skip=`. It needs a plot of datetimes.
+
 ## A line at now
 
 `now=True` draws a red line at the current time across the lanes, labeled "now". The
@@ -122,12 +140,13 @@ plot = atl.Timeline(follow=True, ranges=["15min", "1 h", "all"]).events(log)
 
 ## Change it
 
-`plot.shade`, `plot.now` and `plot.follow` read and set them, and `None` takes the tint
-away:
+`plot.shade`, `plot.skip`, `plot.fold`, `plot.now` and `plot.follow` read and set them,
+and `None` takes the tint away:
 
 ```python
 plot.shade = "nights"
 plot.shade = None
+plot.fold = "day"
 plot.follow = True
 ```
 

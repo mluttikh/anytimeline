@@ -18,6 +18,7 @@ from typing import Any
 
 import numpy as np
 
+from anytimeline import axis as ax
 from anytimeline import styling
 from anytimeline.lanes import LaneSort, lane_order
 from anytimeline.timebase import Times
@@ -259,3 +260,80 @@ def _shift(t: Times, offset: np.ndarray) -> Times:
     shift = np.array([int(o) // t.per for o in offset.tolist()], dtype=np.int64)
     raw = np.where(t.valid, t.raw - shift, 0)
     return Times("duration", raw, None, t.valid, None, t.per)
+
+
+# -- fold="day"
+
+DAY_NS = 86_400 * 1_000_000_000
+FOLDS = ("day",)
+_QUARTER_NS = 15 * 60 * 1_000_000_000  # zones change their offset on a quarter hour
+
+
+def fold(records: Sequence[Any], timezone: str | None, by: str = "day") -> list[Any]:
+    """Copies of the records folded by day (``fold="day"``): each row grouped by its local
+    day ("Mon Oct 5, 2026", in date order) and its times made durations since that day's
+    midnight, on the local clock. A bar's end is from its start's day, so a bar past
+    midnight ends after 24:00."""
+    tz = timezone or "UTC"
+    days: set[int] = set()
+    parts: list[tuple[Any, dict[str, Times], np.ndarray, np.ndarray]] = []
+    for rec in records:
+        if getattr(rec, "lane_groups", None) is not None:
+            raise ValueError(
+                f"fold={by!r} groups the rows by day, and layer {rec.name!r} has its own "
+                "group=: leave one out"
+            )
+        cols = {
+            name: getattr(rec, name)
+            for name in ("times", "starts", "ends")
+            if isinstance(getattr(rec, name, None), Times)
+        }
+        if not cols:
+            raise ValueError(f"fold={by!r} needs layers with times")
+        for t in cols.values():
+            if t.kind != "datetime" or t.raw is None:
+                raise TypeError(f"fold={by!r} needs a plot of datetimes, not {t.kind}s")
+        first = cols.get("times", cols.get("starts"))
+        assert first is not None
+        day = np.floor_divide(_wall_ns(first, tz), DAY_NS)
+        days.update(np.unique(day[first.valid]).tolist())
+        parts.append((rec, cols, first.valid, day))
+    order = sorted(days)
+    labels = {d: _day_label(d) for d in order}
+    declared = [labels[d] for d in order]
+    out = []
+    for rec, cols, has_day, day in parts:
+        midnight = day * DAY_NS
+        changes: dict[str, Any] = {}
+        for name, t in cols.items():
+            valid = t.valid & has_day
+            since = (_wall_ns(t, tz) - midnight) // t.per
+            changes[name] = Times("duration", np.where(valid, since, 0), None, valid, None, t.per)
+        groups = np.array([labels.get(d, MISSING) for d in day.tolist()], dtype=object)
+        groups[~has_day] = MISSING
+        out.append(
+            dataclasses.replace(rec, lane_groups=groups, lane_group_declared=declared, **changes)
+        )
+    return out
+
+
+def _wall_ns(t: Times, tz: str) -> np.ndarray:
+    """Each time on the local clock, as ns since 1970-01-01 00:00 local (0 where missing)."""
+    assert t.raw is not None
+    ns = np.where(t.valid, t.raw, 0).astype(np.int64) * t.per
+    if tz == "UTC":
+        return ns
+    quarter = np.floor_divide(ns, _QUARTER_NS)
+    distinct, inverse = np.unique(quarter, return_inverse=True)
+    offsets = np.array(
+        [ax.offset_ms(int(q) * _QUARTER_NS // 1_000_000, tz) for q in distinct.tolist()],
+        dtype=np.int64,
+    )
+    return ns + offsets[inverse] * 1_000_000
+
+
+def _day_label(day: int) -> str:
+    """A day since 1970-01-01 as the axis writes it: "Mon Oct 5, 2026"."""
+    y, mo, d, *_ = ax.parts_at(day * 86_400_000, "UTC")
+    weekday = ax.WEEKDAYS[(day + 4) % 7]  # 1970-01-01 was a Thursday
+    return f"{weekday} {ax.MONTHS[mo - 1]} {d}, {ax.year_label(y)}"
