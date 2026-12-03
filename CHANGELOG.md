@@ -15,6 +15,9 @@ All notable changes to anytimeline. The format follows
   included. The plot, saved pages and pictures all show it, but not on the Order scale.
   Weekends and hours are left out when zoomed so far out that their stripes would be
   narrower than 4 px. See "Weekends, nights and now" in the how-to guides.
+- **Days folded over one axis**: `Timeline(fold="day")` lays each day over one 24-hour
+  axis, a group of lanes per day, on the local clock. The axis reads 00:00 to 24:00, a
+  tooltip says the day and the time of day, and a bar past midnight ends after 24:00.
 - **Skipped stretches of time**: `Timeline(skip=["weekends", "18:00-08:00"])` takes those
   stretches out of the axis between the data's first and last time, with a break mark at
   each. It takes what `shade=` takes. Marks in a skipped stretch are drawn at its break,
