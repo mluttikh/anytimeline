@@ -2,7 +2,7 @@
 // dependencies and the critical path. The view owns the camera and the lanes (which row of the
 // plot shows which lane, with folded lanes hidden); it passes them in a BarView.
 
-import { BAR_MILESTONE, BAR_OPEN, barBox, type BarLayerDraw, FLAG_SELECTED, freshVersion } from "./renderers/renderer";
+import { BAR_MILESTONE, BAR_OPEN, BAR_SUMMARY, barBox, type BarLayerDraw, FLAG_SELECTED, freshVersion } from "./renderers/renderer";
 import { type Pattern, PATTERNS } from "./renderers/patterns";
 import { decodeStrings, fillSolid, lowerBound, parseHex, type Tint, toStep, upperBound, view } from "./scene";
 import { dimmedAt, flagMarks, type Hide, hiddenAt, SHOWN } from "./hiding";
@@ -54,10 +54,12 @@ export interface BarsData {
   alpha: Uint8Array | null;
 }
 
-/** Bar kinds (Python's): a milestone, open (no end), short bars merged (a level's). */
+/** Bar kinds (Python's): a milestone, open (no end), short bars merged (a level's), a
+ * summary of the bars under it (summary=: drawn as a bracket). */
 export const KIND_MILESTONE = 1;
 export const KIND_OPEN = 2;
 export const KIND_MERGED = 3;
+export const KIND_SUMMARY = 4;
 /** The index of short bars merged. */
 export const MERGED = 0xffffffff;
 
@@ -176,7 +178,7 @@ export class BarLayer {
       geom[4 * i + 2] = data.rows[i];
       geom[4 * i + 3] = data.progress ? data.progress[i] : -1;
       const fades = data.kind[i] === 2 && data.spec.fade_open !== false;
-      flags[4 * i] = (data.kind[i] === KIND_MILESTONE ? BAR_MILESTONE : 0) | (fades ? BAR_OPEN : 0);
+      flags[4 * i] = (data.kind[i] === KIND_MILESTONE ? BAR_MILESTONE : data.kind[i] === KIND_SUMMARY ? BAR_SUMMARY : 0) | (fades ? BAR_OPEN : 0);
     }
     this.draw = {
       key: data.spec.start.id + data.spec.name,
@@ -395,7 +397,9 @@ export class BarLayer {
           got = beside && { ...beside, y: b.cy, inside: false };
         } else {
           const tb = around?.get(i) ?? { ...b, above: 0, prev: -Infinity, next: Infinity };
-          got = placeBarText(label, at, tb, plot.x, plot.x + plot.w, size, width, cut);
+          // a summary's bracket is too thin for text: beside it
+          const where = this.data.kind[i] === KIND_SUMMARY && (at === "inside" || at === "auto") ? "right" : at;
+          got = placeBarText(label, where, tb, plot.x, plot.x + plot.w, size, width, cut);
         }
         if (got) placed.set(i, got);
       }
@@ -425,7 +429,7 @@ export class BarLayer {
         if (x < plot.x || x + w > plot.x + plot.w) {
           // no room beside it: inside its right end, when the bar is long and has no text
           const right = Math.min(b.x1, plot.x + plot.w) - 5;
-          if (b.milestone || text?.[i] || b.h < 9 || right - w < Math.max(b.x0, plot.x) + 5) continue;
+          if (b.milestone || kind[i] === KIND_SUMMARY || text?.[i] || b.h < 9 || right - w < Math.max(b.x0, plot.x) + 5) continue;
           ctx.fillStyle = this.inkOn(i, ink, bgRgb, b, right - w, right);
           ctx.fillText(label, right - w, b.cy);
           ctx.fillStyle = muted;

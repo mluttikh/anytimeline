@@ -57,6 +57,7 @@ MIN_STEP = 0.6
 LEGEND_ITEMS = 16
 
 KIND_MILESTONE = 1
+KIND_SUMMARY = 4
 KIND_OPEN = 2
 KIND_MERGED = 3
 MERGED = 0xFFFFFFFF
@@ -528,6 +529,39 @@ class _Svg:
             f'x2="{_f(x1)}" y2="0">{body}</linearGradient>'
         )
         return f"url(#{gid})"
+
+
+def summary_points(x0: float, x1: float, cy: float, h: float) -> list[tuple[float, float]]:
+    """A summary bar's outline (``summaryOutline``): a strip along the top of its box, 0.4 of
+    its height, with a point down at each end (as wide as 0.6 of the height, at most half the
+    bar)."""
+    top, bottom, strip = cy - h / 2, cy + h / 2, cy - h / 2 + 0.4 * h
+    w = min(0.6 * h, (x1 - x0) / 2)
+    return [
+        (x0, top),
+        (x1, top),
+        (x1, bottom),
+        (x1 - 0.6 * w, strip),
+        (x0 + 0.6 * w, strip),
+        (x0, bottom),
+    ]
+
+
+def clip_points(
+    points: Sequence[tuple[float, float]], axis: int, at: float, keep_less: bool
+) -> list[tuple[float, float]]:
+    """A polygon cut by a line (x = ``at`` for ``axis`` 0, y for 1), keeping the side less
+    than it (``keep_less``) or the other (Sutherland and Hodgman)."""
+    inside = (lambda q: q[axis] <= at) if keep_less else (lambda q: q[axis] >= at)
+    out: list[tuple[float, float]] = []
+    for k, cur in enumerate(points):
+        prev = points[k - 1]
+        if inside(cur) != inside(prev):
+            f = (at - prev[axis]) / (cur[axis] - prev[axis])
+            out.append((prev[0] + f * (cur[0] - prev[0]), prev[1] + f * (cur[1] - prev[1])))
+        if inside(cur):
+            out.append(cur)
+    return out
 
 
 def _path(points: Sequence[tuple[float, float]], *, close: bool = False) -> str:
@@ -2397,6 +2431,54 @@ class _Picture:
         )
         return x0, max(x1, x0 + 1), cy, h, bool(b["kind"][i] == KIND_MILESTONE)
 
+    def _summary(
+        self,
+        b: dict[str, Any],
+        i: int,
+        ends: tuple[float, float, float, float],
+        rgb: str,
+        a: float,
+        pattern: Any,
+        outlines: list[str],
+    ) -> None:
+        """A summary bar (``summary=``): a bracket over the bars under it, the part past its
+        progress lighter, cut to the plot."""
+        f, px, py, pw, ph = self.f, *self.f.plot
+        a0, a1, cy, h = ends
+        shape = summary_points(a0, a1, cy, h)
+        for axis, at, less in (
+            (0, px, False),
+            (0, px + pw, True),
+            (1, py, False),
+            (1, py + ph, True),
+        ):
+            shape = clip_points(shape, axis, at, less)
+        if len(shape) < 3:
+            return
+        opacity = a if a < 1 else None
+        self.svg.path(_path(shape, close=True), fill=rgb, fill_opacity=opacity)
+        p = b["progress"][i] if b["progress"] is not None else -1
+        if p >= 0:
+            x0, x1 = f.px(b["lo"][i]), f.px(b["hi"][i])
+            rest = clip_points(shape, 0, x0 + p * (x1 - x0), False)
+            if len(rest) >= 3:
+                c = b["color"][i]
+                bg = _rgb(self.theme.bg)
+                light = tuple(
+                    ax.js_round(v * 0.45 + bg[k] * 0.55) for k, v in enumerate(c[:3].tolist())
+                )
+                self.svg.path(_path(rest, close=True), fill=_hex(*light), fill_opacity=opacity)
+        top = cy - h / 2
+        pattern(i, (max(a0, px), max(top, py), min(a1, px + pw), top + 0.4 * h), a)
+        if b["selected"][i]:
+            ring = summary_points(a0 - 1.5, a1 + 1.5, cy, h + 3)
+            outlines.append(
+                _path(
+                    clip_points(clip_points(ring, 0, px - 2, False), 0, px + pw + 2, True),
+                    close=True,
+                )
+            )
+
     def _draw_bars(self, b: dict[str, Any], l0: int, l1: int) -> None:
         """Bars in view (``drawBars``): rectangles, milestones as diamonds, the part past the
         progress lighter, open bars fading out, selected ones outlined."""
@@ -2439,6 +2521,9 @@ class _Picture:
             # the browser's ends (a little past the plot), then cut to it
             a0 = max(x0, px - 8)
             w = max(1, min(max(x1 - (1 if x1 - x0 > 3 else 0), x0 + 1), px + pw + 8) - a0)
+            if b["kind"][i] == KIND_SUMMARY:
+                self._summary(b, i, (a0, a0 + w, cy, h), rgb, a, pattern, outlines)
+                continue
             c0, c1 = max(a0, px), min(a0 + w, px + pw)
             y0, y1 = max(cy - h / 2, py), min(cy + h / 2, py + ph)
             if c1 <= c0 or y1 <= y0:
@@ -2650,7 +2735,11 @@ class _Picture:
                         placed[i] = PlacedText(beside[0], beside[1], cy, False)
                     continue
                 tb = around[i] if around is not None else TextBar(x0, x1, cy, h)
-                got = place_bar_text(label, at, tb, px, px + pw, size, width, cut)
+                # a summary's bracket is too thin for text: beside it
+                summary = b["kind"][i] == KIND_SUMMARY and at in ("inside", "auto")
+                got = place_bar_text(
+                    label, "right" if summary else at, tb, px, px + pw, size, width, cut
+                )
                 if got:
                     placed[i] = got
         if b["spec"].get("durations"):
@@ -2677,7 +2766,13 @@ class _Picture:
                     x = x0 - reach - 5 - w
                 if x < px or x + w > px + pw:
                     right = min(x1, px + pw) - 5
-                    if milestone or (text and text[i]) or h < 9 or right - w < max(x0, px) + 5:
+                    if (
+                        milestone
+                        or b["kind"][i] == KIND_SUMMARY
+                        or (text and text[i])
+                        or h < 9
+                        or right - w < max(x0, px) + 5
+                    ):
                         continue
                     ink = self._ink_on(b, i, x0, x1, right - w, right)
                     self.svg.text(label, right - w, cy, size, ink, middle=True)
