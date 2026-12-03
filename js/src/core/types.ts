@@ -42,6 +42,8 @@ export interface TimeSpec {
   /** skip=: stretches taken out of the axis; ticks are positions. Each break: its position
    * and the ticks it takes out. Absent: none. */
   skip?: { breaks: [number, number][] } | null;
+  /** fold="day": durations since each day's midnight, a group per day. */
+  fold?: "day" | null;
 }
 
 /** shade=: what is tinted behind the marks, in the plot's time zone. */

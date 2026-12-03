@@ -221,6 +221,8 @@ class TimeAxis:
         self.tz: str = spec.get("timezone") or "UTC"
         breaks = (spec.get("skip") or {}).get("breaks") or []
         self.skip: Breaks | None = Breaks(breaks) if breaks else None
+        # fold="day": durations are times of day, written as a clock writes them
+        self.clock = self.kind == "duration" and spec.get("fold") == "day"
         # how much more time than its span a view shows (skip=), for the ticks' loops
         self._stretch = 1.0
         a = spec.get("axis") or {}
@@ -386,7 +388,8 @@ class TimeAxis:
             t += step_b
         minor: list[Tick] = []
         while t <= hi and len(minor) < 500 * self._stretch:
-            minor.append(Tick(self._axis_tick(t), format_duration(float(t), step)))
+            label = clock_label(t, step) if self.clock else format_duration(float(t), step)
+            minor.append(Tick(self._axis_tick(t), label))
             t += step_b
         return AxisTicks(minor)
 
@@ -575,6 +578,8 @@ class TimeAxis:
             return fmt_number(self.origin + self._plain(x), 10)
         ns = self.ns_of(x)
         digits = {"s": 0, "ms": 3, "us": 6, "ns": 9}.get(_unit_of(self.per_ns), 9)
+        if self.kind == "duration" and self.clock:
+            return clock_label(ns, max(1, 10 ** (9 - digits)))
         if self.kind == "duration":
             return format_duration(float(ns), max(1, 10 ** (9 - digits)), exact=True)
         y, mo, d, h, mi, s = self._parts(ns)
@@ -688,6 +693,24 @@ DURATION_UNITS = [
 
 
 _DIRECTIVE = re.compile(r"%(O[bB]|-?[A-Za-z%])")
+
+
+def clock_label(ns: float, step_ns: float) -> str:
+    """A time of day (``fold="day"``) as a clock writes it (``clockLabel``): "06:00",
+    "06:30:15", "06:30:15.250"; past midnight (a bar into the next day) "25:30". As precise
+    as ``step_ns`` tells apart."""
+    n = js_round(ns)
+    sign = "−" if n < 0 else ""
+    h, rest = divmod(abs(n), 3_600_000_000_000)
+    mi, rest = divmod(rest, 60_000_000_000)
+    s, sub = divmod(rest, 1_000_000_000)
+    text = f"{sign}{h:02d}:{mi:02d}"
+    if step_ns < 60e9:
+        text += f":{s:02d}"
+    if step_ns < 1e9:
+        digits = min(9, max(3, math.ceil(-math.log10(max(step_ns, 1) / 1e9) / 3 - 1e-9) * 3))
+        text += "." + f"{sub:09d}"[:digits]
+    return text
 
 
 def relative_label(ns: float, step_ns: float) -> str:

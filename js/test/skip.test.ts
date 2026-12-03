@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { KEEP, Skip, TimeAxis } from "../src/core/time";
+import { KEEP, Skip, TimeAxis, clockLabel } from "../src/core/time";
 
 const H = 3600; // seconds: the axis below is in seconds
 const D = 24 * H;
@@ -69,5 +69,28 @@ describe("skip=", () => {
     expect(values).toContain(100);
     expect(values.some((v) => v > 10 && v < 90)).toBe(false);
     expect(a.formatNear(15 + 80 * KEEP, 0)).toBe("95");
+  });
+});
+
+describe('fold="day"', () => {
+  it("writes times of day as a clock does, as axis.py's clock_label", () => {
+    const hour = 3_600e9;
+    const minute = 60e9;
+    expect(clockLabel(6 * hour, hour)).toBe("06:00");
+    expect(clockLabel(6 * hour + 30 * minute + 15e9, 1e9)).toBe("06:30:15");
+    expect(clockLabel(6 * hour + 15e9 + 250e6, 1e6)).toBe("06:00:15.250");
+    expect(clockLabel(25 * hour + 30 * minute, hour)).toBe("25:30");
+    expect(clockLabel(-12 * minute, minute)).toBe("−00:12");
+  });
+
+  it("labels a folded axis's ticks and times as clock times", () => {
+    const a = new TimeAxis({ kind: "duration", unit: "s", origin_ns: "0", origin: 0, timezone: "UTC", extent: [0, 86400], fold: "day" });
+    const labels = a.ticks(0, 86400, 800).minor.map((t) => t.label);
+    expect(labels).toContain("00:00");
+    expect(labels).toContain("12:00");
+    expect(labels).toContain("24:00");
+    expect(a.formatNear(8 * 3600 + 15, 1)).toBe("08:00:15");
+    expect(a.formatCursor(8 * 3600, 0, 86400, 800)).toBe("08:00");
+    expect(a.formatRange(8 * 3600, 9 * 3600)).toBe("08:00 and 09:00");
   });
 });

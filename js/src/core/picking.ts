@@ -218,6 +218,8 @@ export function markRows(view: TimelineView, h: Hit, exact: boolean): TipRow[] |
     } else if (names) title = laneName(lane);
   };
   const rows: TipRow[] = [];
+  /** The mark's lane, for its day (fold="day"). */
+  let markLane = -1;
   if (view.layers.length + view.bars.length + view.values.length > 1) rows.push(["layer", spec.name]);
   if (h.bar && view.bars[h.layer].data.states && !exact) rows.push(...statesAt(view, h));
   if (bins) {
@@ -225,6 +227,7 @@ export function markRows(view: TimelineView, h: Hit, exact: boolean): TipRow[] |
     const i = h.index;
     const order = d.scale === "order";
     const time = (x: number) => (order ? (view.seq?.count ? view.seq.time(Math.round(x)) : NaN) : x);
+    markLane = d.lane[i];
     if (names) rows.push([laneKey, laneName(d.lane[i])]);
     if (d.n[i] === 1) {
       if ((spec as EventsLayerSpec).has_time && !Number.isNaN(time(d.lo[i]))) rows.push(["time", near(time(d.lo[i]))]);
@@ -240,7 +243,8 @@ export function markRows(view: TimelineView, h: Hit, exact: boolean): TipRow[] |
   } else if (h.val) {
     const v = view.values[h.layer];
     const d = v.data;
-    titled(undefined, v.laneOf(h.index));
+    markLane = v.laneOf(h.index);
+    titled(undefined, markLane);
     if (!names) rows.push([laneKey, laneName(v.laneOf(h.index))]);
     const series = v.seriesOf(h.index);
     if (series) rows.push([d.spec.series_title || "series", series]);
@@ -250,6 +254,7 @@ export function markRows(view: TimelineView, h: Hit, exact: boolean): TipRow[] |
     // short bars merged (a layer sent as levels)
     const d = view.bars[h.layer].data;
     const i = h.index;
+    markLane = d.lane[i];
     if (!d.states) rows.push([laneKey, laneName(d.lane[i])]);
     rows.push(["bars", fmtNumber(d.n ? d.n[i] : 1), "atl-tip-num"]);
     rows.push(["from", near(d.start[i])], ["to", near(d.end[i])]);
@@ -257,6 +262,7 @@ export function markRows(view: TimelineView, h: Hit, exact: boolean): TipRow[] |
   } else if (h.bar) {
     const d = view.bars[h.layer].data;
     const i = h.index;
+    markLane = d.lane[i];
     // (a states layer's rows above name the lanes; on the card, its state is on top)
     if (!d.states) titled(d.text?.[i], d.lane[i]);
     else if (exact) titled(d.states[i], d.lane[i]);
@@ -272,13 +278,29 @@ export function markRows(view: TimelineView, h: Hit, exact: boolean): TipRow[] |
   } else {
     const d = view.layers[h.layer].data;
     const i = h.index;
+    markLane = d.lane[i];
     titled(d.text?.[i], d.lane[i]);
     if (d.spec.has_time) rows.push(["time", near(d.time[i])]);
     if (view.xscale === "order" || !d.spec.has_time) rows.push(["order", `#${fmtNumber(d.rank[i] + 1)}`]);
     rows.push(...encoded(d.spec, d, i));
   }
+  // fold="day": the times are of day; the day is the group the mark is in
+  const day = view.axis.clock ? groupOf(view, markLane) : "";
+  if (day) rows.unshift(["day", day]);
   if (title) rows.unshift(["", title, "atl-tip-title"]);
   return rows;
+}
+
+/** The name of the group a lane is in (its header's), or "". */
+export function groupOf(view: TimelineView, lane: number): string {
+  const headers = view.spec?.lanes.tree?.header;
+  if (!headers || lane < 0) return "";
+  let at = -1;
+  for (const h of headers) {
+    if (h > lane) break;
+    at = h;
+  }
+  return at >= 0 ? (view.spec!.lanes.names[at] ?? "") : "";
 }
 
 /** The rows with what Python sent (`extra`) added: a row Python sends that the rows have
