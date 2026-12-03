@@ -234,6 +234,10 @@ export interface IntervalsLayerSpec {
    * browser hides categories (Timeline.hidden); null: not colored by categories. */
   color: { rgba: BufferRef | null; solid: string | null; alpha: number; legend: CategoryLegend | ContinuousLegend | null; steps: ColorSteps | null; codes?: BufferRef | null; numbers?: BufferRef | null };
   progress: BufferRef | null;
+  /** Each bar's planned start and end (two per bar; NaN: none): baseline_start/end. */
+  baseline?: BufferRef | null;
+  /** Each bar's deadline (NaN: none). */
+  deadline?: BufferRef | null;
   text: BufferRef | null;
   tooltip: string[];
   /** A page's bars: the table row of each (to copy a measure as Python). */

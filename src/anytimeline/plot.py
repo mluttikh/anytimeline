@@ -1015,6 +1015,9 @@ class Timeline:
         tooltip: str | Sequence[str] | None = None,
         href: str | None = None,
         progress: str | None = None,
+        baseline_start: str | None = None,
+        baseline_end: str | None = None,
+        deadline: str | None = None,
         pattern: str | None = None,
         patterns: Mapping[Any, str] | Sequence[str] | None = None,
         overlap: BarOverlap = "pack",
@@ -1076,6 +1079,12 @@ class Timeline:
                 bar links to it (http, https and mailto links; others are not shown).
             progress: A column of how far each bar is done, 0 to 1: that part of the bar is
                 filled, the rest drawn lighter.
+            baseline_start: With ``baseline_end``: columns of when each bar was planned to
+                start and end (its baseline), drawn as a thin bar under it, so planned and
+                actual compare at a glance. A missing plan draws none.
+            baseline_end: The planned ends (see ``baseline_start``).
+            deadline: A column of when each bar must end: a tick across its row, red when
+                the bar ends after it.
             pattern: Fill the bars with a pattern as well as a color, for print and for
                 readers who cannot tell the colors apart: a column (each category gets
                 ``"solid"``, ``"hatch"``, ``"dots"``, ``"crosshatch"`` in turn) or one

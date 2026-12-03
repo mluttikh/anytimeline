@@ -471,6 +471,20 @@ def make(
     ]
     if ends and base is not None:
         extent = (extent[0], max(extent[1], *ends))
+    # bars' plans (baseline_start=, baseline_end=, deadline=): the axis runs to them too
+    planned = [
+        t[np.isfinite(t)]
+        for lay in laid.values()
+        if (bars := getattr(lay, "bars", None)) is not None
+        for t in (bars.baseline, bars.deadline)
+        if t is not None
+    ]
+    planned = [t for t in planned if len(t)]
+    if planned:
+        extent = (
+            min(extent[0], *(float(t.min()) for t in planned)),
+            max(extent[1], *(float(t.max()) for t in planned)),
+        )
 
     if base is not None:
         if any(k is not None for k in kept):  # the axis of all the rows, hidden or not

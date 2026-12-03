@@ -70,10 +70,15 @@ class IntervalsRecord:
     lane_group_declared: list[Any] | None = None
     tooltip_template: str | None = None  # tooltip= a template of the columns
     href: str | None = None  # href= a column or template: the card's link
+    # the plan (baseline_start=, baseline_end=) and deadline= of each bar, or None
+    baseline_starts: Times | None = None
+    baseline_ends: Times | None = None
+    deadlines: Times | None = None
 
     @property
     def time_columns(self) -> list[Times]:
-        return [self.starts, self.ends]
+        extra = [self.baseline_starts, self.baseline_ends, self.deadlines]
+        return [self.starts, self.ends, *(t for t in extra if t is not None)]
 
 
 def build(
@@ -109,6 +114,9 @@ def build(
     text_at: BarLabel = "inside",
     pattern: str | None = None,
     patterns: Mapping[Any, str] | Sequence[str] | None = None,
+    baseline_start: str | None = None,
+    baseline_end: str | None = None,
+    deadline: str | None = None,
 ) -> IntervalsRecord:
     """Read an intervals layer from a table (``flame``: with ``parent``, a lane per depth of
     the tree, not per bar)."""
@@ -128,6 +136,8 @@ def build(
         raise ValueError(f"label must be one of {TEXT_PLACES}, got {text_at!r}")
     if not 0 < height <= 1:
         raise ValueError(f"height is a fraction of the lane, above 0 and at most 1; got {height}")
+    if (baseline_start is None) != (baseline_end is None):
+        raise ValueError("a baseline needs both baseline_start= and baseline_end=")
     table = tables.frame(data)
     names = tables.column_names(table)
     n = len(tables.column(table, names[0])) if names else 0
@@ -158,6 +168,30 @@ def build(
     keep = s.valid.copy()
     rows = np.flatnonzero(keep)
     s, e = s.take(rows), e.take(rows)
+
+    def planned(column: str | None) -> Times | None:
+        """A column of planned times (a baseline's ends, a deadline), of the bars' kind."""
+        if column is None:
+            return None
+        t = times(
+            tables.column(table, column),
+            timezone=tables.time_zone(table, column),
+            unit=time_unit,
+            column=column,
+        )
+        if t.kind != s.kind:
+            raise TypeError(
+                f"{column!r} must be times of the start's kind ({s.kind}), not {t.kind}"
+            )
+        return t.take(rows)
+
+    plan_s, plan_e, due = planned(baseline_start), planned(baseline_end), planned(deadline)
+    if plan_s is not None and plan_e is not None:
+        a, z = (_as_ns(t) if t.raw is not None else t.values for t in (plan_s, plan_e))
+        assert a is not None
+        assert z is not None
+        if (plan_s.valid & plan_e.valid & (z < a)).any():
+            raise ValueError(f"some baselines end before they start ({baseline_end!r})")
     if s.raw is not None and e.raw is not None:
         backwards = e.valid & (_as_ns(e) < _as_ns(s))
     else:
@@ -247,6 +281,9 @@ def build(
         text=texts(table, text, rows) if text is not None else None,
         tooltip={c: tables.column(table, c)[rows] for c in tip_cols},
         progress=prog,
+        baseline_starts=plan_s,
+        baseline_ends=plan_e,
+        deadlines=due,
         links=links,
         overlap=overlap,
         height=float(height),
@@ -403,6 +440,8 @@ class Bars:
     numbers: np.ndarray | None = None  # each bar's number of a continuous color, or None
     parents: np.ndarray | None = None  # a tree: each bar's parent bar (-1: a root), or None
     pattern: np.ndarray | None = None  # each bar's pattern (an index into PATTERNS), or None
+    baseline: np.ndarray | None = None  # (n, 2): each bar's planned start and end (NaN: none)
+    deadline: np.ndarray | None = None  # each bar's deadline (NaN: none), or None
 
 
 @dataclass
@@ -456,6 +495,12 @@ def layout(
     lane = np.array([lane_index[v] for v in rec.lanes.tolist()], dtype=np.uint32)
     perm = lexsort((hi, lo, lane))
     rec.perm = perm
+
+    def plan(t: Times | None) -> np.ndarray:
+        """Planned times' ticks, sorted as the bars (NaN where missing)."""
+        assert t is not None
+        return np.where(t.valid, base.ticks(t), np.nan)[perm]
+
     lo_s, hi_s, lane_s = lo[perm], hi[perm], lane[perm]
     open_s = ~rec.ends.valid[perm]
     kind = np.where(open_s, KIND_OPEN, np.where(hi_s == lo_s, KIND_MILESTONE, 0)).astype(np.uint8)
@@ -512,6 +557,10 @@ def layout(
         numbers=nums[perm] if (nums := styling.color_numbers(c)) is not None else None,
         parents=parents,
         pattern=rec.pattern.values[perm] if rec.pattern.values is not None else None,
+        baseline=np.column_stack([plan(rec.baseline_starts), plan(rec.baseline_ends)])
+        if rec.baseline_starts is not None
+        else None,
+        deadline=plan(rec.deadlines) if rec.deadlines is not None else None,
     )
     rows_sent = np.zeros(0, dtype=np.int64) if leveled else None
     spec, buffers = encode_bars(rec, bars, rows_sent, unit_ns=UNITS.get(base.unit, 1))
@@ -621,6 +670,15 @@ def encode_bars(
         },
         "progress": put(encode(pick(b.progress, np.full(len(g), -1, np.float32)), "float32"))
         if b.progress is not None
+        else None,
+        # the plan: merged bars have none
+        "baseline": put(
+            encode(pick(b.baseline, np.full((len(g), 2), np.nan)), "float64", components=2)
+        )
+        if b.baseline is not None
+        else None,
+        "deadline": put(encode(pick(b.deadline, np.full(len(g), np.nan)), "float64"))
+        if b.deadline is not None
         else None,
         "text": put(encode_strings(_pick_list(b.text, mine, real))) if b.text else None,
         "tooltip": list(rec.tooltip),

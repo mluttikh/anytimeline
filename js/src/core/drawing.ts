@@ -746,6 +746,7 @@ export function drawBarText(view: TimelineView, ctx: CanvasRenderingContext2D, v
   ctx.beginPath();
   ctx.rect(plot.x, plot.y, plot.w, plot.h);
   ctx.clip();
+  for (const b of view.bars) b.drawPlan(ctx, v, l0, l1, view.theme.muted, view.theme.over);
   for (const b of view.bars) b.drawLinks(ctx, v, l0, l1, view.theme.muted);
   for (const b of view.bars) b.drawCritical(ctx, v, l0, l1, view.theme.text);
   ctx.font = view.font(-1);
