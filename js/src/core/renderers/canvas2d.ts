@@ -3,7 +3,7 @@
 // spaced subset and reports it.
 
 import type { RendererKind } from "../types";
-import { BAR_MILESTONE, BAR_OPEN, BAR_RADIUS, barBox, FLAG_DIM, FLAG_HOVERED, FLAG_SELECTED, rowOf, type BarLayerDraw, type FrameDraw, type Renderer, type RendererOptions } from "./renderer";
+import { BAR_MILESTONE, BAR_OPEN, BAR_RADIUS, BAR_SUMMARY, barBox, summaryOutline, FLAG_DIM, FLAG_HOVERED, FLAG_SELECTED, rowOf, type BarLayerDraw, type FrameDraw, type Renderer, type RendererOptions } from "./renderer";
 import { PATTERN_DOT, PATTERN_INK, PATTERN_WIDTH, patternMarks } from "./patterns";
 import { isOpen, tracePath } from "./symbols";
 
@@ -114,6 +114,35 @@ export class Canvas2DRenderer implements Renderer {
     ctx.restore();
   }
 
+  /** A summary bar (summary=): a bracket over the bars under it, lighter past `done` (its
+   * progress point, when `progress`). */
+  private summary(x0: number, x1: number, cy: number, h: number, done: number, progress: boolean, rgb: number[], bg: number[], a: number, pattern: number, selected: boolean, sel: string): void {
+    const ctx = this.ctx;
+    const trace = (pts: [number, number][]) => {
+      ctx.beginPath();
+      pts.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      ctx.closePath();
+    };
+    trace(summaryOutline(x0, x1, cy, h));
+    ctx.fill();
+    if (progress && done < x1) {
+      const light = rgb.map((v, k) => Math.round(v * 0.45 + bg[k] * 0.55));
+      ctx.save();
+      ctx.clip();
+      ctx.fillStyle = `rgba(${light.join(",")},${a})`;
+      ctx.fillRect(Math.max(x0, done), cy - h / 2, x1 - Math.max(x0, done), h);
+      ctx.restore();
+      trace(summaryOutline(x0, x1, cy, h));
+    }
+    if (pattern) this.pattern(pattern, x0, cy - h / 2, x1, cy + h / 2, bg, a);
+    if (selected) {
+      trace(summaryOutline(x0 - 1.5, x1 + 1.5, cy, h + 3));
+      ctx.strokeStyle = sel;
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+    }
+  }
+
   /** Bars in view: rectangles (milestones: diamonds), the part past the progress lighter. */
   private drawBars(layer: BarLayerDraw, frame: FrameDraw): void {
     const ctx = this.ctx;
@@ -156,6 +185,10 @@ export class Canvas2DRenderer implements Renderer {
       const a0 = Math.max(x0, plot.x - 8);
       const b0 = Math.min(Math.max(x1 - (x1 - x0 > 3 ? 1 : 0), x0 + 1), plot.x + plot.w + 8);
       const w = Math.max(1, b0 - a0);
+      if (flags & BAR_SUMMARY) {
+        this.summary(a0, a0 + w, cy, h, x0 + g[4 * i + 3] * (x1 - x0), g[4 * i + 3] >= 0, rgb, bg, a, fl[4 * i + 1], (flags & FLAG_SELECTED) !== 0, sel);
+        continue;
+      }
       if (flags & BAR_OPEN) {
         const grad = ctx.createLinearGradient(a0, 0, a0 + w, 0);
         grad.addColorStop(0, `rgba(${rgb.join(",")},${a})`);

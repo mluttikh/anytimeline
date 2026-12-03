@@ -31,6 +31,7 @@ TEXT_PLACES = get_args(BarLabel)
 KIND_MILESTONE = 1
 KIND_OPEN = 2
 KIND_MERGED = 3  # short bars merged (a level's)
+KIND_SUMMARY = 4  # summary=: a bar with sub-bars, drawn as a bracket over them
 
 
 @dataclass
@@ -75,6 +76,7 @@ class IntervalsRecord:
     baseline_starts: Times | None = None
     baseline_ends: Times | None = None
     deadlines: Times | None = None
+    summaries: np.ndarray | None = None  # summary=: whether each bar has sub-bars
 
     @property
     def time_columns(self) -> list[Times]:
@@ -120,6 +122,7 @@ def build(
     deadline: str | None = None,
     status: str | None = None,
     as_of: Any = None,
+    summary: bool = False,
 ) -> IntervalsRecord:
     """Read an intervals layer from a table (``flame``: with ``parent``, a lane per depth of
     the tree, not per bar)."""
@@ -129,6 +132,8 @@ def build(
         raise ValueError("parent= gives each bar its own lane (under its parent): leave out lane=")
     if parent is not None and id is None:
         raise ValueError("parent= needs id=: the column that names each bar")
+    if summary and parent is None:
+        raise ValueError("summary= needs parent=: a summary bar spans its sub-bars")
     if critical_path and parent is None:
         raise ValueError("critical_path= needs parent=: the path runs through a tree of bars")
     if (end is None) == (duration is None):
@@ -168,6 +173,15 @@ def build(
     else:
         assert duration is not None
         e = _add(s, tables.column(table, duration), duration, duration_unit)
+    has_children = None
+    if summary:
+        assert id is not None
+        assert parent is not None
+        tables.check(table, [id, parent])
+        up = _parents(tables.column(table, id), tables.column(table, parent))
+        has_children = np.zeros(len(up), dtype=bool)
+        has_children[up[up >= 0]] = True
+        s, e = _rollup(s, up, has_children, min), _rollup(e, up, has_children, max)
     keep = s.valid.copy()
     rows = np.flatnonzero(keep)
     s, e = s.take(rows), e.take(rows)
@@ -243,6 +257,9 @@ def build(
     if progress is not None:
         values = numbers(col(progress), progress)  # ty: ignore[invalid-argument-type]
         prog = np.where(np.isfinite(values), np.clip(values, 0, 1), -1.0)
+    summaries = has_children[rows] if has_children is not None else None
+    if prog is not None and summaries is not None and tree is not None:
+        prog = _rollup_progress(prog, s, e, tree.parent, summaries)
     color_is_column = color is not None and color in names
     if color is not None and not color_is_column and not styling.is_color(color):
         raise tables.NotFoundError(
@@ -293,6 +310,7 @@ def build(
         baseline_starts=plan_s,
         baseline_ends=plan_e,
         deadlines=due,
+        summaries=summaries,
         links=links,
         overlap=overlap,
         height=float(height),
@@ -362,6 +380,71 @@ def _label(value: Any) -> str:
         if value is None or (isinstance(value, float) and value != value)
         else styling.label(value)
     )
+
+
+def _parents(ids: np.ndarray, parents: np.ndarray) -> np.ndarray:
+    """Each row's parent row (-1: none, or not in the table), for every row of the table."""
+    index: dict[Any, int] = {}
+    for i, v in enumerate(ids.tolist()):
+        index.setdefault(v, i)
+    out = np.full(len(ids), -1, dtype=np.int64)
+    for i, v in enumerate(parents.tolist()):
+        j = index.get(v) if v is not None and v == v and v != "" else None
+        if j is not None and j != i:
+            out[i] = j
+    return out
+
+
+def _rollup(t: Times, up: np.ndarray, has_children: np.ndarray, pick: Any) -> Times:
+    """summary=: a bar with sub-bars takes the earliest start (``pick=min``) or the latest
+    end (``max``) of the bars without any under it, whatever its own; its own when none of
+    them has one. In the column's own ticks, so exactly."""
+    held = t.raw if t.raw is not None else t.values
+    assert held is not None
+    vals = held.copy()
+    valid = t.valid.copy()
+    best: dict[int, Any] = {}
+    n = len(up)
+    for i in np.flatnonzero(~has_children & t.valid).tolist():
+        v, j, steps = vals[i], int(up[i]), 0
+        while j >= 0 and steps < n:  # (steps: a loop of parents ends too)
+            best[j] = v if j not in best else pick(best[j], v)
+            j, steps = int(up[j]), steps + 1
+    for j, v in best.items():
+        vals[j], valid[j] = v, True
+    if t.raw is not None:
+        return Times(t.kind, vals, None, valid, t.timezone, t.per)
+    return Times(t.kind, None, vals, valid, t.timezone, t.per)
+
+
+def _rollup_progress(
+    progress: np.ndarray, starts: Times, ends: Times, up: np.ndarray, summaries: np.ndarray
+) -> np.ndarray:
+    """summary=: a bar with sub-bars and no progress of its own is as far done as the bars
+    under it, weighted by how long each takes (milestones, and bars of no length, by one)."""
+    a = _as_ns(starts) if starts.raw is not None else np.asarray(starts.values, dtype=np.float64)
+    z = _as_ns(ends) if ends.raw is not None else np.asarray(ends.values, dtype=np.float64)
+    length = np.where(ends.valid & starts.valid, z - a, 0.0)
+    done = np.zeros(len(up))
+    weight = np.zeros(len(up))
+    count_done = np.zeros(len(up))
+    count = np.zeros(len(up))
+    n = len(up)
+    for i in np.flatnonzero(~summaries & (progress >= 0)).tolist():
+        j, steps = int(up[i]), 0
+        while j >= 0 and steps < n:
+            done[j] += progress[i] * length[i]
+            weight[j] += length[i]
+            count_done[j] += progress[i]
+            count[j] += 1
+            j, steps = int(up[j]), steps + 1
+    out = progress.copy()
+    fill = summaries & (progress < 0) & (count > 0)
+    timed = fill & (weight > 0)
+    out[timed] = done[timed] / weight[timed]
+    plain = fill & (weight <= 0)
+    out[plain] = count_done[plain] / count[plain]
+    return out
 
 
 def _moment(value: Any, like: Times) -> float:
@@ -591,6 +674,8 @@ def layout(
     lo_s, hi_s, lane_s = lo[perm], hi[perm], lane[perm]
     open_s = ~rec.ends.valid[perm]
     kind = np.where(open_s, KIND_OPEN, np.where(hi_s == lo_s, KIND_MILESTONE, 0)).astype(np.uint8)
+    if rec.summaries is not None:
+        kind[rec.summaries[perm] & (kind == 0)] = KIND_SUMMARY
     n_lanes = max(lane_index.values(), default=-1) + 1
     starts = np.searchsorted(lane_s, np.arange(n_lanes + 1), side="left")
     c = rec.color

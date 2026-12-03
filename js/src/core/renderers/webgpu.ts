@@ -2,7 +2,7 @@
 // them), in one render pass.
 
 import type { RendererKind } from "../types";
-import { BAR_RADIUS, type BarLayerDraw, type FrameDraw, type MarkLayerDraw, type Renderer, type RendererOptions, type SegmentDraw } from "./renderer";
+import { BAR_RADIUS, SUMMARY_WGSL, type BarLayerDraw, type FrameDraw, type MarkLayerDraw, type Renderer, type RendererOptions, type SegmentDraw } from "./renderer";
 import { PATTERN_INK, PATTERN_WGSL } from "./patterns";
 import { SYMBOL_WGSL } from "./symbols";
 
@@ -140,11 +140,13 @@ fn sdRound(p: vec2f, b: vec2f, r: f32) -> f32 {
   return length(max(q, vec2f(0.0))) + min(max(q.x, q.y), 0.0) - r;
 }
 ${PATTERN_WGSL}
+${SUMMARY_WGSL}
 @fragment fn fs(i: VOut) -> @location(0) vec4f {
   let f = u32(i.flags + 0.5);
   let milestone = (f & 4u) != 0u;
   var d: f32;
   if (milestone) { d = (abs(i.local.x) + abs(i.local.y) - i.half.x) * 0.7071; }
+  else if ((f & 64u) != 0u) { d = sdSummary(i.local, i.half); }
   else { d = sdRound(i.local, i.half, min(u.radius, min(i.half.x, i.half.y))); }
   let fill = 1.0 - smoothstep(-u.aa, u.aa, d);
   var rgb = i.color.rgb;
