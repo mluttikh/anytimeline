@@ -150,7 +150,9 @@ def build(
             rows,
             pattern,
             patterns,
-            status=column if color_is_column else None,
+            status=tables.column(table, column)[rows] if color_is_column else None,
+            status_title=column,
+            status_declared=tables.categories(table, column) if color_is_column else None,
             palette=palette,
         ),
     )
