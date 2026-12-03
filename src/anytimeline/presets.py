@@ -23,6 +23,7 @@ def gantt(
     depends: str | None = None,
     parent: str | None = None,
     progress: str | None = None,
+    summary: bool = True,
     baseline_start: str | None = None,
     baseline_end: str | None = None,
     deadline: str | None = None,
@@ -43,7 +44,8 @@ def gantt(
     """A Gantt chart: a lane per task, in the order of the table, with dependencies as
     arrows, progress as a fill, milestones (start equal to end) as diamonds, and with
     ``baseline_start``, ``baseline_end`` and ``deadline`` the plan to compare against. With
-    ``parent``, tasks have sub-tasks: each under its parent, by start, and they fold.
+    ``parent``, tasks have sub-tasks: each under its parent, by start, and they fold; a task
+    with sub-tasks is a bracket over them.
 
     Args:
         data: A table with a row per task.
@@ -56,6 +58,9 @@ def gantt(
             names separated by commas.
         parent: A column with the task each task is part of (missing for a top task).
         progress: A column of how far each task is done, 0 to 1.
+        summary: With ``parent``: draw a task with sub-tasks as a bracket over them, from
+            the first one's start to the last one's end, and as far done as they are (its own
+            times may be missing). ``False``: a bar of its own times.
         baseline_start: With ``baseline_end``: the columns of each task's planned start and
             end (its baseline), drawn as a thin bar under the task: planned against actual.
         baseline_end: The planned ends (see ``baseline_start``).
@@ -97,6 +102,7 @@ def gantt(
         id=task,
         parent=parent,
         expand="all",
+        summary=summary and parent is not None,
         depends=depends,
         progress=progress,
         baseline_start=baseline_start,

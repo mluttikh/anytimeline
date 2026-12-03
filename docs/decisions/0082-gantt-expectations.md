@@ -1,6 +1,6 @@
 # 0082: Gantt charts: what project tools have taught people to expect
 
-- Status: **proposed**, 3 December 2026 (part 2: 3 December). R25 of the experience report (stage 5): baselines,
+- Status: **proposed**, 3 December 2026 (part 2: 3 December; part 3: 4 December). R25 of the experience report (stage 5): baselines,
   deadlines, uncertain ends, summary bars, status styling and table columns, "what project
   tools have taught people to expect". Dragging bars to edit stays out, as decided in
   October.
@@ -76,8 +76,36 @@ The rest comes in five parts, each a pull request:
 - **"Behind" has no margin**: progress 0.49 at half time is at risk. A margin would be one
   more number to explain; the tooltip shows progress for a reader who wants the detail.
 
+## Decision: part 3, summary bars
+
+- **A task with sub-tasks is a summary** (`gantt(parent=)`, by default): a bracket from the
+  first start under it to the last end, as project tools draw summary tasks. It is a strip
+  along the top of the bar's box, 0.4 of its height, with a point down at each end (as wide
+  as 0.6 of the height, at most half the bar), so it reads as "these, together" rather than
+  one more piece of work. It keeps its color and its pattern, and its part past its
+  progress is lighter, as for any bar.
+- **Its times are its sub-tasks'**, worked out in Python from the tasks with no sub-tasks
+  under it (those with a start): its own start and end are not used, so a table can leave
+  them out, as exports of project tools often do. It is placed, sorted and linked by them,
+  and on the Order scale it ranks by them too.
+- **Its progress, unless it has its own**, is its sub-tasks' weighted by their length
+  (milestones and bars of no length count one each when nothing has a length), as MS
+  Project rolls up "% complete". `status="auto"` then reads the summary like any task.
+- **Folded, it stays**: the bracket still spans the hidden sub-tasks, so a folded plan
+  still shows where each part runs.
+- **Its text goes right of it** when `label=` is `"inside"` or `"auto"`: the strip is too
+  thin for text.
+- **The renderers draw the shape** (a bar kind, `KIND_SUMMARY`, and its flag): the GPU
+  backends by a distance to the outline, so selection rings, patterns and antialiasing come
+  as for other bars; Canvas 2D and pictures by its outline.
+- **`gantt(summary=False)`** keeps the bars of their own times, as before. `intervals()`
+  takes `summary=` too, off by default: a trace's parent span has times of its own that
+  matter.
+
 ## Not done
 
+- **Plans rolled up**: a summary's baseline is its own, if it has one; the sub-tasks' plans
+  are not combined into it.
 - **States that update with the browser's clock** (`now=True`): the colors would have to
   be worked out in the browser, from progress and deadlines it does not otherwise need.
 - **Several baselines** (baseline 1, 2, ... as project tools keep them): one plan answers
