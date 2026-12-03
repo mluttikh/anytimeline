@@ -26,6 +26,7 @@ def gantt(
     baseline_start: str | None = None,
     baseline_end: str | None = None,
     deadline: str | None = None,
+    status: str | None = None,
     color: str | None = None,
     palette: PaletteName | Mapping[Any, str] | Sequence[str] | None = None,
     pattern: str | None = None,
@@ -60,6 +61,12 @@ def gantt(
         baseline_end: The planned ends (see ``baseline_start``).
         deadline: A column of when each task must end: a tick on its row, red when the task
             ends after it.
+        status: Color the tasks by their state, in the status palette: a column of words
+            (``"done"``, ``"active"``, ``"late"``, Mermaid's ``"crit"``, ...; tasks in a bad
+            state are hatched too), or ``"auto"``: each task's state at ``today`` (by default
+            now), read from ``progress``, ``deadline`` and ``baseline_end``: done, active, at
+            risk (behind, or ending after its plan), late (past or ending after its deadline)
+            or planned. Instead of ``color=``.
         color: A column to color the bars by (a phase, a team), or one color.
         palette: Colors for the categories of ``color``: a palette's name, a list, or a dict.
         pattern: A column to fill the bars by with a pattern as well (``"hatch"``,
@@ -73,7 +80,8 @@ def gantt(
         subtitle: A line under the title.
         caption: A line under the chart: its source, a note.
         height: Height in pixels; 0 sizes the chart to its tasks.
-        today: A time to mark with a line labeled "today" (e.g. ``datetime.now()``).
+        today: A time to mark with a line labeled "today" (e.g. ``datetime.now()``); and the
+            time ``status="auto"`` reads the tasks at.
 
     Returns:
         The chart: show it as the last expression of a cell.
@@ -94,6 +102,8 @@ def gantt(
         baseline_start=baseline_start,
         baseline_end=baseline_end,
         deadline=deadline,
+        status=status,
+        as_of=today if status == "auto" else None,
         color=color,
         palette=palette,
         pattern=pattern,

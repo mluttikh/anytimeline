@@ -1,6 +1,6 @@
 # 0082: Gantt charts: what project tools have taught people to expect
 
-- Status: **proposed**, 3 December 2026. R25 of the experience report (stage 5): baselines,
+- Status: **proposed**, 3 December 2026 (part 2: 3 December). R25 of the experience report (stage 5): baselines,
   deadlines, uncertain ends, summary bars, status styling and table columns, "what project
   tools have taught people to expect". Dragging bars to edit stays out, as decided in
   October.
@@ -49,8 +49,37 @@ The rest comes in five parts, each a pull request:
 - **Not on the Order scale**: a plan's times have no place in the order of the bars' own
   starts and ends, as with `shade=`.
 
+## Decision: part 2, status words
+
+- **`status=`** on `gantt()` and `intervals()` names a column of states. It is `color=`
+  with `palette="status"` ([0061](0061-status-palette.md)): colors by what the words mean,
+  best first in the legend, and hatching for the bad ones. It takes the place of `color=`
+  and `palette=`, so giving either with it raises. The words were already the palette's,
+  Mermaid's `done`, `active` and `crit` among them, so nothing new is needed for them.
+- **`status="auto"`** reads each bar's state from what the chart already knows, at
+  `as_of=` (MS Project's "status date"; `gantt()` uses its `today=`), by default now. In
+  turn:
+  1. **done**: progress 1; without `progress=`, it has ended;
+  2. **late**: past its deadline, or ending after it; or, with progress, ended without being
+     done;
+  3. **at risk**: ending after its planned end; or started, with progress behind the share
+     of its time gone by;
+  4. **planned**: not started;
+  5. **active**: the rest.
+
+  The five words are the palette's (ok, active, warning, bad, neutral), so the legend
+  reads best first and "late" is hatched. The legend is titled "status".
+- **Now is Python's, when the chart is made**: the states are colors, worked out with the
+  data, and the code (`plot.code()`) keeps `status="auto"`, so running it again reads them
+  again. A naive datetime column is read on the local wall clock, as it is drawn; durations
+  and plain numbers have no now and need `as_of=`.
+- **"Behind" has no margin**: progress 0.49 at half time is at risk. A margin would be one
+  more number to explain; the tooltip shows progress for a reader who wants the detail.
+
 ## Not done
 
+- **States that update with the browser's clock** (`now=True`): the colors would have to
+  be worked out in the browser, from progress and deadlines it does not otherwise need.
 - **Several baselines** (baseline 1, 2, ... as project tools keep them): one plan answers
   "are we late?"; compare two plans with two plots, linked.
 - **A deadline for a whole group or project**: `annotate(time, text="deadline")` draws a

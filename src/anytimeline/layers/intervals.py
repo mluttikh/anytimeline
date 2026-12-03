@@ -9,6 +9,7 @@ end is open (it runs to the end of the plot).
 
 from __future__ import annotations
 
+import datetime as dt
 import heapq
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
@@ -117,6 +118,8 @@ def build(
     baseline_start: str | None = None,
     baseline_end: str | None = None,
     deadline: str | None = None,
+    status: str | None = None,
+    as_of: Any = None,
 ) -> IntervalsRecord:
     """Read an intervals layer from a table (``flame``: with ``parent``, a lane per depth of
     the tree, not per bar)."""
@@ -236,25 +239,31 @@ def build(
         lane_values = lane_values.astype(object)
         lane_values[tables.is_missing(lane_values)] = "(missing)"
 
+    prog = None
+    if progress is not None:
+        values = numbers(col(progress), progress)  # ty: ignore[invalid-argument-type]
+        prog = np.where(np.isfinite(values), np.clip(values, 0, 1), -1.0)
     color_is_column = color is not None and color in names
     if color is not None and not color_is_column and not styling.is_color(color):
         raise tables.NotFoundError(
             f"color={color!r} is neither a column nor a color; columns: {names}"
         )
+    if status == "auto":
+        color_values: np.ndarray | None = auto_status(
+            s, e, prog, plan_e, due, now=_moment(as_of, s)
+        )
+    else:
+        color_values = col(color) if color_is_column else None
     color_enc = styling.colors(
-        col(color) if color_is_column else None,
-        solid=None if color_is_column else color,
-        title=color if color_is_column else "",
+        color_values,
+        solid=None if color_values is not None else color,
+        title="status" if status == "auto" else color if color_is_column else "",
         declared=tables.categories(table, color) if color_is_column and color else None,
         colormap=colormap,
         clim=clim,
         palette=palette,
         opacity=opacity,
     )
-    prog = None
-    if progress is not None:
-        values = numbers(col(progress), progress)  # ty: ignore[invalid-argument-type]
-        prog = np.where(np.isfinite(values), np.clip(values, 0, 1), -1.0)
     tip_cols = list(tooltip) if tooltip is not None else []
     tables.check(table, tip_cols)
     links = np.zeros((0, 2), dtype=np.int64)
@@ -301,7 +310,9 @@ def build(
             rows,
             pattern,
             patterns,
-            status=color if color_is_column else None,
+            status=color_values,
+            status_title=color_enc.legend["title"] if color_enc.legend else "",
+            status_declared=tables.categories(table, color) if color_is_column and color else None,
             palette=palette,
         ),
     )
@@ -313,19 +324,23 @@ def pattern_of(
     pattern: str | None,
     patterns: Mapping[Any, str] | Sequence[str] | None,
     *,
-    status: str | None = None,
+    status: np.ndarray | None = None,
+    status_title: str = "",
+    status_declared: list[Any] | None = None,
     palette: Any = None,
 ) -> styling.Encoding:
     """pattern= and patterns=: a pattern per bar from a column, or one pattern for all.
-    Without them, bars colored by column ``status`` with ``palette="status"``: those in a
-    bad state hatched (so it never rests on red against green)."""
+    Without them, bars colored by the values ``status`` with ``palette="status"`` (a column's
+    for the bars kept, titled ``status_title`` in the legend): those in a bad state hatched
+    (so it never rests on red against green)."""
     names = tables.column_names(table)
     if pattern is None and status is not None and isinstance(palette, str) and palette == "status":
-        values = tables.column(table, status)[rows]
-        bad = {v: "hatch" for v in set(values.tolist()) if styling.status_of(v) == "bad"}
+        bad = {v: "hatch" for v in set(status.tolist()) if styling.status_of(v) == "bad"}
         if not bad:
             return styling.Encoding(value="solid")
-        pattern, patterns = status, bad
+        return styling.patterns(
+            status, solid="solid", title=status_title, declared=status_declared, mapping=bad
+        )
     if pattern is not None and pattern not in names and pattern not in styling.PATTERNS:
         raise ValueError(
             f"pattern={pattern!r} is neither a column nor a pattern "
@@ -347,6 +362,78 @@ def _label(value: Any) -> str:
         if value is None or (isinstance(value, float) and value != value)
         else styling.label(value)
     )
+
+
+def _moment(value: Any, like: Times) -> float:
+    """``as_of=`` (by default now) as a value comparable to ``_as_ns(like)`` (plain numbers:
+    as they are). Now is the wall clock for naive datetimes, as they are read."""
+    if like.kind == "number":
+        if value is None:
+            raise ValueError("status='auto' on plain numbers needs as_of=: there is no now")
+        return float(value)
+    if value is None:
+        if like.kind == "duration":
+            raise ValueError("status='auto' on durations needs as_of=: there is no now")
+        now = dt.datetime.now(dt.UTC)
+        value = now if like.timezone else now.astimezone().replace(tzinfo=None)
+    if isinstance(value, str) and like.kind == "datetime":
+        value = np.datetime64(value)
+    t = times(np.asarray([value]), timezone=like.timezone)
+    if t.kind != like.kind or t.raw is None or not t.valid[0]:
+        raise TypeError(f"as_of= must be a {like.kind}, like the bars' times; got {value!r}")
+    return float(t.raw[0]) * t.per
+
+
+STATUS_AUTO = ("done", "active", "at risk", "late", "planned")
+"""The words of ``status="auto"``, best first (their kinds in ``styling.STATUS``)."""
+
+
+def auto_status(
+    starts: Times,
+    ends: Times,
+    progress: np.ndarray | None,
+    baseline_ends: Times | None,
+    deadlines: Times | None,
+    *,
+    now: float,
+) -> np.ndarray:
+    """``status="auto"``: each bar's state at ``now``, from its times, its progress (-1:
+    none), its planned end and its deadline. In turn:
+
+    * **done**: progress 1; without progress, ended by now;
+    * **late**: past its deadline, or ending after it; or, with progress, ended by now
+      without being done;
+    * **at risk**: ending after its planned end; or started, with progress behind the
+      share of its time gone by;
+    * **planned**: not started;
+    * **active**: the rest.
+    """
+
+    def ns(t: Times | None) -> np.ndarray:
+        n = len(starts.valid)
+        if t is None:
+            return np.full(n, np.nan)
+        v = _as_ns(t) if t.raw is not None else np.asarray(t.values, dtype=np.float64)
+        return np.where(t.valid, v, np.nan)
+
+    s, e, b, d = ns(starts), ns(ends), ns(baseline_ends), ns(deadlines)
+    p = progress if progress is not None else np.full(len(s), -1.0)
+    known = p >= 0
+    with np.errstate(invalid="ignore"):
+        ended = e <= now
+        done = np.where(known, p >= 1, ended)
+        late = ~done & ((now > d) | (e > d) | (known & ended))
+        length = e - s
+        gone = np.where(length > 0, (now - s) / np.where(length > 0, length, 1), 0)
+        behind = known & (s <= now) & (p < gone)
+        risk = ~done & ~late & ((e > b) | behind)
+        planned = ~done & ~late & ~risk & (s > now)
+    out = np.full(len(s), "active", dtype=object)
+    out[planned] = "planned"
+    out[risk] = "at risk"
+    out[late] = "late"
+    out[done] = "done"
+    return out
 
 
 def _as_ns(t: Times) -> np.ndarray:
