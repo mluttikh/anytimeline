@@ -43,11 +43,12 @@ print(chart._embed_html())  # markdown-exec: hide
 | `progress=` | how far it is done, 0 to 1 | — |
 | `baseline_start=`, `baseline_end=` | when it was planned to start and end | — |
 | `deadline=` | when it must end | — |
+| `status=` | its state (done, active, late, ...), or `"auto"` | — |
 | `color=` | a category to color it by (a phase, a team), or one color | the theme's color |
 
 `palette=` given as a dict sets the colors **and** the order of the legend. For a column of
-statuses (done, active, late), `palette="status"` colors them by what they mean and hatches
-the late ones: see [Status colors](encodings.md#status-colors). `text=` writes in
+statuses (done, active, late), `status=` colors the tasks by what they mean and hatches the
+late ones: see [Status](#status). `text=` writes in
 each bar where it fits (here the task's name again). `today=` draws a line labeled "today";
 give it `datetime.now()` for a live plan.
 
@@ -88,6 +89,39 @@ print(chart._embed_html())
 - A task without a plan or a deadline (a missing value) draws none.
 - Plans and deadlines are drawn on the Time scale; the Order scale leaves them out.
 - `intervals()` takes the same arguments, for bars that are not tasks.
+
+## Status
+
+`status=` colors each task by its state, in the
+[status palette](encodings.md#status-colors): green for done, blue for active, yellow for
+at risk, red for late, and gray for what has not started. Late tasks are hatched too, so
+they never depend on telling red from green.
+
+Give it a column of words, such as `"done"`, `"in progress"`, `"blocked"`, or Mermaid's
+`done`, `active` and `crit`. Or give it `"auto"`: each task's state is read on `today`
+(by default, now):
+
+| State | When |
+| --- | --- |
+| done | its progress is 1; without `progress=`, it has ended |
+| late | it is past its deadline, or ends after it; or, with `progress=`, it has ended without being done |
+| at risk | it ends after its planned end (`baseline_end=`); or it has started and its progress is behind the share of its time gone by |
+| planned | it has not started |
+| active | the rest |
+
+```python exec="on" source="above" session="gantt" html="true"
+tracked["done"] = [1.0, 1.0, 0.6, 0.0, 0.0]
+chart = gantt(
+    tracked, progress="done", baseline_start="planned start", baseline_end="planned end",
+    deadline="due", status="auto", today="2026-10-12", title="Where things stand",
+)
+print(chart._embed_html())
+```
+
+- The legend's title is "status", and the tooltip says each task's state.
+- On durations or plain numbers there is no now: give `today=` (with `intervals()`:
+  `as_of=`).
+- `status=` takes the place of `color=`: use one or the other.
 
 ## Sub-tasks
 
