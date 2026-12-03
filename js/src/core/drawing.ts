@@ -366,8 +366,8 @@ export function drawBox(view: TimelineView, ctx: CanvasRenderingContext2D, plot:
     ctx.stroke();
     if (view.axis && x1 - x0 >= MIN_BOX) {
       // how long the range is
-      const span = view.camera.fromPx(x1 - plot.x) - view.camera.fromPx(x0 - plot.x);
-      const label = view.xscale === "order" ? `${fmtNumber(Math.round(span))} events` : view.axis.formatSpan(span);
+      const [t0, t1] = [view.camera.fromPx(x0 - plot.x), view.camera.fromPx(x1 - plot.x)];
+      const label = view.xscale === "order" ? `${fmtNumber(Math.round(t1 - t0))} events` : view.axis.formatSpan(view.axis.elapsed(t0, t1));
       ctx.font = view.font(-1);
       ctx.textAlign = "center";
       ctx.fillStyle = view.theme.bg;
@@ -751,7 +751,7 @@ export function drawBarText(view: TimelineView, ctx: CanvasRenderingContext2D, v
   ctx.font = view.font(-1);
   ctx.textBaseline = "middle";
   ctx.textAlign = "left";
-  const span = (t: number) => (view.axis ? view.axis.formatSpan(t) : fmtNumber(t));
+  const span = (a: number, b: number) => (view.axis ? view.axis.formatSpan(view.axis.elapsed(a, b)) : fmtNumber(b - a));
   if (labels) for (const b of view.bars) b.drawLabels(ctx, v, view.theme.text, view.theme.bg, view.theme.muted, span, Math.max(6, view.fs - 1));
   ctx.restore();
 }

@@ -193,7 +193,7 @@ def _shown(
 ) -> dict[str, Any]:
     """A measure as the browser draws it; ``full``: with the keys left at their defaults
     too (a rule's many measures leave them out)."""
-    span = b["x"] - a["x"]
+    span = elapsed(ctx, a["x"], b["x"])
     out: dict[str, Any] = {
         "a": _browser_end(a),
         "b": _browser_end(b),
@@ -231,6 +231,13 @@ def _shown(
     if limit is not None and abs(span) > limit:
         out["over"] = True
     return out
+
+
+def elapsed(ctx: Context, a: Any, b: Any) -> Any:
+    """The time from position a to position b, in ticks (numbers or arrays): elapsed time,
+    with the stretches ``skip=`` took out counted back in."""
+    base = ctx.base
+    return b - a if base is None else base.unplace(b) - base.unplace(a)
 
 
 def limit_ticks(ctx: Context, value: Any) -> float | None:
@@ -375,7 +382,7 @@ def _gaps(ctx: Context, rule: MeasureGaps) -> tuple[list[dict], list[dict]]:
         if k != last:
             last, reach, who = k, x2, p
             continue
-        gap = x - reach
+        gap = elapsed(ctx, reach, x) if x > reach else 0.0
         if gap > 0 and (lo is None or gap >= lo) and (hi is None or gap <= hi):
             a.append(who)
             b.append(p)
@@ -400,7 +407,7 @@ def rule_parts(ctx: Context, rule: MeasureRule) -> tuple[list[dict], list[dict],
     if isinstance(rule, MeasureFrom):
         origin = end_of(ctx, rule.origin)
         to = [end_of(ctx, e) for e in rule.to]
-        spans = [abs(e["x"] - origin["x"]) for e in to]
+        spans = [abs(elapsed(ctx, origin["x"], e["x"])) for e in to]
         rank = sorted(range(len(to)), key=lambda k: (spans[k], k))
         offset = [0] * len(to)
         for n, k in enumerate(rank):
@@ -520,7 +527,7 @@ def table(ctx: Context, notes: Sequence[Note], like: Any) -> Any:
             continue
         lane = n.lane if isinstance(n, Measure | MeasureChain | MeasureFrom) else None
         for k, (a, b) in enumerate(pairs):
-            over = limit is not None and abs(b["x"] - a["x"]) > limit
+            over = limit is not None and abs(elapsed(ctx, a["x"], b["x"])) > limit
             rows.append(
                 {
                     "note": i,

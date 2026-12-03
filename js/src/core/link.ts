@@ -8,7 +8,7 @@
 // first time is 0: plots of different periods (two traces, two weeks) line up from their start.
 
 import type { TimeSpec } from "./types";
-import { UNIT_NS } from "./time";
+import { Skip, UNIT_NS } from "./time";
 
 export type Align = "time" | "start";
 
@@ -26,6 +26,17 @@ export interface LinkFrame {
   unitNs: number;
   /** The first time of the plot's data (ticks): 0 of align "start". */
   start: number;
+  /** The stretches skip= took out of its axis (null: none): positions convert through times,
+   * since each plot's breaks are its own. */
+  skip: Skip | null;
+}
+
+/** Each spec's skip, made once. */
+const skips = new WeakMap<TimeSpec, Skip | null>();
+
+function skipOf(t: TimeSpec): Skip | null {
+  if (!skips.has(t)) skips.set(t, t.skip?.breaks?.length ? new Skip(t.skip.breaks) : null);
+  return skips.get(t) ?? null;
 }
 
 /** What a view offers the others of its group. */
@@ -76,6 +87,7 @@ export function frameOf(t: TimeSpec): LinkFrame {
     origin: t.origin,
     unitNs: t.kind === "number" || t.kind === "order" ? 1 : (UNIT_NS[t.unit] ?? 1),
     start: t.extent[0],
+    skip: skipOf(t),
   };
 }
 
@@ -88,6 +100,14 @@ export function compatible(a: LinkFrame, b: LinkFrame, align: Align): boolean {
 
 /** Position `x` of base `from` in base `to`. */
 export function convert(x: number, from: LinkFrame, to: LinkFrame, align: Align): number {
+  // through times: from's position to its time, and that time to to's position
+  const t = from.skip ? from.skip.time(x) : x;
+  const y = plainConvert(t, from, to, align);
+  return to.skip ? to.skip.place(y) : y;
+}
+
+/** A plain tick of base `from` in base `to` (the starts are before any break). */
+function plainConvert(x: number, from: LinkFrame, to: LinkFrame, align: Align): number {
   if (align === "start") return to.start + ((x - from.start) * from.unitNs) / to.unitNs;
   if (from.kind === "number") return from.origin + x - to.origin;
   // the origins' difference exactly (BigInt), then as a number

@@ -444,7 +444,7 @@ def make(
     buffers: list[Encoded] = [b for lay in laid.values() for b in lay.buffers]
     # (events and bars sent as levels make the order coarse; samples take no place in it)
     instants_leveled = {n for n in leveled if not isinstance(laid[n], vl.Layout)}
-    ranks, sequence, extent, seq_times = _order(laid, buffers, instants_leveled)
+    ranks, sequence, extent, seq_times = _order(laid, buffers, instants_leveled, base)
     # samples (values layers) take no place in the order, but the time axis covers them
     spans = [lay.extent for lay in laid.values() if isinstance(lay, vl.Layout) and lay.extent]
     if spans:
@@ -676,12 +676,12 @@ def _value_levels(
 
 
 def _order(
-    laid: Mapping[str, Layout], buffers: list[Encoded], leveled: set[str]
+    laid: Mapping[str, Layout], buffers: list[Encoded], leveled: set[str], base: TimeBase | None
 ) -> tuple[dict[str, np.ndarray], dict[str, Any] | None, tuple[float, float], np.ndarray]:
     """The order of every instant of every layer (events; the starts and ends of bars): each
     layer's ranks (also put in its spec; not for a layer sent as levels), the sequence of
     times (with levels: every ``step``-th, and its long gaps), their extent, and every
-    instant's time."""
+    instant's time. Gaps are elapsed time (with ``skip=``: positions mapped back to time)."""
     ranks: dict[str, np.ndarray] = {}
     parts = [
         (li, k, ticks, order)
@@ -732,7 +732,8 @@ def _order(
     if leveled:
         coarse, step = lv.coarse_sequence(times)
         seq = encode(coarse, "float64")
-        found = encode(lv.gaps(times), "float64", components=2)
+        plain = base.unplace(times) if base is not None else times
+        found = encode(lv.gaps(plain), "float64", components=2)
         buffers += [seq, found]
         sequence = {"times": seq.descriptor, "count": len(perm), "step": step,
                     "gaps": found.descriptor}  # fmt: skip

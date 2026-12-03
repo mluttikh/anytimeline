@@ -363,7 +363,7 @@ export class BarLayer {
   /** Each bar's text in view where `text_at` (label=) puts it, milestones' beside them;
    * and each bar's duration right of it (`span` formats it) when the layer asks for that.
    * `size`: the text's size (px). */
-  drawLabels(ctx: CanvasRenderingContext2D, v: BarView, ink: string, bg: string, muted: string, span: (ticks: number) => string, size: number): void {
+  drawLabels(ctx: CanvasRenderingContext2D, v: BarView, ink: string, bg: string, muted: string, span: (from: number, to: number) => string, size: number): void {
     const text = this.data.text;
     const { plot } = v;
     const bgRgb = parseHex(bg);
@@ -403,7 +403,7 @@ export class BarLayer {
         alpha(i);
         const b = this.box(i, v);
         if (text?.[i] && b.milestone) continue; // the milestone's text goes there
-        const label = span(end[i] - start[i]);
+        const label = span(start[i], end[i]);
         const w = width(label);
         const t = placed.get(i);
         if (t && !t.inside && t.y === b.cy && t.x > b.x1) {

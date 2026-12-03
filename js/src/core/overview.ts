@@ -187,6 +187,17 @@ export function drawStrip(view: TimelineView, ctx: CanvasRenderingContext2D): vo
   ctx.strokeRect(s.x + 0.5, s.y + 0.5, s.w - 1, s.h - 1);
   const columns = Math.max(1, Math.floor(s.w / 2));
   const seq = view.seq;
+  /** A cut across the strip at each gap (the longest GAP_NOTCHES). */
+  const notches = (gaps: { at: number; span: number }[]) => {
+    for (const g of [...gaps].sort((p, q) => q.span - p.span).slice(0, GAP_NOTCHES)) {
+      const x = Math.round(toStrip(s, range, g.at));
+      if (x < s.x || x > s.x + s.w) continue;
+      ctx.fillStyle = t.band;
+      ctx.fillRect(x - 1.5, s.y + 1, 3, s.h - 2);
+      ctx.fillStyle = t.muted;
+      ctx.fillRect(x - 0.5, s.y + s.h * 0.3, 1, s.h * 0.7 - 1);
+    }
+  };
   if (view.xscale === "order" && seq?.count) {
     // the Order scale: each place holds one event, so the strip is an even band, cut where
     // the time between two places is long (the axis's gaps; the longest GAP_NOTCHES)
@@ -197,14 +208,7 @@ export function drawStrip(view: TimelineView, ctx: CanvasRenderingContext2D): vo
     ctx.globalAlpha = 0.35;
     ctx.fillRect(a, s.y + s.h - 1 - h, b - a, h);
     ctx.globalAlpha = 1;
-    const gaps = [...view.gaps].sort((p, q) => q.span - p.span).slice(0, GAP_NOTCHES);
-    for (const g of gaps) {
-      const x = Math.round(toStrip(s, range, g.at));
-      ctx.fillStyle = t.band;
-      ctx.fillRect(x - 1.5, s.y + 1, 3, s.h - 2);
-      ctx.fillStyle = t.muted;
-      ctx.fillRect(x - 0.5, s.y + s.h * 0.3, 1, s.h * 0.7 - 1);
-    }
+    notches(view.gaps);
   }
   const { values, most } = view.xscale === "order" && seq?.count ? { values: new Float32Array(0), most: 0 } : densityFor(view, range, columns);
   if (most > 0) {
@@ -228,6 +232,8 @@ export function drawStrip(view: TimelineView, ctx: CanvasRenderingContext2D): vo
     ctx.stroke();
     ctx.globalAlpha = 1;
   }
+  // the Time scale with skip=: a cut where time was taken out, as on the Order scale
+  if (view.xscale === "time" && view.breaks.length) notches(view.breaks);
   // the selection: a tick per selected mark, along the top
   const picked = selectedAt(view);
   if (picked.length) {

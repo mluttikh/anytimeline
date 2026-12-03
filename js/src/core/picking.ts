@@ -264,7 +264,7 @@ export function markRows(view: TimelineView, h: Hit, exact: boolean): TipRow[] |
     else {
       rows.push(["start", near(d.start[i])]);
       rows.push(["end", d.kind[i] === 2 ? "open (not ended)" : near(d.end[i])]);
-      if (d.kind[i] !== 2) rows.push(["duration", span(d.end[i] - d.start[i]), "atl-tip-num"]);
+      if (d.kind[i] !== 2) rows.push(["duration", span(view.axis!.elapsed(d.start[i], d.end[i])), "atl-tip-num"]);
     }
     if (d.progress && d.progress[i] >= 0) rows.push(["progress", `${Math.round(d.progress[i] * 100)}%`, "atl-tip-num"]);
     if (d.states && d.text?.[i] && d.text[i] !== d.states[i]) rows.push(["text", d.text[i]]);

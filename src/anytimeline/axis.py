@@ -19,6 +19,8 @@ from decimal import ROUND_HALF_UP, Decimal
 from functools import cache
 from zoneinfo import ZoneInfo
 
+from anytimeline.timebase import KEEP
+
 UNIT_NS = {"s": 10**9, "ms": 10**6, "us": 10**3, "ns": 1, "": 1}
 
 SECOND = 10**9
@@ -160,16 +162,18 @@ def _weekday(days: int) -> int:
 
 
 class Breaks:
-    """Stretches of time taken out of the axis (skip=; ``Skip`` in time.ts), from the spec's
-    breaks: each break's position and the ticks it takes out. A position is a tick less the
-    time skipped before it; a tick in a skipped stretch is at its break."""
+    """Stretches of time taken out of the axis (skip=; ``Skip`` in timebase.py and time.ts),
+    from the spec's breaks: each break's position and the ticks its stretch spans. A position
+    is a tick less the time skipped before it; a skipped stretch keeps ``KEEP`` of its
+    length, where a time in it is placed in order."""
 
     def __init__(self, breaks: list[list[float]]) -> None:
         self.at = [float(a) for a, _ in breaks]
         self.removed = [float(r) for _, r in breaks]
+        self.kept = [r * KEEP for r in self.removed]
         self.before = [0.0]
-        for r in self.removed:
-            self.before.append(self.before[-1] + r)
+        for r, k in zip(self.removed, self.kept, strict=True):
+            self.before.append(self.before[-1] + r - k)
         self.starts = [a + b for a, b in zip(self.at, self.before, strict=False)]
         self.ends = [a + r for a, r in zip(self.starts, self.removed, strict=True)]
 
@@ -177,14 +181,29 @@ class Breaks:
         k = bisect.bisect_right(self.starts, t) - 1
         if k < 0:
             return t
-        return self.at[k] if t < self.ends[k] else t - self.before[k + 1]
+        if t < self.ends[k]:
+            return self.at[k] + (t - self.starts[k]) * KEEP
+        return t - self.before[k + 1]
 
     def time(self, x: float) -> float:
-        return x + self.before[bisect.bisect_left(self.at, x)]
+        k = bisect.bisect_right(self.at, x) - 1
+        if k < 0:
+            return x
+        if x < self.at[k] + self.kept[k]:
+            return self.starts[k] + (x - self.at[k]) / KEEP
+        return x + self.before[k + 1]
 
     def inside(self, t: float) -> bool:
         k = bisect.bisect_right(self.starts, t) - 1
         return k >= 0 and t < self.ends[k]
+
+    def resume(self, t: float) -> float:
+        """Where shown time resumes after the stretch a tick is in (its own position when in
+        none): a day that starts in a skipped stretch is labeled there."""
+        k = bisect.bisect_right(self.starts, t) - 1
+        if k >= 0 and t < self.ends[k]:
+            return self.at[k] + self.kept[k]
+        return self.place(t)
 
 
 # ---------------------------------------------------------------------- axis
@@ -251,6 +270,17 @@ class TimeAxis:
         if self.skip is None:
             return t
         return math.nan if self.skip.inside(t) else self.skip.place(t)
+
+    def elapsed(self, a: float, b: float) -> float:
+        """The time from position a to position b, in ticks: elapsed time, with the
+        stretches ``skip=`` took out counted back in (``elapsed`` in time.ts)."""
+        return b - a if self.skip is None else self.skip.time(b) - self.skip.time(a)
+
+    def _context_tick(self, ns: int) -> float:
+        """A context tick (a day, a month starts): in a skipped stretch, where shown time
+        resumes after it (``contextTick``)."""
+        t = float(ns - self.origin_ns) / self.per_ns
+        return self.skip.resume(t) if self.skip is not None else t
 
     def _plain(self, x: float) -> float:
         """A number plot's tick, nothing skipped (the value less the origin)."""
@@ -391,7 +421,7 @@ class TimeAxis:
             else:
                 boundaries = self._calendar_steps(lo, hi, ("day", 1))
                 context_label = self._day_context
-            context = [Tick(self.tick_of(t), context_label(t)) for t in boundaries]
+            context = [Tick(self._context_tick(t), context_label(t)) for t in boundaries]
             return AxisTicks(minor, context, context_label(lo))
         cal = next(
             (
@@ -410,11 +440,11 @@ class TimeAxis:
         pinned = ""
         if cal[0] == "day":
             steps = self._calendar_steps(lo, hi, ("month", 1))
-            context = [Tick(self.tick_of(t), self._month_context(t)) for t in steps]
+            context = [Tick(self._context_tick(t), self._month_context(t)) for t in steps]
             pinned = self._month_context(lo)
         elif cal[0] == "month":
             steps = self._calendar_steps(lo, hi, ("year", 1))
-            context = [Tick(self.tick_of(t), str(self._parts(t)[0])) for t in steps]
+            context = [Tick(self._context_tick(t), str(self._parts(t)[0])) for t in steps]
             pinned = str(self._parts(lo)[0])
         return AxisTicks(minor, context, pinned)
 
