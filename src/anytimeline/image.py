@@ -656,6 +656,12 @@ def bar_box(
     return top + height / 2 + (row - (rows - 1) * 0.5) * pitch, h
 
 
+def plan_bar(cy: float, h: float) -> tuple[float, float]:
+    """Where a bar's baseline goes (``planBar``): a thin bar just under the bar, a quarter of
+    its height (2 to 4 px): its top and height."""
+    return cy + h / 2 + 1, min(4, max(2, ax.js_round(h / 4)))
+
+
 def _unit_tops(lane_at: list[int], weights: list[float] | None) -> np.ndarray | None:
     """Per row its top in units, and the bottom (``setRowUnits``): None when every lane is
     one unit high."""
@@ -2329,6 +2335,12 @@ class _Picture:
             "kind": d.arr(spec["kind"]).astype(np.int64),
             "color": color,
             "progress": d.arr(spec["progress"]) if spec.get("progress") else None,
+            "baseline": d.arr(spec["baseline"]).astype(np.float64)
+            if spec.get("baseline")
+            else None,
+            "deadline": d.arr(spec["deadline"]).astype(np.float64)
+            if spec.get("deadline")
+            else None,
             "pattern": self._patterns(spec, n),
             "text": d.strings(spec["text"]) if spec.get("text") else None,
             "links": d.arr(spec["links"]["pairs"]) if spec.get("links") else None,
@@ -2472,10 +2484,54 @@ class _Picture:
             s.path("".join(outlines), fill="none", stroke=t.select, stroke_width=1.8)
 
     def _bar_front(self, b: dict[str, Any], l0: int, l1: int, labels: bool) -> None:
+        self._plan(b, l0, l1)
         self._links(b, l0, l1)
         self._critical(b, l0, l1)
         if labels:
             self._bar_labels(b)
+
+    def _plan(self, b: dict[str, Any], l0: int, l1: int) -> None:
+        """Each bar's baseline as a thin bar under it, and its deadline as a tick, red when
+        the bar ends after it (``drawPlan``; not on the Order scale)."""
+        baseline, deadline = b["baseline"], b["deadline"]
+        if (baseline is None and deadline is None) or self.f.order:
+            return
+        f, t = self.f, self.theme
+        px, _, pw, _ = f.plot
+        right = f.left + pw / f.scale
+        bars, diamonds, ticks, late = [], [], [], []
+        for i in range(b["count"]):
+            if b["kind"][i] == KIND_MERGED or (b["hidden"] is not None and b["hidden"][i]):
+                continue
+            row = int(f.slot[b["lane"][i]])
+            if row < l0 or row > l1:
+                continue
+            a, z = (baseline[2 * i], baseline[2 * i + 1]) if baseline is not None else (np.nan,) * 2
+            due = deadline[i] if deadline is not None else np.nan
+            lo = np.nanmin([a, due]) if not (np.isnan(a) and np.isnan(due)) else np.nan
+            hi = np.nanmax([z, due]) if not (np.isnan(z) and np.isnan(due)) else np.nan
+            if np.isnan(lo) or hi < f.left or lo > right:
+                continue
+            _, _, cy, h, _ = self._box(b, i)
+            top, height = plan_bar(cy, h)
+            if not (np.isnan(a) or np.isnan(z)):
+                x0 = max(f.px(a), px - 4)
+                if z > a:
+                    x1 = min(max(f.px(z), f.px(a) + 1), px + pw + 4)
+                    bars.append(f"M{_f(x0)} {_f(top)}H{_f(x1)}V{_f(top + height)}H{_f(x0)}Z")
+                else:
+                    r, mid = height + 1, top + height / 2
+                    diamonds.append(
+                        f"M{_f(x0)} {_f(top - 1)}L{_f(x0 + r)} {_f(mid)}"
+                        f"L{_f(x0)} {_f(top + height + 1)}L{_f(x0 - r)} {_f(mid)}Z"
+                    )
+            if not np.isnan(due):
+                x = round(f.px(due)) + 0.5
+                tick = f"M{_f(x)} {_f(cy - h / 2 - 3)}V{_f(top + height + 1)}"
+                (late if b["end"][i] > due else ticks).append(tick)
+        self.svg.path("".join(bars + diamonds), fill=t.muted)
+        self.svg.path("".join(ticks), fill="none", stroke=t.muted, stroke_width=2)
+        self.svg.path("".join(late), fill="none", stroke=t.over, stroke_width=2)
 
     def _links(self, b: dict[str, Any], l0: int, l1: int) -> None:
         """Arrows of dependencies (``drawLinks``)."""

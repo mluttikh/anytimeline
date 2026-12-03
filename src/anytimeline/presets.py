@@ -23,6 +23,9 @@ def gantt(
     depends: str | None = None,
     parent: str | None = None,
     progress: str | None = None,
+    baseline_start: str | None = None,
+    baseline_end: str | None = None,
+    deadline: str | None = None,
     color: str | None = None,
     palette: PaletteName | Mapping[Any, str] | Sequence[str] | None = None,
     pattern: str | None = None,
@@ -37,7 +40,8 @@ def gantt(
     today: Any = None,
 ) -> Timeline:
     """A Gantt chart: a lane per task, in the order of the table, with dependencies as
-    arrows, progress as a fill, and milestones (start equal to end) as diamonds. With
+    arrows, progress as a fill, milestones (start equal to end) as diamonds, and with
+    ``baseline_start``, ``baseline_end`` and ``deadline`` the plan to compare against. With
     ``parent``, tasks have sub-tasks: each under its parent, by start, and they fold.
 
     Args:
@@ -51,6 +55,11 @@ def gantt(
             names separated by commas.
         parent: A column with the task each task is part of (missing for a top task).
         progress: A column of how far each task is done, 0 to 1.
+        baseline_start: With ``baseline_end``: the columns of each task's planned start and
+            end (its baseline), drawn as a thin bar under the task: planned against actual.
+        baseline_end: The planned ends (see ``baseline_start``).
+        deadline: A column of when each task must end: a tick on its row, red when the task
+            ends after it.
         color: A column to color the bars by (a phase, a team), or one color.
         palette: Colors for the categories of ``color``: a palette's name, a list, or a dict.
         pattern: A column to fill the bars by with a pattern as well (``"hatch"``,
@@ -82,6 +91,9 @@ def gantt(
         expand="all",
         depends=depends,
         progress=progress,
+        baseline_start=baseline_start,
+        baseline_end=baseline_end,
+        deadline=deadline,
         color=color,
         palette=palette,
         pattern=pattern,

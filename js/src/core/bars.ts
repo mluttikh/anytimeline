@@ -31,6 +31,10 @@ export interface BarsData {
   /** Whether `color` holds the dark steps of the default palette (see `toStep`). */
   dark: boolean;
   progress: Float32Array | null;
+  /** Each bar's planned start and end (two per bar, NaN: none), or null. */
+  baseline: Float64Array | null;
+  /** Each bar's deadline (NaN: none), or null. */
+  deadline: Float64Array | null;
   /** Each bar's pattern (an index into PATTERNS), or null: the layer's one. */
   pattern: Uint8Array | null;
   text: string[] | null;
@@ -120,6 +124,8 @@ export function decodeBars(spec: IntervalsLayerSpec, source: DataSource, hide: H
     themeColor,
     dark: false,
     progress: spec.progress ? (view(spec.progress, source) as Float32Array) : null,
+    baseline: spec.baseline ? (view(spec.baseline, source) as Float64Array) : null,
+    deadline: spec.deadline ? (view(spec.deadline, source) as Float64Array) : null,
     pattern: spec.pattern?.values ? (view(spec.pattern.values, source) as Uint8Array) : null,
     text: spec.text ? decodeStrings(spec.text, source) : null,
     states: spec.states ? decodeStrings(spec.states.values, source) : null,
@@ -526,6 +532,59 @@ export class BarLayer {
     ctx.restore();
   }
 
+  /** The plan of bars on rows r0..r1 in view (Time scale): each baseline as a thin bar
+   * under its bar, and each deadline as a tick across the bar's height, `late` (red) when
+   * the bar ends after it. */
+  drawPlan(ctx: CanvasRenderingContext2D, v: BarView, r0: number, r1: number, muted: string, late: string): void {
+    const { baseline, deadline, hide, codes } = this.data;
+    if ((!baseline && !deadline) || v.sequence) return;
+    const right = v.left + v.plot.w / v.scale;
+    const px = (t: number) => v.plot.x + (t - v.left) * v.scale;
+    const dims = hide.dim !== null || hide.marks !== null;
+    ctx.save();
+    for (let i = 0; i < this.data.count; i++) {
+      if (this.data.kind[i] === KIND_MERGED || hiddenAt(hide, codes, i, this.data.numbers)) continue;
+      const row = v.slot[this.data.lane[i]];
+      if (row < r0 || row > r1) continue;
+      const a = baseline ? baseline[2 * i] : NaN;
+      const b = baseline ? baseline[2 * i + 1] : NaN;
+      const due = deadline ? deadline[i] : NaN;
+      const lo = Math.min(Number.isNaN(a) ? Infinity : a, Number.isNaN(due) ? Infinity : due);
+      const hi = Math.max(Number.isNaN(b) ? -Infinity : b, Number.isNaN(due) ? -Infinity : due);
+      if (hi < v.left || lo > right) continue;
+      ctx.globalAlpha = dims && dimmedAt(hide, codes, i) ? DIM_TEXT : 1;
+      const box = this.box(i, v);
+      const { top, height } = planBar(box.cy, box.h);
+      if (!Number.isNaN(a) && !Number.isNaN(b)) {
+        // the baseline: a thin bar just under the bar (a milestone's: a small diamond)
+        ctx.fillStyle = muted;
+        const x0 = Math.max(px(a), v.plot.x - 4);
+        const x1 = Math.min(Math.max(px(b), px(a) + 1), v.plot.x + v.plot.w + 4);
+        if (b > a) ctx.fillRect(x0, top, x1 - x0, height);
+        else {
+          const r = height + 1;
+          ctx.beginPath();
+          ctx.moveTo(x0, top - 1);
+          ctx.lineTo(x0 + r, top + height / 2);
+          ctx.lineTo(x0, top + height + 1);
+          ctx.lineTo(x0 - r, top + height / 2);
+          ctx.fill();
+        }
+      }
+      if (!Number.isNaN(due)) {
+        // the deadline: a tick across the bar and its baseline, red when the bar ends after
+        const x = Math.round(px(due)) + 0.5;
+        ctx.strokeStyle = this.data.end[i] > due ? late : muted;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x, box.cy - box.h / 2 - 3);
+        ctx.lineTo(x, top + height + 1);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
   /** Arrows of dependencies whose ends are on rows r0..r1 and near the view. */
   drawLinks(ctx: CanvasRenderingContext2D, v: BarView, l0: number, l1: number, color: string): void {
     const pairs = this.data.links;
@@ -624,6 +683,12 @@ export function inkFor(under: readonly (readonly number[])[]): string {
     onLight = Math.min(onLight, contrast(1, l));
   }
   return onLight > onDark ? INK_LIGHT : INK_DARK;
+}
+
+/** Where a bar's baseline goes (axis.py's plan_bar): a thin bar just under the bar, a
+ * quarter of its height (2 to 4 px). */
+export function planBar(cy: number, h: number): { top: number; height: number } {
+  return { top: cy + h / 2 + 1, height: Math.min(4, Math.max(2, Math.round(h / 4))) };
 }
 
 /** The lighter color of a bar past its progress: the bar's mixed with the background. */
