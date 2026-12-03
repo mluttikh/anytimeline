@@ -1,7 +1,7 @@
 // Picking: the event, bar or sample under the pointer, and its tooltip.
 
 import { hiddenAt } from "./hiding";
-import { KIND_MERGED } from "./bars";
+import { type BarsData, KIND_MERGED, KIND_OPEN } from "./bars";
 import { lowerBound, upperBound, SYMBOLS } from "./scene";
 import { fmtNumber } from "./time";
 import type { EventsLayerSpec, IntervalsLayerSpec, ValuesLayerSpec } from "./types";
@@ -273,6 +273,7 @@ export function markRows(view: TimelineView, h: Hit, exact: boolean): TipRow[] |
       if (d.kind[i] !== 2) rows.push(["duration", span(view.axis!.elapsed(d.start[i], d.end[i])), "atl-tip-num"]);
     }
     if (d.progress && d.progress[i] >= 0) rows.push(["progress", `${Math.round(d.progress[i] * 100)}%`, "atl-tip-num"]);
+    rows.push(...planRows(view, d, i, near, span));
     if (d.states && d.text?.[i] && d.text[i] !== d.states[i]) rows.push(["text", d.text[i]]);
     if (!d.states) rows.push(...encoded(d.spec, d, i));
   } else {
@@ -288,6 +289,27 @@ export function markRows(view: TimelineView, h: Hit, exact: boolean): TipRow[] |
   const day = view.axis.clock ? groupOf(view, markLane) : "";
   if (day) rows.unshift(["day", day]);
   if (title) rows.unshift(["", title, "atl-tip-title"]);
+  return rows;
+}
+
+/** A bar's plan (baseline_start/end, deadline): when it was planned, how far it slipped,
+ * its deadline and how late it ends. */
+function planRows(view: TimelineView, d: BarsData, i: number, near: (x: number) => string, span: (dx: number) => string): TipRow[] {
+  const rows: TipRow[] = [];
+  const axis = view.axis!;
+  const a = d.baseline ? d.baseline[2 * i] : NaN;
+  const b = d.baseline ? d.baseline[2 * i + 1] : NaN;
+  if (!Number.isNaN(a)) rows.push(["planned start", near(a)]);
+  if (!Number.isNaN(b)) rows.push(["planned end", near(b)]);
+  if (!Number.isNaN(b) && d.kind[i] !== KIND_OPEN) {
+    const slip = axis.elapsed(b, d.end[i]);
+    if (slip !== 0) rows.push([slip > 0 ? "ends later" : "ends earlier", span(Math.abs(slip)), "atl-tip-num"]);
+  }
+  const due = d.deadline ? d.deadline[i] : NaN;
+  if (!Number.isNaN(due)) {
+    rows.push(["deadline", near(due)]);
+    if (d.end[i] > due) rows.push(["late by", span(axis.elapsed(due, d.end[i])), "atl-tip-num"]);
+  }
   return rows;
 }
 

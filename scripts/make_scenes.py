@@ -274,6 +274,22 @@ def main() -> None:
     )
     write("gantt_plan", chart)
 
+    # bars against their plan: baselines and deadlines (plan.spec.ts)
+    day = np.timedelta64(1, "D")
+    first = np.datetime64("2026-10-01")
+    planned = {
+        "task": ["Design", "Build", "Test"],
+        "start": first + np.array([0, 5, 14]) * day,
+        "end": first + np.array([4, 15, 19]) * day,
+        "planned_start": first + np.array([0, 4, 11]) * day,
+        "planned_end": first + np.array([4, 11, 15]) * day,
+        "due": first + np.array([5, 13, 20]) * day,
+    }
+    write(
+        "gantt_baseline",
+        gantt(planned, baseline_start="planned_start", baseline_end="planned_end", deadline="due"),
+    )
+
     # measures: each label position, kind of end and extension line, and text fields
     bars = {
         "task": ["fetch", "parse", "store", "index"],
