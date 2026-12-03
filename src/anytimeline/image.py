@@ -2604,7 +2604,9 @@ class _Picture:
                 x0, x1, cy, h, milestone = self._box(b, i)
                 if not py <= cy <= py + ph or (text and text[i] and milestone):
                     continue
-                label = self.time_axis.format_span(b["end"][i] - b["start"][i])
+                label = self.time_axis.format_span(
+                    self.time_axis.elapsed(b["start"][i], b["end"][i])
+                )
                 w = text_width(label, size)
                 p = placed.get(i)
                 if p and not p.inside and p.y == cy and p.x > x1:
@@ -3434,7 +3436,12 @@ class _Picture:
             rows = self.data.arr(seq["gaps"]).astype(np.float64)
             gaps = [(float(rows[i]), float(rows[i + 1])) for i in range(0, len(rows) - 1, 2)]
         else:
-            gaps = find_gaps(self.seq.times if self.seq is not None else None)
+            # elapsed time (skip=: the sequence's positions mapped back to time)
+            skip = self.time_axis.skip
+            times = self.seq.times if self.seq is not None else None
+            if times is not None and skip is not None:
+                times = np.asarray([skip.time(float(t)) for t in times])
+            gaps = find_gaps(times)
         px, _, pw, _ = f.plot
         size = f.font(-1)
         candidates = [(f.px(at), span) for at, span in gaps if f.left <= at <= f.right]

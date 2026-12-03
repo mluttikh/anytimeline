@@ -1206,7 +1206,10 @@ export class TimelineView implements DetailView {
     const sq = spec.sequence;
     this.seq = sq ? new Sequence(new Float64Array(source.get(sq.times.id)), sq.step ?? 1, sq.count) : null;
     this.breaks = (spec.time.skip?.breaks ?? []).map(([at, span]) => ({ at, span }));
-    this.gaps = sq?.gaps ? gapsOf(new Float64Array(source.get(sq.gaps.id))) : findGaps(this.seq?.exact ? this.seq.kept : null);
+    // gaps are elapsed time (with skip=, the sequence's positions mapped back to time)
+    const skip = this.axis?.skip;
+    const plain = this.seq?.exact ? (skip ? this.seq.kept.map((x) => skip.time(x)) : this.seq.kept) : null;
+    this.gaps = sq?.gaps ? gapsOf(new Float64Array(source.get(sq.gaps.id))) : findGaps(plain);
     this.retainDraws();
     const orderOnly = spec.time.kind === "order";
     if (orderOnly && this.xscale === "time") this.xscale = "order";

@@ -2991,7 +2991,7 @@ class Timeline:
                         f"Axis' relative_to must be a time of the data's kind ({base.kind}) or "
                         f"'start', got {a.relative_to!r}"
                     ) from err
-            anchor = str(base.origin_ns + round(tick * per))
+            anchor = str(base.origin_ns + round(base.unplace(tick) * per))
         return {
             "format": a.format, "anchor_ns": anchor, "week_start": a.week_start, "grid": a.grid,
             "position": a.position,
