@@ -6,6 +6,14 @@ All notable changes to anytimeline. The format follows
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-03
+
+Calendar time: weekends, nights and maintenance windows tinted behind the marks
+(`shade=`) or taken out of the axis (`skip=`), each day laid over one 24-hour axis
+(`fold="day"`), and a line at now with a view that follows it (`now=`, `follow=`). The
+overview strip's window is easier to grab when zoomed in far. Nothing is removed or
+renamed.
+
 ### Added
 
 - **Shaded stretches of time**: `Timeline(shade="weekends")` tints weekends behind the
@@ -15,9 +23,6 @@ All notable changes to anytimeline. The format follows
   included. The plot, saved pages and pictures all show it, but not on the Order scale.
   Weekends and hours are left out when zoomed so far out that their stripes would be
   narrower than 4 px. See "Weekends, nights and now" in the how-to guides.
-- **Days folded over one axis**: `Timeline(fold="day")` lays each day over one 24-hour
-  axis, a group of lanes per day, on the local clock. The axis reads 00:00 to 24:00, a
-  tooltip says the day and the time of day, and a bar past midnight ends after 24:00.
 - **Skipped stretches of time**: `Timeline(skip=["weekends", "18:00-08:00"])` takes those
   stretches out of the axis between the data's first and last time, with a break mark at
   each. It takes what `shade=` takes. Marks in a skipped stretch are drawn at its break,
@@ -26,6 +31,9 @@ All notable changes to anytimeline. The format follows
   to Monday 09:00 says 2 d 16 h, and so do bar durations, `limit=`, `measure_gaps(min=)`,
   the summary panel and the Order scale's gaps. Linked plots line up by time, each with its
   own breaks, and the overview strip marks the breaks. The plot and pictures both show it.
+- **Days folded over one axis**: `Timeline(fold="day")` lays each day over one 24-hour
+  axis, a group of lanes per day, on the local clock. The axis reads 00:00 to 24:00, a
+  tooltip says the day and the time of day, and a bar past midnight ends after 24:00.
 - **A line at now**: `Timeline(now=True)` draws a red line at the current time, labeled
   "now", moved by the reader's clock (a saved page shows the reader's now). Pictures draw
   it at the time they are drawn.
@@ -811,6 +819,7 @@ drawn with WebGPU, WebGL2 or Canvas 2D.
   that follow the notebook.
 - Synthetic example data (`anytimeline.synthetic`) and documentation with live examples.
 
+[0.11.0]: https://github.com/mluttikh/anytimeline/releases/tag/v0.11.0
 [0.10.1]: https://github.com/mluttikh/anytimeline/releases/tag/v0.10.1
 [0.10.0]: https://github.com/mluttikh/anytimeline/releases/tag/v0.10.0
 [0.9.0]: https://github.com/mluttikh/anytimeline/releases/tag/v0.9.0
