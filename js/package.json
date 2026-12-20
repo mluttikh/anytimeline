@@ -14,8 +14,8 @@
     "schema": "ts-json-schema-generator --path src/core/types.ts --type SceneSpec --tsconfig tsconfig.json --out ../tests/fixtures/scene-schema.json"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.1",
-    "@types/node": "^26.6.11",
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^26.6.12",
     "@webgpu/types": "^0.1.74",
     "esbuild": "^0.28.2",
     "ts-json-schema-generator": "^2.10.0",
